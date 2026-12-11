@@ -18,6 +18,14 @@ app.secret_key = os.environ.get('SECRET_KEY', '7b4e8d2c9a1f5e6a3d8b0c2e9f1a7d6e8
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return response
+
 # Load the saved model, scaler, and state label encoder
 MODEL_PATH = 'models/flood_model.pkl'
 SCALER_PATH = 'models/scaler.save'
@@ -53,10 +61,12 @@ except Exception:
     state_encoder = None
 
 ACTIVE_MODEL_NAME = "Random Forest"
+MODEL_METADATA = {}
 if os.path.exists('models/model_meta.json'):
     try:
         with open('models/model_meta.json', 'r', encoding='utf-8') as _mf:
-            ACTIVE_MODEL_NAME = json.load(_mf).get('best_model', ACTIVE_MODEL_NAME)
+            MODEL_METADATA = json.load(_mf)
+            ACTIVE_MODEL_NAME = MODEL_METADATA.get('best_model', ACTIVE_MODEL_NAME)
     except Exception:
         pass
 elif model is not None:
@@ -218,40 +228,44 @@ def register():
         return redirect(url_for('dashboard'))
         
     if request.method == 'POST':
-        user_name = request.form.get('User_Name')
-        email = request.form.get('Email')
-        password = request.form.get('Password')
-        role = request.form.get('Role')
-        phone = request.form.get('Phone_Number')
-        org = request.form.get('Organization')
-        
+        user_name = (request.form.get('User_Name') or '').strip()
+        email = (request.form.get('Email') or '').strip().lower()
+        password = request.form.get('Password') or ''
+        role = (request.form.get('Role') or '').strip()
+        phone = (request.form.get('Phone_Number') or '').strip()
+        org = (request.form.get('Organization') or '').strip()
+
         if role == 'Normal User':
             org = 'General Public'
-            
+
         if not user_name or not email or not password or not role or (role != 'Normal User' and not org):
             flash("Please fill in all required fields.", "error")
             return redirect(url_for('register'))
-            
+
+        if len(password) < 6:
+            flash("Password must be at least 6 characters.", "error")
+            return redirect(url_for('register'))
+
         if role not in ['Meteorologist', 'Disaster Management Officer', 'Local Authority', 'Normal User']:
             flash("Unauthorized registration role requested.", "error")
             return redirect(url_for('register'))
-            
+
         conn = get_db_connection()
-        user_exists = conn.execute('SELECT * FROM users WHERE Email = ?', (email,)).fetchone()
-        
-        if user_exists:
-            flash("Email address is already registered.", "error")
+        try:
+            user_exists = conn.execute('SELECT User_ID FROM users WHERE lower(Email) = ?', (email,)).fetchone()
+            if user_exists:
+                flash("Email address is already registered.", "error")
+                return redirect(url_for('register'))
+
+            hashed_password = generate_password_hash(password)
+            conn.execute('''
+                INSERT INTO users (User_Name, Email, Password, Role, Phone_Number, Organization)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ''', (user_name, email, hashed_password, role, phone, org))
+            conn.commit()
+        finally:
             conn.close()
-            return redirect(url_for('register'))
-            
-        hashed_password = generate_password_hash(password)
-        conn.execute('''
-            INSERT INTO users (User_Name, Email, Password, Role, Phone_Number, Organization)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', (user_name, email, hashed_password, role, phone, org))
-        conn.commit()
-        conn.close()
-        
+
         flash("Registration successful! You can now log in.", "success")
         return redirect(url_for('login'))
         
@@ -264,17 +278,19 @@ def login():
         return redirect(url_for('dashboard'))
         
     if request.method == 'POST':
-        email = request.form.get('Email')
-        password = request.form.get('Password')
+        email = (request.form.get('Email') or '').strip().lower()
+        password = request.form.get('Password') or ''
         remember = request.form.get('Remember')
-        
+
         if not email or not password:
             flash("Please enter both email and password.", "error")
             return redirect(url_for('login'))
-            
+
         conn = get_db_connection()
-        user = conn.execute('SELECT * FROM users WHERE Email = ?', (email,)).fetchone()
-        conn.close()
+        try:
+            user = conn.execute('SELECT * FROM users WHERE lower(Email) = ?', (email,)).fetchone()
+        finally:
+            conn.close()
         
         if not user or not check_password_hash(user['Password'], password):
             flash("Invalid email or password.", "error")
@@ -308,43 +324,48 @@ def logout():
 def dashboard():
     """Renders user home portal with stats summaries and alert logs"""
     conn = get_db_connection()
-    user_id = session['user_id']
-    user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (user_id,)).fetchone()
-    
-    if session['role'] == 'Admin':
-        stats = {
-            'total_runs': conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0]
-        }
-    else:
-        stats = {
-            'total_runs': conn.execute('SELECT COUNT(*) FROM predictions WHERE User_ID = ?', (user_id,)).fetchone()[0]
-        }
-        
-    # Fetch pending warnings requiring dispatches (visible to Admin and Disaster Management Officer)
-    pending_warnings = []
-    alert_logs = []
-    if session['role'] in ['Admin', 'Disaster Management Officer']:
-        pending_warnings = conn.execute('''
-            SELECT p.Prediction_ID, p.Probability, p.Prediction_Date, w.Location
-            FROM predictions p
-            JOIN weather_data w ON p.Weather_Data_ID = w.Weather_Data_ID
-            WHERE p.Prediction = 1
-              AND p.Prediction_ID NOT IN (SELECT Prediction_ID FROM alert_dispatches)
-            ORDER BY p.Prediction_Date DESC
-            LIMIT 5
-        ''').fetchall()
-        
-        alert_logs = conn.execute('''
-            SELECT d.Dispatch_ID, d.Sent_At, d.Channels, p.Probability, w.Location, u.User_Name
-            FROM alert_dispatches d
-            JOIN predictions p ON d.Prediction_ID = p.Prediction_ID
-            JOIN weather_data w ON p.Weather_Data_ID = w.Weather_Data_ID
-            LEFT JOIN users u ON d.User_ID = u.User_ID
-            ORDER BY d.Sent_At DESC
-            LIMIT 5
-        ''').fetchall()
-        
-    conn.close()
+    try:
+        user_id = session['user_id']
+        user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (user_id,)).fetchone()
+        if user is None:
+            session.clear()
+            flash("Your session is no longer valid. Please sign in again.", "error")
+            return redirect(url_for('login'))
+
+        if session['role'] == 'Admin':
+            stats = {
+                'total_runs': conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0]
+            }
+        else:
+            stats = {
+                'total_runs': conn.execute('SELECT COUNT(*) FROM predictions WHERE User_ID = ?', (user_id,)).fetchone()[0]
+            }
+
+        pending_warnings = []
+        alert_logs = []
+        if session['role'] in ['Admin', 'Disaster Management Officer']:
+            pending_warnings = conn.execute('''
+                SELECT p.Prediction_ID, p.Probability, p.Prediction_Date, w.Location
+                FROM predictions p
+                JOIN weather_data w ON p.Weather_Data_ID = w.Weather_Data_ID
+                WHERE p.Prediction = 1
+                  AND p.Prediction_ID NOT IN (SELECT Prediction_ID FROM alert_dispatches)
+                ORDER BY p.Prediction_Date DESC
+                LIMIT 5
+            ''').fetchall()
+
+            alert_logs = conn.execute('''
+                SELECT d.Dispatch_ID, d.Sent_At, d.Channels, p.Probability, w.Location, u.User_Name
+                FROM alert_dispatches d
+                JOIN predictions p ON d.Prediction_ID = p.Prediction_ID
+                JOIN weather_data w ON p.Weather_Data_ID = w.Weather_Data_ID
+                LEFT JOIN users u ON d.User_ID = u.User_ID
+                ORDER BY d.Sent_At DESC
+                LIMIT 5
+            ''').fetchall()
+    finally:
+        conn.close()
+
     return render_template('dashboard.html', user=user, stats=stats, pending_warnings=pending_warnings, alert_logs=alert_logs)
 
 @app.route('/profile', methods=['GET', 'POST'])
@@ -352,50 +373,58 @@ def dashboard():
 def profile():
     """Handles view/update of account credentials and password"""
     conn = get_db_connection()
-    if request.method == 'POST':
-        action = request.form.get('action')
+    try:
         user_id = session['user_id']
-        
-        if action == 'update_profile':
-            user_name = request.form.get('User_Name')
-            phone = request.form.get('Phone_Number')
-            org = request.form.get('Organization')
-            
-            if not user_name:
-                flash("Name is required.", "error")
-            else:
-                conn.execute('''
-                    UPDATE users 
-                    SET User_Name = ?, Phone_Number = ?, Organization = ?, Updated_At = CURRENT_TIMESTAMP
-                    WHERE User_ID = ?
-                ''', (user_name, phone, org, user_id))
-                conn.commit()
-                session['user_name'] = user_name
-                flash("Profile details updated successfully.", "success")
-                
-        elif action == 'update_password':
-            curr_pw = request.form.get('Current_Password')
-            new_pw = request.form.get('New_Password')
-            
-            user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (user_id,)).fetchone()
-            if not check_password_hash(user['Password'], curr_pw):
-                flash("Current password is incorrect.", "error")
-            elif len(new_pw) < 6:
-                flash("New password must be at least 6 characters.", "error")
-            else:
-                conn.execute('''
-                    UPDATE users 
-                    SET Password = ?, Updated_At = CURRENT_TIMESTAMP
-                    WHERE User_ID = ?
-                ''', (generate_password_hash(new_pw), user_id))
-                conn.commit()
-                flash("Password updated successfully.", "success")
-                
+        if request.method == 'POST':
+            action = request.form.get('action')
+
+            if action == 'update_profile':
+                user_name = (request.form.get('User_Name') or '').strip()
+                phone = (request.form.get('Phone_Number') or '').strip()
+                org = (request.form.get('Organization') or '').strip()
+
+                if not user_name:
+                    flash("Name is required.", "error")
+                else:
+                    conn.execute('''
+                        UPDATE users 
+                        SET User_Name = ?, Phone_Number = ?, Organization = ?, Updated_At = CURRENT_TIMESTAMP
+                        WHERE User_ID = ?
+                    ''', (user_name, phone, org, user_id))
+                    conn.commit()
+                    session['user_name'] = user_name
+                    flash("Profile details updated successfully.", "success")
+
+            elif action == 'update_password':
+                curr_pw = request.form.get('Current_Password') or ''
+                new_pw = request.form.get('New_Password') or ''
+
+                user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (user_id,)).fetchone()
+                if user is None:
+                    session.clear()
+                    return redirect(url_for('login'))
+                if not check_password_hash(user['Password'], curr_pw):
+                    flash("Current password is incorrect.", "error")
+                elif len(new_pw) < 6:
+                    flash("New password must be at least 6 characters.", "error")
+                else:
+                    conn.execute('''
+                        UPDATE users 
+                        SET Password = ?, Updated_At = CURRENT_TIMESTAMP
+                        WHERE User_ID = ?
+                    ''', (generate_password_hash(new_pw), user_id))
+                    conn.commit()
+                    flash("Password updated successfully.", "success")
+
+            return redirect(url_for('profile'))
+
+        user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (user_id,)).fetchone()
+        if user is None:
+            session.clear()
+            return redirect(url_for('login'))
+    finally:
         conn.close()
-        return redirect(url_for('profile'))
-        
-    user = conn.execute('SELECT * FROM users WHERE User_ID = ?', (session['user_id'],)).fetchone()
-    conn.close()
+
     return render_template('profile.html', user=user)
 
 @app.route('/history')
@@ -450,7 +479,7 @@ def manage_users():
         else:
             if action == 'update_role':
                 new_role = request.form.get('role')
-                if new_role in ['Admin', 'Meteorologist', 'Disaster Management Officer', 'Local Authority']:
+                if new_role in ['Admin', 'Meteorologist', 'Disaster Management Officer', 'Local Authority', 'Normal User']:
                     conn.execute('UPDATE users SET Role = ?, Updated_At = CURRENT_TIMESTAMP WHERE User_ID = ?', (new_role, target_user_id))
                     conn.commit()
                     flash(f"User role updated to {new_role}.", "success")
@@ -497,6 +526,10 @@ def api_elevation():
     try:
         lat = float(request.args.get('lat', 20.5937))
         lon = float(request.args.get('lon', 78.9629))
+        if math.isnan(lat) or math.isinf(lat) or math.isnan(lon) or math.isinf(lon):
+            raise ValueError("Non-finite coordinates")
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise ValueError("Coordinates out of range")
     except (TypeError, ValueError):
         return jsonify({"success": False, "error": "Invalid lat/lon coordinates."}), 400
 
@@ -608,6 +641,12 @@ def api_cascade_simulate():
         river_level = float(data.get('river_level', 5.5))
         water_flow = float(data.get('water_flow', 450.0))
         release_pct = float(data.get('release_pct', 40.0))
+        for val in (river_level, water_flow, release_pct):
+            if math.isnan(val) or math.isinf(val):
+                raise ValueError("Non-finite simulation input")
+        river_level = max(0.0, min(40.0, river_level))
+        water_flow = max(0.0, min(10000.0, water_flow))
+        release_pct = max(0.0, min(100.0, release_pct))
 
         basin_info = BASIN_CASCADES.get(state_name, BASIN_CASCADES['Default'])
         wave_speed_kmh = max(4.2, min(11.0, 4.0 + (water_flow / 350.0) + (release_pct / 45.0)))
@@ -634,8 +673,8 @@ def api_cascade_simulate():
             'wave_speed_kmh': round(wave_speed_kmh, 1),
             'stations': stations
         })
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Invalid cascade simulation input."}), 400
 
 
 # Conversational AI Copilot Chat Engine
@@ -661,7 +700,11 @@ def api_chat():
         elif "reservoir" in message or "dam" in message:
             reply = "Reservoirs act as hydrological buffers. If reservoir levels are below 60%, they can store heavy monsoonal rain. However, if they reach 90-100% capacity, dams must execute controlled spillway water releases, raising river water flow downstream."
         elif "model" in message or "prediction" in message or "random forest" in message:
-            reply = "Our predictive model is a **Random Forest Classifier** trained on 1,000,000 weather parameter sets, achieving **97.60% test accuracy**. It uses feature normalization (StandardScaler) and is fully balanced to eliminate false negatives."
+            accuracy = MODEL_METADATA.get('test_metrics', {}).get('Accuracy')
+            score = f'{accuracy:.2%}' if accuracy is not None else 'unavailable'
+            reply = (f"Our current model is **{ACTIVE_MODEL_NAME}**, with **{score} test accuracy** "
+                     "on its local dataset. It can miss floods, and global forecasting accuracy "
+                     "has not yet been validated.")
         else:
             reply = "I am your AI Flood Copilot. I monitor your inputs (rainfall, humidity, river levels, soil moisture) and help you analyze meteorological hazards. If you are experiencing heavy rainfall, please check the local warning alerts and prepare according to SDMA guidelines."
             
@@ -669,14 +712,23 @@ def api_chat():
             "success": True,
             "reply": reply
         })
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+    except Exception:
+        return jsonify({"success": False, "error": "Unable to process chat request."}), 500
+
+
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection characters in CSV exports."""
+    if isinstance(value, str) and value and value[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + value
+    return value
+
 
 # Export history logs to CSV spreadsheet format
 @app.route('/history/export')
 @login_required
 @role_required(['Admin', 'Disaster Management Officer'])
 def export_history():
+    conn = None
     try:
         conn = get_db_connection()
         query = '''
@@ -690,73 +742,83 @@ def export_history():
             ORDER BY p.Prediction_Date DESC
         '''
         records = conn.execute(query).fetchall()
-        conn.close()
-        
+
         si = io.StringIO()
         cw = csv.writer(si)
-        
-        # Header row
+
         cw.writerow([
-            'Prediction ID', 'Location', 'Prediction Date', 'Prediction Status', 
-            'Probability (%)', 'Confidence', 'Annual Rainfall (mm)', 'Seasonal Rainfall (mm)', 
-            'Cloud Cover (%)', 'Humidity (%)', 'Temperature (C)', 'River Water Level (m)', 
+            'Prediction ID', 'Location', 'Prediction Date', 'Prediction Status',
+            'Probability (%)', 'Confidence', 'Annual Rainfall (mm)', 'Seasonal Rainfall (mm)',
+            'Cloud Cover (%)', 'Humidity (%)', 'Temperature (C)', 'River Water Level (m)',
             'Drainage Capacity (%)', 'Water Flow (cumecs)', 'Reservoir Level (%)', 'Soil Moisture (%)', 'Created By'
         ])
-        
+
         for r in records:
             status = "Flood Risk" if r['Prediction'] == 1 else "Stable"
             cw.writerow([
-                r['Prediction_ID'], r['Location'], r['Prediction_Date'], status,
+                r['Prediction_ID'], _csv_safe(r['Location']), r['Prediction_Date'], status,
                 r['Probability'], r['Confidence'], r['Annual_Rainfall'], r['Seasonal_Rainfall'],
                 r['Cloud_Cover'], r['Humidity'], r['Temperature'], r['River_Water_Level'],
                 r['Drainage_Capacity'], r['Water_Flow'], r['Reservoir_Level'], r['Soil_Moisture'],
-                r['User_Name'] or 'System'
+                _csv_safe(r['User_Name'] or 'System')
             ])
-            
+
         from flask import make_response
         output = make_response(si.getvalue())
         output.headers["Content-Disposition"] = "attachment; filename=flood_prediction_logs.csv"
         output.headers["Content-type"] = "text/csv"
         return output
-    except Exception as e:
-        return f"Error exporting logs: {str(e)}", 500
+    except Exception:
+        return "Error exporting prediction logs.", 500
+    finally:
+        if conn is not None:
+            conn.close()
+
 
 # Simulated Emergency Broadcast Dispatcher Endpoint
 @app.route('/api/dispatch-alert', methods=['POST'])
 @login_required
 @role_required(['Admin', 'Disaster Management Officer'])
 def dispatch_alert():
+    conn = None
     try:
         data = request.get_json(force=True)
-        prediction_id = data.get('prediction_id')
-        channels = data.get('channels', 'SMS Broadcast, Emergency Radio, Public Sirens')
-        
-        if not prediction_id:
-            return jsonify({"success": False, "error": "Prediction ID is required."}), 400
-            
+        raw_id = data.get('prediction_id')
+        channels = str(data.get('channels') or 'SMS Broadcast, Emergency Radio, Public Sirens').strip()[:160]
+
+        try:
+            prediction_id = int(raw_id)
+            if prediction_id <= 0:
+                raise ValueError()
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "error": "Valid Prediction ID is required."}), 400
+
         conn = get_db_connection()
-        # Verify prediction exists
-        pred = conn.execute('SELECT * FROM predictions WHERE Prediction_ID = ?', (prediction_id,)).fetchone()
+        pred = conn.execute('SELECT Prediction_ID FROM predictions WHERE Prediction_ID = ?', (prediction_id,)).fetchone()
         if not pred:
-            conn.close()
             return jsonify({"success": False, "error": "Prediction record not found."}), 404
-            
-        # Log simulated dispatch
+
+        already = conn.execute('SELECT Dispatch_ID FROM alert_dispatches WHERE Prediction_ID = ?', (prediction_id,)).fetchone()
+        if already:
+            return jsonify({"success": False, "error": "Alert already dispatched for this prediction."}), 409
+
         cursor = conn.cursor()
         cursor.execute('''
             INSERT INTO alert_dispatches (Prediction_ID, User_ID, Status, Channels)
             VALUES (?, ?, ?, ?)
         ''', (prediction_id, session['user_id'], 'Dispatched', channels))
         conn.commit()
-        conn.close()
-        
+
         return jsonify({
-            "success": True, 
+            "success": True,
             "message": f"Broadcast successfully dispatched via {channels}.",
             "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         })
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+    except Exception:
+        return jsonify({"success": False, "error": "Unable to dispatch emergency alert."}), 500
+    finally:
+        if conn is not None:
+            conn.close()
 
 # Prediction Interfaces (RBAC Guarded)
 @app.route('/Predict')
@@ -771,7 +833,11 @@ def predict():
 @role_required(['Admin', 'Meteorologist', 'Local Authority', 'Normal User'])
 def chance():
     """Renders danger warnings result"""
-    prob = request.args.get('prob', '100.0')
+    try:
+        prob_num = max(0.0, min(100.0, float(request.args.get('prob', '100.0'))))
+        prob = f"{prob_num:.1f}"
+    except (TypeError, ValueError):
+        prob = "100.0"
     return render_template('chance.html', prob=prob)
 
 @app.route('/no_chance')
@@ -779,7 +845,11 @@ def chance():
 @role_required(['Admin', 'Meteorologist', 'Local Authority', 'Normal User'])
 def no_chance():
     """Renders safe status result"""
-    prob = request.args.get('prob', '0.0')
+    try:
+        prob_num = max(0.0, min(100.0, float(request.args.get('prob', '0.0'))))
+        prob = f"{prob_num:.1f}"
+    except (TypeError, ValueError):
+        prob = "0.0"
     return render_template('no_chance.html', prob=prob)
 
 MODEL_FEATURES = [

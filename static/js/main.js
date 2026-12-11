@@ -2,6 +2,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('prediction-form');
   if (!form) return;
 
+  const escapeHtml = (val) => String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
   // Promoted to DOMContentLoaded outer scope for cross-block access
   let currentHistoricalMonthly = null;
   let currentHistoricalAnnual = 1500;
@@ -366,10 +373,10 @@ document.addEventListener('DOMContentLoaded', () => {
             contactDiv.style.paddingTop = '0.75rem';
             contactDiv.innerHTML = `
               <div style="font-weight: bold; color: var(--text-primary); font-size: 0.82rem; margin-bottom: 4px;">📞 Emergency SDMA Helpline:</div>
-              <div style="color: var(--accent-neon-green); font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">${data.emergency_helpline}</div>
+              <div style="color: var(--accent-neon-green); font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">${escapeHtml(data.emergency_helpline)}</div>
               <div style="font-weight: bold; color: var(--text-primary); font-size: 0.82rem; margin-bottom: 4px;">📍 Primary Relief Shelters:</div>
               <div style="display: flex; flex-direction: column; gap: 4px;">
-                ${data.emergency_shelters.map(s => `<div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; padding: 4px 8px; font-size: 0.78rem; color: var(--text-secondary);">🏢 ${s}</div>`).join('')}
+                ${(data.emergency_shelters || []).map(s => `<div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; padding: 4px 8px; font-size: 0.78rem; color: var(--text-secondary);">🏢 ${escapeHtml(s)}</div>`).join('')}
               </div>
             `;
             mitigationList.appendChild(contactDiv);
@@ -507,8 +514,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       li.innerHTML = `
         <div class="history-info">
-          <span class="history-state">${item.state}</span>
-          <span class="history-meta">Prob: ${item.probability}% • ${item.timestamp}</span>
+          <span class="history-state">${escapeHtml(item.state)}</span>
+          <span class="history-meta">Prob: ${escapeHtml(item.probability)}% • ${escapeHtml(item.timestamp)}</span>
         </div>
         <span class="badge ${badgeClass}">${badgeText}</span>
       `;
@@ -1061,24 +1068,22 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
+    let climateRequestSequence = 0;
     const getClimateData = async (lat, lon, options = {}) => {
+      const requestSequence = ++climateRequestSequence;
       let success = false;
       try {
-        let resolvedState = null;
+        let resolvedState = FloodLocation.coordinates(lat, lon);
         try {
           const geoUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
-          const geoRes = await fetch(geoUrl);
+          const geoRes = await fetch(geoUrl, { signal: AbortSignal.timeout(8000) });
+          if (!geoRes.ok) throw new Error('Location lookup unavailable');
           const geoData = await geoRes.json();
-          if (geoData && geoData.principalSubdivision) {
-            resolvedState = normalizeStateName(geoData.principalSubdivision);
-          }
+          resolvedState = FloodLocation.label(geoData, lat, lon, normalizeStateName);
         } catch (apiErr) {
-          console.warn('Reverse geocoding API failed, trying offline centroid match.', apiErr);
+          console.warn('Location name unavailable; retaining selected coordinates.', apiErr);
         }
-
-        if (!resolvedState) {
-          resolvedState = findClosestState(lat, lon);
-        }
+        if (requestSequence !== climateRequestSequence) return false;
 
         statusEl.textContent = `Location resolved (${lat.toFixed(4)}, ${lon.toFixed(4)}) as ${resolvedState}. Fetching weather...`;
         
@@ -1086,6 +1091,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,cloud_cover&daily=temperature_2m_max,precipitation_sum,weathercode&timezone=auto`;
         const forecastRes = await fetch(forecastUrl);
         const forecastData = await forecastRes.json();
+        if (requestSequence !== climateRequestSequence) return false;
+        if (!forecastRes.ok || forecastData.error) throw new Error('Weather lookup unavailable');
 
         // Extract Current Weather Features first so forecast fallback can use currTemp
         const currTemp = (forecastData && forecastData.current && forecastData.current.temperature_2m !== undefined) ? forecastData.current.temperature_2m : 28.0;
@@ -1129,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
           console.warn('Archive API slow or unavailable, using regional baseline fallback:', archErr);
         }
 
+        if (requestSequence !== climateRequestSequence) return false;
         let avgAnnualRainfall = stateVulnerability[resolvedState] || 1500;
         let avgSeasonalRainfall = avgAnnualRainfall * 0.75;
         let avgMonthlyPrecipitation = [0.02, 0.02, 0.03, 0.04, 0.07, 0.17, 0.23, 0.21, 0.14, 0.04, 0.02, 0.01].map(w => w * avgAnnualRainfall);
@@ -1196,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderPrecipitationChart(avgMonthlyPrecipitation);
 
         // Autofill the form inputs
-        state.value = resolvedState;
+        FloodLocation.select(state, resolvedState);
 
         annualRainfall.value = Math.round(avgAnnualRainfall);
         cloudCover.value = Math.round(currCloudCover);
@@ -1257,12 +1265,15 @@ document.addEventListener('DOMContentLoaded', () => {
         statusEl.className = 'location-status success';
         success = true;
       } catch (err) {
+        if (requestSequence !== climateRequestSequence) return false;
         console.error(err);
         statusEl.textContent = 'Error connecting to weather services. Please fill details manually.';
         statusEl.className = 'location-status error';
       } finally {
-        btnLocation.classList.remove('loading');
-        btnLocation.disabled = false;
+        if (requestSequence === climateRequestSequence) {
+          btnLocation.classList.remove('loading');
+          btnLocation.disabled = false;
+        }
       }
       return success;
     };
@@ -1272,7 +1283,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const res = await fetch('https://freeipapi.com/api/json');
         const data = await res.json();
-        if (data && data.latitude && data.longitude) {
+        if (data && Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) {
           const ok = await getClimateData(data.latitude, data.longitude);
           if (ok) {
             if (typeof form.requestSubmit === 'function') {
@@ -1399,8 +1410,8 @@ document.addEventListener('DOMContentLoaded', () => {
             aiMsg.style.padding = '8px 12px';
             aiMsg.style.maxWidth = '85%';
             
-            // Format bold text and bullet points simply
-            let replyHtml = result.reply
+            // Escape HTML first, then format bold text and line breaks safely
+            let replyHtml = escapeHtml(result.reply)
               .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
               .replace(/\n/g, '<br>')
               .replace(/- (.*?)(<br>|$)/g, '• $1$2');
@@ -1864,9 +1875,9 @@ document.addEventListener('DOMContentLoaded', () => {
       container.style.display = 'block';
       
       const tasks = [
-        { id: 'task-alert', text: `📞 Alert Authority: Contact ${rState} SDMA helpline at ${helpline}` },
-        { id: 'task-shelter', text: `🏢 Evacuation Prep: Mobilize safety corridors to ${shelterName}` },
-        { id: 'task-river', text: `🌊 Flood Barrier: Deploy sandbags on banks (current river level: ${riverLvl}m)` },
+        { id: 'task-alert', text: `📞 Alert Authority: Contact ${escapeHtml(rState)} SDMA helpline at ${escapeHtml(helpline)}` },
+        { id: 'task-shelter', text: `🏢 Evacuation Prep: Mobilize safety corridors to ${escapeHtml(shelterName)}` },
+        { id: 'task-river', text: `🌊 Flood Barrier: Deploy sandbags on banks (current river level: ${escapeHtml(riverLvl)}m)` },
         { id: 'task-valves', text: `🔧 Engineering: Raise drainage capacity to buffer water flow` }
       ];
 
@@ -1932,7 +1943,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const evacHours = ((buses * 0.12) + (distanceKm / 35.0)).toFixed(1);
 
         results.innerHTML = `
-          <div style="margin-bottom: 4px;">• Target Destination: <strong style="color:#fff;">${shelterName}</strong></div>
+          <div style="margin-bottom: 4px;">• Target Destination: <strong style="color:#fff;">${escapeHtml(shelterName)}</strong></div>
           <div style="margin-bottom: 4px;">• Transit Distance: <strong style="color:var(--accent-blue);">${distanceKm.toFixed(1)} km</strong></div>
           <div style="margin-bottom: 4px;">• Vehicles Needed: <strong style="color:#fbbf24;">${buses} buses</strong> (at ${cap} cap)</div>
           <div>• Estimated Evacuation Window: <strong style="color:#34d399;">${evacHours} hours</strong></div>
@@ -2228,12 +2239,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const elevBadge = document.getElementById('elevation-source-badge');
       const elevVerdict = document.getElementById('elevation-verdict-text');
 
-      if (hudCoords) hudCoords.textContent = `${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`;
-      if (hudRegion) hudRegion.textContent = state.value || 'India';
+      if (hudCoords) hudCoords.textContent = FloodLocation.coordinates(lat, lon, 2);
+      if (hudRegion) hudRegion.textContent = state.value || FloodLocation.coordinates(lat, lon);
 
       try {
         const res = await fetch(`/api/elevation?lat=${lat}&lon=${lon}`);
         const data = await res.json();
+        if (lastCoords.lat !== lat || lastCoords.lon !== lon) return;
         if (data && data.success) {
           currentElevationM = data.elevation_m;
           if (hudElev) hudElev.textContent = `${currentElevationM} m`;
@@ -2334,16 +2346,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data && data.success) {
           box.style.display = 'block';
           lastCascadeStations = data.stations || [];
-          if (meta) meta.innerHTML = `Basin: <strong style="color:#e2e8f0;">${data.basin}</strong> · Flood Wave Speed: <strong style="color:#38bdf8;">${data.wave_speed_kmh} km/h</strong>`;
+          if (meta) meta.innerHTML = `Basin: <strong style="color:#e2e8f0;">${escapeHtml(data.basin)}</strong> · Flood Wave Speed: <strong style="color:#38bdf8;">${escapeHtml(data.wave_speed_kmh)} km/h</strong>`;
           list.innerHTML = lastCascadeStations.map(st => {
             const col = st.severity === 'Critical' ? '#f87171' : st.severity === 'Watch' ? '#fbbf24' : '#34d399';
             return `
               <div class="cascade-row">
                 <div>
-                  <strong style="color:#f8fafc;">${st.name}</strong>
-                  <div style="font-size:0.68rem; color:var(--text-secondary);">${st.dist_km} km downstream · ETA <strong style="color:#38bdf8;">+${st.arrival_hours}h</strong></div>
+                  <strong style="color:#f8fafc;">${escapeHtml(st.name)}</strong>
+                  <div style="font-size:0.68rem; color:var(--text-secondary);">${escapeHtml(st.dist_km)} km downstream · ETA <strong style="color:#38bdf8;">+${escapeHtml(st.arrival_hours)}h</strong></div>
                 </div>
-                <span style="font-weight:700; color:${col};">${st.projected_stage_m}m (${st.severity})</span>
+                <span style="font-weight:700; color:${col};">${escapeHtml(st.projected_stage_m)}m (${escapeHtml(st.severity)})</span>
               </div>
             `;
           }).join('');
