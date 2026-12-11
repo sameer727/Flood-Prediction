@@ -264,6 +264,7 @@ def compareModel(X_train, X_test, y_train, y_test):
         print(f"Error generating Feature Importance plot: {e}")
 
 if __name__ == '__main__':
-    X_train, X_test, y_train, y_test = load_and_prepare_data()
-    compareModel(X_train, X_test, y_train, y_test)
+    # Preserve legacy helpers for compatibility; use audited training by default.
+    from train_improved import main
+    main()
 
