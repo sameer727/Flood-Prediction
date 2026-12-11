@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rising Waters - Model Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.3">
 </head>
 <body>
   <header>
@@ -106,7 +106,7 @@
         <div class="context-card" style="text-align: center; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <h3>📈 Receiver Operating Characteristic (ROC)</h3>
-            <p>Illustrates the diagnostic trade-off between True Positive and False Positive rates for the selected XGBoost classifier.</p>
+            <p>Diagnostic trade-off between True Positive and False Positive rates for the active {{ meta['best_model'] }} classifier.</p>
           </div>
           <div style="background: rgba(0,0,0,0.15); border-radius: 8px; padding: 0.5rem; margin-top: 1rem;">
             <img src="{{ url_for('static', filename='roc_curve.png') }}" alt="ROC Curve" style="width: 100%; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">

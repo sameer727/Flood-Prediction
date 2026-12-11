@@ -3,13 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rising Waters - Flood Prediction & Mitigation</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <title>Rising Waters - Flood Prediction &amp; Response</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.3">
 </head>
 <body>
   <header>
     <div class="nav-container">
-      <a href="/" class="logo">RISING WATERS</a>
+      <a href="/" class="logo">
+        <span class="logo-mark" aria-hidden="true">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 15c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><path d="M2 20c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><circle cx="12" cy="7" r="3"/></svg>
+        </span>
+        RISING WATERS
+      </a>
       <nav class="nav-links">
         {% if 'user_id' in session %}
           <a href="/" class="{{ 'active' if request.path == '/' else '' }}">Home</a>
@@ -35,64 +40,95 @@
 
   <main>
     <div class="container animate-fade-in">
-      <div class="hero-content">
-        <h1 class="hero-title">Predict and Mitigate <span>Flood Risks</span> with Machine Learning</h1>
-        <p class="hero-subtitle">An intelligent early-warning framework leveraging historical weather, geographic indices, and real-time sensor features to assess local flood hazards with high fidelity.</p>
-        
-        <div class="hero-actions">
-          <a href="/Predict" class="btn-primary">Predict Floods</a>
-        </div>
-        
-        <div class="hero-features">
-          <div class="feature-box">
-            <div class="feature-icon">📊</div>
-            <h3 class="feature-title">Data-Driven Insights</h3>
-            <p class="feature-desc">Utilizes parameters including rainfall, soil saturation, river stage height, and reservoir levels.</p>
-          </div>
-          <div class="feature-box">
-            <div class="feature-icon">⚡</div>
-            <h3 class="feature-title">Real-time Forecast</h3>
-            <p class="feature-desc">Instant hazard classification using pre-trained machine learning model pipeline.</p>
-          </div>
-          <div class="feature-box">
-            <div class="feature-icon">🛡</div>
-            <h3 class="feature-title">Mitigation Planning</h3>
-            <p class="feature-desc">Provides action-oriented precautions and recommendations based on risk results.</p>
+      <section class="hero-split">
+        <div>
+          <h1 class="hero-title">Predict and Prepare for <span>Floods</span> Early</h1>
+          <p class="hero-subtitle" style="text-align: left; margin-bottom: 1.75rem;">
+            Check flood risk using live weather, river levels, and land height across 30 Indian states.
+          </p>
+          <div class="hero-actions">
+            <a href="/Predict" class="btn-primary">Check Flood Risk</a>
+            {% if 'user_id' not in session %}
+              <a href="/login" class="btn-secondary">Sign In</a>
+            {% else %}
+              <a href="/dashboard" class="btn-secondary">Dashboard</a>
+            {% endif %}
           </div>
         </div>
 
-        <div class="context-section">
-          <h2>System Context & Database Schema</h2>
-          <div class="context-grid">
-            <div class="context-card">
-              <h3>Target Predictors</h3>
-              <p>The system digests ten core hydrological and climate features for prediction:</p>
-              <ul class="schema-list">
-                <li><strong>Annual Rainfall (mm):</strong> Total yearly precipitation metrics.</li>
-                <li><strong>Seasonal Rainfall (mm):</strong> Monsoon or seasonal cumulative precipitation.</li>
-                <li><strong>Cloud Cover (%):</strong> Portion of sky covered by clouds.</li>
-                <li><strong>Humidity (%):</strong> Relative air moisture index.</li>
-                <li><strong>Temperature (°C):</strong> Mean ambient temperature reading.</li>
-                <li><strong>River Water Level (m):</strong> Stage height of local rivers.</li>
-                <li><strong>Drainage Capacity (%):</strong> Runoff capacity effectiveness.</li>
-                <li><strong>Water Flow (cumecs):</strong> Discharge rate of surface water flow.</li>
-                <li><strong>Reservoir Level (%):</strong> Current capacity of reservoirs.</li>
-                <li><strong>Soil Moisture (%):</strong> Volumetric water content in soil.</li>
-              </ul>
+        <aside class="hero-telemetry-card" aria-label="System telemetry summary">
+          <div class="telemetry-card-top">
+            <span style="display: inline-flex; align-items: center; gap: 8px; color: #f8fafc; font-weight: 600;">
+              <span class="live-dot"></span> Model: Random Forest
+            </span>
+            <span style="font-family: var(--font-mono); color: var(--accent-cyan);">Live</span>
+          </div>
+          <div class="telemetry-stat-grid">
+            <div class="telemetry-stat">
+              <span class="stat-num">97.6%</span>
+              <span class="stat-lbl">Model Accuracy</span>
             </div>
-            <div class="context-card">
-              <h3>Prediction Pipeline Flow</h3>
-              <p>Our machine learning pipeline enforces rigorous preprocessing and evaluation:</p>
-              <ul class="schema-list">
-                <li><strong>Feature Inputs:</strong> Captured via UI or real-time climate telemetry.</li>
-                <li><strong>Feature Scaling:</strong> Normalized using a pre-trained StandardScaler.</li>
-                <li><strong>Model Architecture:</strong> Evaluated with ensemble algorithms optimized for extreme weather indicators.</li>
-                <li><strong>Trigger Alert:</strong> Redirects to warning status page with instant safety drills and advice.</li>
-              </ul>
+            <div class="telemetry-stat">
+              <span class="stat-num">30</span>
+              <span class="stat-lbl">Indian States</span>
+            </div>
+            <div class="telemetry-stat">
+              <span class="stat-num">7-Day</span>
+              <span class="stat-lbl">Weather Forecast</span>
+            </div>
+            <div class="telemetry-stat">
+              <span class="stat-num">Height</span>
+              <span class="stat-lbl">Ground Level Check</span>
             </div>
           </div>
+          <div class="telemetry-sample-list">
+            <div class="telemetry-sample-row">
+              <span>Kerala · Stage 8.5m</span>
+              <span style="color: #f87171;">WARNING</span>
+            </div>
+            <div class="telemetry-sample-row">
+              <span>Assam · Brahmaputra Lag</span>
+              <span style="color: #fbbf24;">CASCADE ETA</span>
+            </div>
+            <div class="telemetry-sample-row">
+              <span>Maharashtra · Stage 4.2m</span>
+              <span style="color: #34d399;">STABLE</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="context-section">
+        <h2>How It Works</h2>
+        <div class="context-grid">
+          <div class="context-card">
+            <h3>10 Weather &amp; Water Inputs</h3>
+            <p>Each check uses rainfall, weather, river height, and drainage numbers together.</p>
+            <ul class="schema-list">
+              <li><strong>Annual Rainfall (mm):</strong> Total rainfall for the year.</li>
+              <li><strong>Seasonal Rainfall (mm):</strong> Monsoon rainfall total.</li>
+              <li><strong>Cloud Cover (%):</strong> How much of the sky has clouds.</li>
+              <li><strong>Humidity (%):</strong> Moisture in the air.</li>
+              <li><strong>Temperature (°C):</strong> Outside air temperature.</li>
+              <li><strong>River Water Level (m):</strong> Current height of the river.</li>
+              <li><strong>Drainage Capacity (%):</strong> How well local drains clear water.</li>
+              <li><strong>Water Flow (cumecs):</strong> How fast surface water is moving.</li>
+              <li><strong>Reservoir Level (%):</strong> How full nearby dams are.</li>
+              <li><strong>Soil Moisture (%):</strong> How wet the ground already is.</li>
+            </ul>
+          </div>
+          <div class="context-card">
+            <h3>What You Get</h3>
+            <p>Click anywhere on the map or use your GPS to auto-fill weather and land height in one step.</p>
+            <ul class="schema-list">
+              <li><strong>Auto Weather &amp; Height:</strong> Pulls a 7-day forecast, rain averages, and your pin's elevation.</li>
+              <li><strong>Instant Flood Score:</strong> Predicts flood risk percentage using our trained Random Forest model.</li>
+              <li><strong>What-If Checks:</strong> Test drain cleaning, dam gate opening, and downstream arrival times.</li>
+              <li><strong>Safety Plan:</strong> Shows nearby shelters, emergency helplines, bus estimates, and a printable summary.</li>
+            </ul>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   </main>
 
@@ -101,4 +137,3 @@
   </footer>
 </body>
 </html>
-

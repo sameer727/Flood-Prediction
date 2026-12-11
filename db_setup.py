@@ -68,6 +68,20 @@ def setup_database():
     )
     ''')
 
+    # 4. Create alert_dispatches table
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS alert_dispatches (
+        Dispatch_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        Prediction_ID INTEGER,
+        User_ID INTEGER,
+        Status TEXT NOT NULL,
+        Sent_At DATETIME DEFAULT CURRENT_TIMESTAMP,
+        Channels TEXT NOT NULL,
+        FOREIGN KEY (Prediction_ID) REFERENCES predictions(Prediction_ID) ON DELETE CASCADE,
+        FOREIGN KEY (User_ID) REFERENCES users(User_ID) ON DELETE SET NULL
+    )
+    ''')
+
     # Seed a default Admin user if none exists
     cursor.execute("SELECT * FROM users WHERE Email = 'admin@flood.com'")
     admin_exists = cursor.fetchone()

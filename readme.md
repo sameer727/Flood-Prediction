@@ -5,9 +5,9 @@ A production-ready Web Application and Machine Learning pipeline designed to pre
 ---
 
 ## 🚀 Live Demo & Deployment
-This project is fully structured and configured for automatic deployment on **Vercel** via GitHub integration.
-- **Model Size**: Optimized down to **~483KB** (480x reduction) to fit within Vercel's Serverless Function size limits.
-- **Database**: Configured with an ephemeral `/tmp/flood_prediction.db` SQLite fallback for serverless execution.
+- **Render Live URL**: [https://flood-prediction-4rwg.onrender.com/](https://flood-prediction-4rwg.onrender.com/)
+- **Model Size**: Optimized down to **~483KB** (480x reduction) to fit within serverless hosting size constraints.
+- **Database**: Configured with an ephemeral SQLite fallback `/tmp/flood_prediction.db` for serverless environments (like Vercel/Render) and fully optimized with WAL mode and local persistent storage.
 
 ---
 

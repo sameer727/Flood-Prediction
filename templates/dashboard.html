@@ -4,12 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rising Waters - Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.3">
 </head>
 <body>
   <header>
     <div class="nav-container">
-      <a href="/" class="logo">RISING WATERS</a>
+      <a href="/" class="logo">
+        <span class="logo-mark" aria-hidden="true">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 15c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><path d="M2 20c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><circle cx="12" cy="7" r="3"/></svg>
+        </span>
+        RISING WATERS
+      </a>
       <nav class="nav-links">
         {% if 'user_id' in session %}
           <a href="/" class="{{ 'active' if request.path == '/' else '' }}">Home</a>
@@ -35,9 +40,9 @@
 
   <main>
     <div class="container animate-fade-in">
-      <div class="hero-content" style="text-align: left; max-width: 100%; margin-bottom: 2rem;">
-        <h1 class="hero-title" style="font-size: 2.2rem; margin-bottom: 0.5rem;">User Portal: <span>{{ session['user_name'] }}</span></h1>
-        <p class="hero-subtitle" style="font-size: 1.05rem; margin-bottom: 0; text-align: left;">Role: <strong>{{ session['role'] }}</strong> | Organization: <strong>{{ user['Organization'] or 'N/A' }}</strong></p>
+      <div class="hero-content" style="text-align: left; max-width: 100%; margin-bottom: 1.75rem; padding-bottom: 0;">
+        <h1 class="hero-title" style="font-size: 2.1rem; margin-bottom: 0.4rem;">Welcome, <span>{{ session['user_name'] }}</span></h1>
+        <p class="hero-subtitle" style="font-size: 1rem; margin-bottom: 0; text-align: left;">Role: <strong>{{ session['role'] }}</strong> · Organization: <strong>{{ user['Organization'] or 'N/A' }}</strong></p>
       </div>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
@@ -50,54 +55,60 @@
         {% endif %}
       {% endwith %}
 
-      <div class="hero-features" style="margin-bottom: 3rem;">
-        <div class="feature-box">
-          <div class="feature-icon">👤</div>
-          <h3 class="feature-title">Account Details</h3>
+      <div class="hero-features" style="margin-bottom: 2rem; gap: 1.25rem;">
+        <div class="feature-box" style="padding: 1.5rem;">
+          <h3 class="feature-title" style="display: flex; align-items: center; gap: 8px;">
+            <svg class="ui-icon" style="color: var(--accent-cyan);" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Your Account
+          </h3>
           <p class="feature-desc">Email: {{ user['Email'] }}<br>Phone: {{ user['Phone_Number'] or 'N/A' }}</p>
         </div>
-        <div class="feature-box">
-          <div class="feature-icon">📊</div>
-          <h3 class="feature-title">Prediction Logs</h3>
-          <p class="feature-desc">
+        <div class="feature-box" style="padding: 1.5rem;">
+          <h3 class="feature-title" style="display: flex; align-items: center; gap: 8px;">
+            <svg class="ui-icon" style="color: var(--accent-blue);" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            Total Checks
+          </h3>
+          <p class="feature-desc tabular-num">
             {% if session['role'] == 'Admin' %}
-              Total Global Telemetry: <strong>{{ stats['total_runs'] }}</strong> records
+              All saved checks: <strong>{{ stats['total_runs'] }}</strong>
             {% else %}
-              My Logged Telemetry: <strong>{{ stats['total_runs'] }}</strong> records
+              Your saved checks: <strong>{{ stats['total_runs'] }}</strong>
             {% endif %}
           </p>
         </div>
-        <div class="feature-box">
-          <div class="feature-icon">🛡️</div>
-          <h3 class="feature-title">Active Security</h3>
-          <p class="feature-desc">Logged in via secure hashed session tokens. Organization level encryption active.</p>
+        <div class="feature-box" style="padding: 1.5rem;">
+          <h3 class="feature-title" style="display: flex; align-items: center; gap: 8px;">
+            <svg class="ui-icon" style="color: var(--accent-neon-green);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Account Security
+          </h3>
+          <p class="feature-desc">Your session is protected and limited to {{ session['role'] }} access.</p>
         </div>
       </div>
 
-      <div class="glass-card">
-        <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem;">
-          ⚡ Available Operations
+      <div class="glass-card" style="max-width: 100%; padding: 2rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.6rem;">
+          Operations
         </h2>
-        <div class="hero-features" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 0;">
+        <div class="hero-features" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.1rem; margin-bottom: 0;">
           {% if session['role'] in ['Admin', 'Meteorologist', 'Local Authority', 'Normal User'] %}
             <a href="/Predict" style="text-decoration: none; color: inherit;">
-              <div class="feature-box" style="padding: 1.5rem; height: 100%; border-color: rgba(59, 130, 246, 0.2);">
-                <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--accent-blue);">🛰️ Run Prediction</h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary);">Enter climate telemetry and run predictions on our trained XGBoost classifier.</p>
+              <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(56, 189, 248, 0.25);">
+                <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-cyan);">Run Prediction</h4>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Load weather telemetry and score flood probability with the Random Forest model.</p>
               </div>
             </a>
           {% endif %}
 
           <a href="/history" style="text-decoration: none; color: inherit;">
-            <div class="feature-box" style="padding: 1.5rem; height: 100%; border-color: rgba(6, 182, 212, 0.2);">
-              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--accent-cyan);">⏳ View Run Logs</h4>
+            <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(59, 130, 246, 0.22);">
+              <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-blue);">Prediction History</h4>
               <p style="font-size: 0.85rem; color: var(--text-secondary);">
                 {% if session['role'] == 'Admin' %}
-                  Browse all predictions made globally across the system.
+                  Inspect all predictions logged across operators and export CSV records.
                 {% elif session['role'] == 'Disaster Management Officer' %}
-                  View prediction summaries and meteorological reports.
+                  Review saved hazard runs and export CSV audit logs.
                 {% else %}
-                  Browse your personal list of logged weather runs.
+                  Review your saved weather runs and outcomes.
                 {% endif %}
               </p>
             </div>
@@ -105,28 +116,124 @@
 
           {% if session['role'] == 'Admin' %}
             <a href="/manage-users" style="text-decoration: none; color: inherit;">
-              <div class="feature-box" style="padding: 1.5rem; height: 100%; border-color: rgba(245, 158, 11, 0.2);">
-                <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--accent-amber);">👥 Manage Users</h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary);">Admin control panel to delete user profiles and edit organization roles.</p>
+              <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(245, 158, 11, 0.25);">
+                <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-amber);">Manage Users</h4>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Update organization roles or remove inactive accounts.</p>
               </div>
             </a>
 
             <a href="/model-dashboard" style="text-decoration: none; color: inherit;">
-              <div class="feature-box" style="padding: 1.5rem; height: 100%; border-color: rgba(16, 185, 129, 0.2);">
-                <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--accent-neon-green);">⚙️ Model Metrics</h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary);">Analyze training details, test accuracies, ROC curve, and feature importances.</p>
+              <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(16, 185, 129, 0.25);">
+                <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-neon-green);">Model Metrics</h4>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Compare Random Forest, XGBoost, and Decision Tree accuracy and feature weights.</p>
               </div>
             </a>
           {% endif %}
 
           <a href="/profile" style="text-decoration: none; color: inherit;">
-            <div class="feature-box" style="padding: 1.5rem; height: 100%; border-color: rgba(255, 255, 255, 0.1);">
-              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--text-primary);">⚙️ Profile Settings</h4>
-              <p style="font-size: 0.85rem; color: var(--text-secondary);">Manage your contact details, view registration times, and change your password.</p>
+            <div class="feature-box" style="padding: 1.25rem; height: 100%;">
+              <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--text-primary);">Profile Settings</h4>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Update contact details or rotate your account password.</p>
             </div>
           </a>
         </div>
       </div>
+
+      {% if session['role'] in ['Admin', 'Disaster Management Officer'] %}
+      <div class="glass-card" style="max-width: 100%; margin-top: 1.75rem; margin-bottom: 2rem; padding: 2rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.6rem; color: #f87171;">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Early Warning Alert Dispatcher
+        </h2>
+        <p class="form-subtitle" style="text-align: left; margin-bottom: 1.25rem; font-size: 0.92rem;">Send simulated SMS, EAS radio, and siren dispatches for unacknowledged flood warnings.</p>
+
+        <div class="context-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
+          <div class="context-card" style="margin-top: 0; background: rgba(0,0,0,0.18); padding: 1.5rem;">
+            <h3 style="font-size: 0.98rem; color: var(--text-primary); margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem;">Pending Flood Warnings</h3>
+            {% if not pending_warnings %}
+              <p style="font-size: 0.88rem; color: var(--text-secondary); text-align: center; padding: 1.5rem 0;">No unacknowledged flood warnings.</p>
+            {% else %}
+              <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+                {% for w in pending_warnings %}
+                <div class="history-item" style="cursor: default; padding: 0.75rem; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; border-color: rgba(239, 68, 68, 0.25);">
+                  <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <span style="font-size: 0.88rem; font-weight: 700; color: var(--text-primary);">{{ w['Location'] }}</span>
+                    <span class="tabular-num" style="font-size: 0.75rem; color: var(--text-secondary);">Prob: {{ w['Probability'] }}% · Run #{{ w['Prediction_ID'] }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-primary dispatch-alert-btn"
+                    data-pred-id="{{ w['Prediction_ID'] }}"
+                    data-location="{{ w['Location'] }}"
+                    data-prob="{{ w['Probability'] }}"
+                    style="font-size: 0.75rem; padding: 6px 12px; margin: 0; background: #dc2626; border-color: #b91c1c;"
+                  >Broadcast</button>
+                </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="context-card" style="margin-top: 0; background: rgba(0,0,0,0.18); padding: 1.5rem;">
+            <h3 style="font-size: 0.98rem; color: var(--text-primary); margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem;">Dispatch Log</h3>
+            <div id="dispatch-logs-terminal" style="font-family: var(--font-mono); font-size: 0.76rem; height: 190px; overflow-y: auto; background: #05080f; border-radius: 8px; border: 1px solid var(--glass-border); padding: 0.75rem; display: flex; flex-direction: column; gap: 6px; color: #34d399;">
+              <span style="color: #64748b;">[Ready] Waiting for dispatch action...</span>
+              {% for log in alert_logs %}
+                <span>[{{ log['Sent_At'] }}] DISPATCHED to {{ log['Location'] }} via [{{ log['Channels'] }}] by {{ log['User_Name'] or 'Admin' }} ({{ log['Probability'] }}%)</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const terminal = document.getElementById('dispatch-logs-terminal');
+          const addLog = (msg, color = '#34d399') => {
+            if (!terminal) return;
+            const span = document.createElement('span');
+            span.style.color = color;
+            span.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            terminal.appendChild(span);
+            terminal.scrollTop = terminal.scrollHeight;
+          };
+
+          document.querySelectorAll('.dispatch-alert-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const predictionId = Number(btn.dataset.predId);
+              const location = btn.dataset.location || 'Region';
+              btn.disabled = true;
+              btn.textContent = 'Sending...';
+              addLog(`Dispatching emergency alert for ${location}...`, '#fbbf24');
+
+              try {
+                const channels = 'SMS Alerts, Local Radio (EAS), Civil Sirens';
+                const response = await fetch('/api/dispatch-alert', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ prediction_id: predictionId, channels })
+                });
+                const data = await response.json();
+                if (data.success) {
+                  addLog(`[OK] ${data.message}`, '#34d399');
+                  btn.textContent = 'Dispatched';
+                  btn.style.background = '#059669';
+                  btn.style.borderColor = '#047857';
+                } else {
+                  addLog(`[ERROR] ${data.error || 'Dispatch failed'}`, '#f87171');
+                  btn.disabled = false;
+                  btn.textContent = 'Broadcast';
+                }
+              } catch (err) {
+                addLog(`[ERROR] Network error: ${err}`, '#f87171');
+                btn.disabled = false;
+                btn.textContent = 'Broadcast';
+              }
+            });
+          });
+        });
+      </script>
+      {% endif %}
     </div>
   </main>
 

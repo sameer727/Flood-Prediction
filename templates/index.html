@@ -1,16 +1,21 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rising Waters - Prediction Interface</title>
+  <title>Rising Waters - Hydrological Command Center</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.3">
 </head>
 <body>
   <header>
     <div class="nav-container">
-      <a href="/" class="logo">RISING WATERS</a>
+      <a href="/" class="logo">
+        <span class="logo-mark" aria-hidden="true">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 15c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><path d="M2 20c2.5-2 5 2 7.5 0s5 2 7.5 0 3.5 1 5 0"/><circle cx="12" cy="7" r="3"/></svg>
+        </span>
+        RISING WATERS
+      </a>
       <nav class="nav-links">
         {% if 'user_id' in session %}
           <a href="/" class="{{ 'active' if request.path == '/' else '' }}">Home</a>
@@ -34,38 +39,100 @@
     </div>
   </header>
 
-  <main>
+  <main class="command-main">
     <div class="container animate-fade-in">
-      <div class="prediction-layout-grid">
-        <!-- Left Section: Climate Input Form -->
+      <!-- Printable SITREP Banner (visible only when printing) -->
+      <div class="print-only-header">
+        <h2>RISING WATERS — EMERGENCY FLOOD SITUATION REPORT (SITREP)</h2>
+        <p id="print-sitrep-meta">Generated on demand from Hydrological Command Center</p>
+      </div>
+
+      <!-- National Monitoring Grid -->
+      <div class="glass-card command-grid-bar">
+        <div class="command-grid-header" id="btn-toggle-grid">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="live-dot"></span>
+            <h3 style="margin: 0; color: var(--accent-blue); font-size: 1.05rem; letter-spacing: 0.01em;">
+              National Flood Monitoring Grid <span class="muted-tag">Standard Baselines</span>
+            </h3>
+          </div>
+          <span id="grid-toggle-icon" style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 600;">▼ Collapse</span>
+        </div>
+        <div id="monitoring-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.65rem; margin-top: 1rem; transition: max-height 0.3s ease-out; overflow: hidden;">
+          <!-- State risk cards injected dynamically -->
+        </div>
+      </div>
+
+      <div class="prediction-layout-grid command-layout">
+        <!-- Left Section: Spatial Map + Charts + Climate Input Form -->
         <div class="glass-card form-section-card">
-          <h1 class="form-title">Climate Parameter Form</h1>
-          <p class="form-subtitle">Enter local atmospheric values or auto-detect them based on your current location.</p>
-          
+          <div class="section-header-row">
+            <div>
+              <h1 class="form-title" style="text-align: left; margin-bottom: 0.25rem;">Check Local Flood Risk</h1>
+              <p class="form-subtitle" style="text-align: left; margin-bottom: 0;">Click anywhere on the map or use GPS to auto-fill local weather and land height.</p>
+            </div>
+            <button type="button" id="btn-detect-location" class="btn-location compact-detect-btn">📍 Use My Location</button>
+          </div>
+
           <div class="location-detect-wrapper">
-            <button type="button" id="btn-detect-location" class="btn-location">📍 Auto-Detect Local Climate</button>
-            <div id="location-status" class="location-status">Click anywhere on the map or click auto-detect to fetch climate coordinates.</div>
-            <div id="map-container" style="margin-top: 1rem; width: 100%;"><div id="map" style="height: 280px; border-radius: 12px; border: 1px solid var(--glass-border);"></div></div>
-            <div id="chart-container" style="display: none; margin-top: 1rem; width: 100%; background: rgba(30, 41, 59, 0.4); border: 1px solid var(--glass-border); border-radius: 12px; padding: 1rem;">
-              <h3 style="font-size: 0.85rem; font-weight: 600; color: #9ca3af; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; font-family: inherit;">
-                📊 <span id="chart-title-text">Monthly Precipitation Trend (mm)</span>
-              </h3>
-              <div style="position: relative; height: 180px; width: 100%;">
-                <canvas id="precipitation-chart"></canvas>
+            <div id="location-status" class="location-status">Click anywhere on the map or auto-detect to fetch climate, elevation, and 7-day forecast.</div>
+
+            <!-- Map Wrapper with Floating Telemetry HUD -->
+            <div id="map-container" class="map-hud-wrapper">
+              <div id="map-hud-pill" class="map-hud-pill">
+                <span class="hud-chip"><strong id="hud-coords">20.59°N, 78.96°E</strong></span>
+                <span class="hud-chip">Elev: <strong id="hud-elevation">-- m</strong></span>
+                <span class="hud-chip">Region: <strong id="hud-region">India</strong></span>
+              </div>
+              <div id="map" style="height: 310px; border-radius: 12px; border: 1px solid var(--glass-border);"></div>
+            </div>
+
+            <!-- Street-Level Elevation & Flood Margin Card -->
+            <div id="elevation-check-card" class="elevation-card" style="display: none;">
+              <div class="elevation-card-head">
+                <span>⛰️ <strong>Ground Elevation vs. Projected Crest</strong></span>
+                <span id="elevation-source-badge" class="badge-chip">DEM</span>
+              </div>
+              <div id="elevation-verdict-text" class="elevation-verdict">Drop a pin or run prediction to evaluate street flood margin.</div>
+            </div>
+
+            <!-- 7-Day Weather Forecast Carousel -->
+            <div id="forecast-section" class="sub-panel" style="display: none; margin-top: 1.25rem;">
+              <div class="sub-panel-header">
+                <h3 style="margin: 0; color: var(--accent-blue); font-size: 1rem;">7-Day Weather Forecast</h3>
+              </div>
+              <div id="forecast-carousel" style="display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent;">
+                <!-- Cards injected dynamically via JS -->
+              </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div id="chart-container" class="charts-dual-grid" style="display: none;">
+              <div class="chart-card-inner">
+                <h3 class="chart-heading">📊 <span id="chart-title-text">Monthly Precipitation Trend (mm)</span></h3>
+                <div style="position: relative; height: 190px; width: 100%;">
+                  <canvas id="precipitation-chart"></canvas>
+                </div>
+              </div>
+              <div class="chart-card-inner">
+                <h3 class="chart-heading">🕸️ <span id="radar-title-text">Vulnerability Threat Fingerprint</span></h3>
+                <div style="position: relative; height: 190px; width: 100%;">
+                  <canvas id="vulnerability-radar-chart"></canvas>
+                </div>
               </div>
             </div>
           </div>
-          
+
           <form id="prediction-form">
             <div class="form-grid">
-              <div class="form-group">
+              <div class="form-group form-group-full">
                 <label class="form-label" for="State">
                   State / Subdivision
                   <span class="tooltip">ℹ️
                     <span class="tooltiptext">Supported Indian region profiles. Autofilled by closest GPS centroid.</span>
                   </span>
                 </label>
-                <select id="State" name="State" class="form-input" required style="background: #111827; color: #fff;">
+                <select id="State" name="State" class="form-input custom-select" required>
                   <option value="" disabled selected>Select Region</option>
                   {% for state in states %}
                     <option value="{{ state }}">{{ state }}</option>
@@ -75,177 +142,373 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Annual_Rainfall">
-                  Annual Rainfall (mm)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 300 to 7000 mm. Mean annual precipitation.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Annual_Rainfall">
+                    Annual Rainfall (mm)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 400 to 6000 mm. Mean annual precipitation.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Annual_Rainfall">--</span>
+                </div>
                 <input type="number" step="any" id="Annual_Rainfall" name="Annual_Rainfall" class="form-input" placeholder="e.g. 2100" required>
+                <input type="range" class="param-slider" data-target="Annual_Rainfall" min="400" max="6000" step="50" value="2100">
                 <span id="annual-rainfall-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Seasonal_Rainfall">
-                  Seasonal Rainfall (mm)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 100 to 5000 mm. Active monsoon/seasonal precipitation sum.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Seasonal_Rainfall">
+                    Seasonal Rainfall (mm)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Active monsoon/seasonal precipitation sum.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Seasonal_Rainfall">--</span>
+                </div>
                 <input type="number" step="any" id="Seasonal_Rainfall" name="Seasonal_Rainfall" class="form-input" placeholder="e.g. 1450" required>
+                <input type="range" class="param-slider" data-target="Seasonal_Rainfall" min="50" max="4500" step="25" value="1450">
                 <span id="seasonal-rainfall-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Cloud_Cover">
-                  Cloud Cover (%)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 100%. Relative portion of sky covered by clouds.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Cloud_Cover">
+                    Cloud Cover (%)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 100%.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Cloud_Cover">--</span>
+                </div>
                 <input type="number" step="any" id="Cloud_Cover" name="Cloud_Cover" class="form-input" placeholder="e.g. 45" required>
+                <input type="range" class="param-slider" data-target="Cloud_Cover" min="0" max="100" step="1" value="45">
                 <span id="cloud-cover-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Temperature">
-                  Temperature (°C)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: -10 to 50 °C. Ambient air temperature.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Temperature">
+                    Temperature (°C)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: -10 to 60 °C. Ambient air temperature.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Temperature">--</span>
+                </div>
                 <input type="number" step="any" id="Temperature" name="Temperature" class="form-input" placeholder="e.g. 28.5" required>
+                <input type="range" class="param-slider" data-target="Temperature" min="-5" max="50" step="0.5" value="28.5">
                 <span id="temperature-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Humidity">
-                  Humidity (%)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 100%. Represents water vapor levels.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Humidity">
+                    Humidity (%)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 100%. Water vapor saturation.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Humidity">--</span>
+                </div>
                 <input type="number" step="any" id="Humidity" name="Humidity" class="form-input" placeholder="e.g. 78" required>
+                <input type="range" class="param-slider" data-target="Humidity" min="0" max="100" step="1" value="78">
                 <span id="humidity-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="River_Water_Level">
-                  River Water Level (m)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 20 m. Stage height of local rivers.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="River_Water_Level">
+                    River Water Level (m)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 30 m. Warning > 7.5m.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="River_Water_Level">--</span>
+                </div>
                 <input type="number" step="any" id="River_Water_Level" name="River_Water_Level" class="form-input" placeholder="e.g. 5.2" required>
+                <input type="range" class="param-slider" data-target="River_Water_Level" min="0" max="20" step="0.1" value="5.2">
                 <span id="river-water-level-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Drainage_Capacity">
-                  Drainage Capacity (%)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 100%. Effectiveness of local runoff drainage systems.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Drainage_Capacity">
+                    Drainage Capacity (%)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 100%. Efficiency of local runoff drains.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Drainage_Capacity">--</span>
+                </div>
                 <input type="number" step="any" id="Drainage_Capacity" name="Drainage_Capacity" class="form-input" placeholder="e.g. 60" required>
+                <input type="range" class="param-slider" data-target="Drainage_Capacity" min="0" max="100" step="1" value="60">
                 <span id="drainage-capacity-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Water_Flow">
-                  Water Flow (cumecs)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 2000. Discharge rate of flowing surface water.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Water_Flow">
+                    Water Flow (cumecs)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 5000. Discharge rate.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Water_Flow">--</span>
+                </div>
                 <input type="number" step="any" id="Water_Flow" name="Water_Flow" class="form-input" placeholder="e.g. 420" required>
+                <input type="range" class="param-slider" data-target="Water_Flow" min="0" max="2500" step="10" value="420">
                 <span id="water-flow-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Reservoir_Level">
-                  Reservoir Level (%)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 100%. Capacity storage level of nearby reservoirs.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Reservoir_Level">
+                    Reservoir Level (%)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 100%. Storage capacity of nearby dams.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Reservoir_Level">--</span>
+                </div>
                 <input type="number" step="any" id="Reservoir_Level" name="Reservoir_Level" class="form-input" placeholder="e.g. 65" required>
+                <input type="range" class="param-slider" data-target="Reservoir_Level" min="0" max="100" step="1" value="65">
                 <span id="reservoir-level-error" class="input-error"></span>
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="Soil_Moisture">
-                  Soil Moisture (%)
-                  <span class="tooltip">ℹ️
-                    <span class="tooltiptext">Expected range: 0 to 100%. Volumetric water content in topsoil.</span>
-                  </span>
-                </label>
+                <div class="label-value-row">
+                  <label class="form-label" for="Soil_Moisture">
+                    Soil Moisture (%)
+                    <span class="tooltip">ℹ️<span class="tooltiptext">Expected range: 0 to 100%. Topsoil water saturation.</span></span>
+                  </label>
+                  <span class="slider-readout" data-for="Soil_Moisture">--</span>
+                </div>
                 <input type="number" step="any" id="Soil_Moisture" name="Soil_Moisture" class="form-input" placeholder="e.g. 56" required>
+                <input type="range" class="param-slider" data-target="Soil_Moisture" min="0" max="100" step="1" value="56">
                 <span id="soil-moisture-error" class="input-error"></span>
               </div>
             </div>
-            
+
             <div class="form-actions">
-              <button type="submit" id="btn-submit-predict" class="btn-primary">Execute Analysis</button>
-              <button type="reset" class="btn-secondary">Clear Fields</button>
+              <button type="submit" id="btn-submit-predict" class="btn-primary">Check Flood Risk</button>
+              <button type="reset" class="btn-secondary">Clear</button>
             </div>
           </form>
         </div>
 
-        <!-- Right Section: Interactive Results & History -->
+        <!-- Right Section: Tabbed Command Center -->
         <div class="glass-card result-sidebar-card" id="result-sidebar">
-          <h2 class="form-title" style="font-size: 1.5rem; text-align: left; margin-bottom: 0.5rem;">Analysis Report</h2>
-          <p class="form-subtitle" style="text-align: left; margin-bottom: 1.5rem;">Real-time inference signals and historical run details.</p>
-          
-          <div id="result-status-wrapper" class="result-status-box idle">
-            <div class="status-indicator">
-              <span class="status-pulse"></span>
-              <span id="result-status-text">Awaiting Parameter Submission...</span>
+          <div class="sidebar-top-bar">
+            <div>
+              <h2 class="form-title" style="font-size: 1.4rem; text-align: left; margin-bottom: 0.15rem;">Results &amp; Safety Plan</h2>
+              <p class="form-subtitle" style="text-align: left; margin-bottom: 0; font-size: 0.85rem;">Risk score, simulations, and emergency steps.</p>
             </div>
-            
-            <div id="result-metrics" style="display: none; margin-top: 1.5rem;">
-              <div class="metric-row">
-                <span class="metric-label">Flood Probability</span>
-                <span id="metric-prob-val" class="metric-value">0%</span>
-              </div>
-              <div class="probability-bar-container">
-                <div id="probability-bar-fill" class="probability-bar-fill" style="width: 0%;"></div>
-              </div>
-              
-              <div class="metric-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.25rem;">
-                <div class="metric-tile">
-                  <span class="tile-label">Confidence</span>
-                  <span id="metric-confidence" class="tile-value">-</span>
+            <div class="sidebar-action-icons">
+              <button type="button" id="btn-print-sitrep" class="icon-pill-btn" title="Print Situation Report (SITREP)" style="display: none;">📄 SITREP</button>
+              <button type="button" id="btn-audio-mute" class="icon-pill-btn" title="Mute/Unmute Warning Siren" style="display: none;">🔇</button>
+            </div>
+          </div>
+
+          <!-- Command Center Tabs -->
+          <div class="command-tabs" role="tablist">
+            <button type="button" class="cmd-tab active" data-tab="overview">📊 Overview</button>
+            <button type="button" class="cmd-tab" data-tab="simulate">🎛️ Simulate</button>
+            <button type="button" class="cmd-tab" data-tab="response">🚨 Response</button>
+          </div>
+
+          <!-- TAB 1: OVERVIEW -->
+          <div id="tab-panel-overview" class="cmd-tab-panel active">
+            <div id="result-status-wrapper" class="result-status-box idle">
+              <div class="status-indicator" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="status-pulse"></span>
+                  <span id="result-status-text">Awaiting Parameter Submission...</span>
                 </div>
-                <div class="metric-tile">
-                  <span class="tile-label">Model Pipeline</span>
-                  <span id="metric-model" class="tile-value">XGBoost</span>
+                <span id="risk-tier-badge" class="risk-tier-badge idle">IDLE</span>
+              </div>
+
+              <div id="result-metrics" style="display: none; margin-top: 1.25rem;">
+                <!-- Radial SVG Risk Arc Gauge -->
+                <div class="radial-gauge-wrapper">
+                  <svg class="radial-gauge-svg" viewBox="0 0 200 115" aria-label="Flood Probability Gauge">
+                    <path class="gauge-track" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="risk-gauge-arc" class="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+                  </svg>
+                  <div class="gauge-center-label">
+                    <span id="metric-prob-val" class="metric-value tabular-num">0%</span>
+                    <span class="gauge-sublabel">Flood Probability</span>
+                  </div>
                 </div>
-              </div>
-              
-              <div class="explanation-box" style="margin-top: 1.5rem;">
-                <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary);">Scientific Assessment:</h4>
-                <p id="explanation-text" style="font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary);"></p>
-              </div>
-              
-              <!-- Mitigation & Evacuation Guidelines (Dynamically Managed) -->
-              <div class="explanation-box" id="mitigation-plan-box" style="margin-top: 1.5rem; display: none; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
-                <h4 id="mitigation-title" style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;"></h4>
-                <ul id="mitigation-list" style="font-size: 0.82rem; line-height: 1.5; color: var(--text-secondary); padding-left: 1.2rem; margin: 0; display: flex; flex-direction: column; gap: 0.4rem;">
-                </ul>
+
+                <!-- Hidden/Synced linear progress bar for fallback & smooth bar transitions -->
+                <div class="probability-bar-container" style="height: 6px; margin-top: 0.25rem;">
+                  <div id="probability-bar-fill" class="probability-bar-fill" style="width: 0%;"></div>
+                </div>
+
+                <div class="metric-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem;">
+                  <div class="metric-tile">
+                    <span class="tile-label">Confidence</span>
+                    <span id="metric-confidence" class="tile-value">-</span>
+                  </div>
+                  <div class="metric-tile">
+                    <span class="tile-label">Model Pipeline</span>
+                    <span id="metric-model" class="tile-value">Random Forest</span>
+                  </div>
+                </div>
+
+                <div class="explanation-box" style="margin-top: 1rem;">
+                  <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-primary);">Why This Result</h4>
+                  <p id="explanation-text" style="font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary);"></p>
+                </div>
+
+                <!-- Infrastructure & Lifeline Impact Estimator -->
+                <div id="lifeline-impact-box" class="explanation-box" style="margin-top: 1rem; display: none;">
+                  <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.65rem; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
+                    🏥 Lifeline &amp; Infrastructure Impact
+                  </h4>
+                  <div id="lifeline-impact-grid" class="lifeline-grid"></div>
+                </div>
+
+                <!-- Monsoon Deviation & Related Rain Analysis -->
+                <div class="explanation-box" id="deviation-analysis-box" style="margin-top: 1rem; display: none;">
+                  <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;">
+                    🌧️ Monsoon &amp; Rain Deviation
+                  </h4>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Regional Baseline (Seasonal):</span>
+                    <span id="deviation-baseline-val" class="tabular-num" style="font-size: 0.82rem; font-weight: 600; color: var(--text-primary);">-</span>
+                  </div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem;">
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Monsoon Deviation:</span>
+                    <span id="deviation-percentage-val" class="badge tabular-num" style="font-size: 0.8rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; border: 1px solid transparent;">-</span>
+                  </div>
+                  <p id="deviation-explanation-text" style="font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary); margin: 0; padding: 0.55rem; background: rgba(255,255,255,0.02); border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);"></p>
+                </div>
               </div>
             </div>
           </div>
-          
-          <!-- History Tracker -->
-          <div class="history-tracker-section" style="margin-top: 2.5rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
-            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-              ⏳ Local Prediction History
-            </h3>
-            <div id="history-empty" class="history-empty-text">No runs in this session yet.</div>
-            <ul id="history-list" class="history-list" style="display: none;">
-              <!-- History items will be injected by JS -->
-            </ul>
+
+          <!-- TAB 2: SIMULATE -->
+          <div id="tab-panel-simulate" class="cmd-tab-panel">
+            <!-- Sponge-City & Drainage Intervention Planner -->
+            <div id="intervention-planner-box" class="explanation-box" style="margin-bottom: 1rem; display: none;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <h4 style="font-size: 0.9rem; font-weight: 700; color: #34d399; margin: 0;">🌿 Sponge-City Intervention Planner</h4>
+                <span id="intervention-delta-badge" class="badge-chip">Select Measures</span>
+              </div>
+              <p style="font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Toggle structural mitigations to test real-time ML probability reduction:</p>
+              <div class="intervention-toggles">
+                <label class="intervention-option">
+                  <input type="checkbox" class="intervention-chk" data-drain="15" data-soil="0" data-river="0" data-res="0">
+                  <span>🧹 Clear Storm Drains <em>(+15% Drainage)</em></span>
+                </label>
+                <label class="intervention-option">
+                  <input type="checkbox" class="intervention-chk" data-drain="5" data-soil="-10" data-river="0" data-res="0">
+                  <span>🧱 Permeable Paving <em>(-10% Soil Sat, +5% Drain)</em></span>
+                </label>
+                <label class="intervention-option">
+                  <input type="checkbox" class="intervention-chk" data-drain="0" data-soil="0" data-river="-0.8" data-res="0">
+                  <span>⛏️ Channel Desilting <em>(-0.8m River Stage)</em></span>
+                </label>
+                <label class="intervention-option">
+                  <input type="checkbox" class="intervention-chk" data-drain="0" data-soil="0" data-river="0" data-res="-15">
+                  <span>🏗️ Pre-Monsoon Spillway Drawdown <em>(-15% Res)</em></span>
+                </label>
+              </div>
+              <div id="intervention-result-bar" class="intervention-summary">Run a flood analysis to test intervention savings.</div>
+            </div>
+
+            <!-- Hydrological Sluice Gate Sandbox Simulator -->
+            <div id="sluice-simulator-container" class="explanation-box" style="display: none; margin-bottom: 1rem;">
+              <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.75rem; color: #60a5fa; display: flex; align-items: center; justify-content: space-between;">
+                <span>🎚️ Upstream Sluice Gate Simulator</span>
+                <span id="sluice-status-badge" style="font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399;">Balanced</span>
+              </h4>
+              <div style="background: rgba(255, 255, 255, 0.01); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 0.75rem; color: var(--text-secondary);">Gate Opening Position</span>
+                  <strong id="sluice-position-text" class="tabular-num" style="font-size: 0.78rem; color: #fbbf24;">40% Open</strong>
+                </div>
+                <input type="range" id="sluice-slider" min="0" max="100" value="40" class="range-slider" style="margin-bottom: 10px;">
+                <div style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>💧 Upstream Reservoir Level:</span>
+                    <strong id="sluice-res-val" class="tabular-num">65%</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>🌊 Downstream River Stage:</span>
+                    <strong id="sluice-river-val" class="tabular-num">5.2m</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>⚡ Downstream River Flow:</span>
+                    <strong id="sluice-flow-val" class="tabular-num">450 cumecs</strong>
+                  </div>
+                  <hr style="border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); margin: 6px 0;">
+                  <div id="sluice-feedback-text" style="font-size: 0.72rem; color: #9ca3af; line-height: 1.35;">
+                    Find the safety equilibrium. Upstream overflow is 100%. Downstream critical flood stage is 7.5m.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dam Cascade & Downstream Arrival Lag Simulator -->
+            <div id="cascade-simulator-box" class="explanation-box" style="display: none; margin-bottom: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <h4 style="font-size: 0.9rem; font-weight: 700; color: #38bdf8; margin: 0;">🌊 Downstream Cascade Arrival Lag</h4>
+                <button type="button" id="btn-plot-cascade" class="mini-action-btn">📍 Plot Corridor</button>
+              </div>
+              <div id="cascade-basin-meta" style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.6rem;"></div>
+              <div id="cascade-stations-list" class="cascade-list"></div>
+            </div>
+
+            <!-- What-If Risk Mitigation Advisor -->
+            <div id="whatif-advisor-container" class="explanation-box" style="display: none;">
+              <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; color: #34d399; display: flex; align-items: center; gap: 6px;">
+                💡 Automated Risk Mitigation Advisor
+              </h4>
+              <div id="whatif-advisor-text" style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.12); border-radius: 6px; padding: 8px 10px;">
+                Calculating optimization suggestions...
+              </div>
+            </div>
+
+            <div id="simulate-idle-hint" class="idle-tab-hint">
+              Execute an analysis to unlock the live terrain physics simulator, sluice sandbox, and intervention planner.
+            </div>
+          </div>
+
+          <!-- TAB 3: RESPONSE -->
+          <div id="tab-panel-response" class="cmd-tab-panel">
+            <!-- EAS Broadcast Trigger -->
+            <button type="button" id="eas-broadcast-widget" class="eas-alert-btn" style="display: none;">
+              <span>📡</span>
+              <span>Play EAS Emergency Radio Dispatch</span>
+            </button>
+
+            <!-- Mitigation & Evacuation Guidelines -->
+            <div class="explanation-box" id="mitigation-plan-box" style="display: none; margin-bottom: 1rem;">
+              <h4 id="mitigation-title" style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;"></h4>
+              <ul id="mitigation-list" style="font-size: 0.82rem; line-height: 1.5; color: var(--text-secondary); padding-left: 1.2rem; margin: 0; display: flex; flex-direction: column; gap: 0.4rem;"></ul>
+              <button type="button" id="btn-draw-evac" class="btn-primary" style="margin-top: 1rem; width: 100%; display: none; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem; padding: 10px;" title="Plot evacuation route on Leaflet Map">🗺️ Map Evacuation Corridor</button>
+
+              <!-- Interactive Response Checklist -->
+              <div id="mitigation-checklist-container" style="display: none; margin-top: 1.25rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+                <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.75rem; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
+                  📋 Active Response Checklist
+                </h4>
+                <div id="checklist-items-wrapper" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 0.5rem; text-align: right;" id="checklist-progress-text">0/4 Tasks Completed (0%)</div>
+              </div>
+
+              <!-- Transit Capacity Planning Widget -->
+              <div id="transit-calculator-container" style="display: none; margin-top: 1.25rem; border-top: 1px solid var(--glass-border); padding-top: 1rem; background: rgba(255, 255, 255, 0.01); border-radius: 8px; padding: 10px;">
+                <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--accent-blue); display: flex; align-items: center; gap: 6px;">
+                  🚌 Transit Capacity Planner
+                </h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                  <div>
+                    <label style="font-size: 0.68rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Population in Danger</label>
+                    <input type="number" id="calc-pop" value="450" min="1" class="mini-input">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.68rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Vehicle Capacity</label>
+                    <input type="number" id="calc-cap" value="45" min="1" class="mini-input">
+                  </div>
+                </div>
+                <div style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45;" id="transit-calc-results"></div>
+              </div>
+            </div>
+
+            <!-- Local Prediction History Tracker -->
+            <div class="history-tracker-section" style="border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
+                ⏳ Local Prediction History
+              </h3>
+              <div id="history-empty" class="history-empty-text">No runs in this session yet.</div>
+              <ul id="history-list" class="history-list" style="display: none;"></ul>
+            </div>
           </div>
         </div>
       </div>
@@ -258,6 +521,34 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <!-- AI Flood Copilot Floating Chat Widget -->
+  <div id="ai-chat-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000; font-family: inherit;">
+    <button id="chat-toggle-btn" style="width: 52px; height: 52px; border-radius: 50%; background: var(--accent-blue); color: #fff; border: 1px solid var(--glass-border); font-size: 1.5rem; cursor: pointer; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4); display: flex; align-items: center; justify-content: center; transition: transform 0.2s, box-shadow 0.2s; outline: none;">
+      💬
+    </button>
+
+    <div id="chat-drawer" class="glass-card" style="display: none; position: absolute; bottom: 65px; right: 0; width: 320px; height: 400px; flex-direction: column; border: 1px solid var(--glass-border); border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); overflow: hidden; padding: 0;">
+      <div style="background: rgba(59,130,246,0.15); border-bottom: 1px solid var(--glass-border); padding: 10px 15px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 1.1rem;">🤖</span>
+          <b style="font-size: 0.9rem; color: #fff;">Flood Copilot AI</b>
+        </div>
+        <button id="chat-close-btn" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.1rem; line-height: 1;">✕</button>
+      </div>
+
+      <div id="chat-messages" style="flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem; background: rgba(17,24,39,0.3); max-height: 295px;">
+        <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px 8px 8px 0; padding: 8px 12px; color: var(--text-secondary); max-width: 85%;">
+          Hello! I am your <strong>AI Flood Copilot</strong>. Ask me anything about monsoons, soil moisture saturation, safety shelter protocols, or how our models operate!
+        </div>
+      </div>
+
+      <form id="chat-input-form" style="border-top: 1px solid var(--glass-border); display: flex; padding: 8px; background: rgba(17,24,39,0.9); margin: 0;">
+        <input type="text" id="chat-input-field" placeholder="Ask a question..." style="flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 6px; padding: 6px 12px; color: #fff; font-size: 0.82rem; outline: none; margin-right: 6px;">
+        <button type="submit" style="background: var(--accent-blue); border: none; border-radius: 6px; color: #fff; padding: 6px 12px; font-size: 0.82rem; cursor: pointer; font-weight: bold; transition: background-color 0.2s;">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}?v=3.4"></script>
 </body>
 </html>
