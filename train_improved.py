@@ -24,25 +24,32 @@ FEATURES = ['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', '
 MONOTONE_CONSTRAINTS = [1, 1, 1, 1, 0, 1, -1, 1, 1, 1]
 
 
-def load_data(paths):
+def load_data(paths, keep_columns=(), dedupe=True):
     frames, sources = [], []
     for path in map(Path, paths):
         df = pd.read_csv(path)
         missing = set(FEATURES + ['Target']) - set(df.columns)
         if missing:
             raise ValueError(f'{path}: missing columns: {sorted(missing)}')
-        df = df[FEATURES + ['Target']].apply(pd.to_numeric, errors='raise')
+        extra = [column for column in keep_columns if column in df.columns]
+        df = df[FEATURES + ['Target'] + extra].copy()
+        df[FEATURES + ['Target']] = df[FEATURES + ['Target']].apply(pd.to_numeric, errors='raise')
         if not df.Target.isin([0, 1]).all() or np.isinf(df[FEATURES].to_numpy()).any():
             raise ValueError('Expected binary labels and finite feature values (missing values allowed)')
         sources.append({'path': str(path), 'rows': len(df), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
         frames.append(df)
     merged = pd.concat(frames, ignore_index=True)
     before = len(merged)
-    merged = merged.drop_duplicates()
-    duplicates = before - len(merged)
-    conflicts = merged.duplicated(FEATURES, keep=False)
-    conflicting_rows = int(conflicts.sum())
-    merged = merged.loc[~conflicts].reset_index(drop=True)
+    duplicates, conflicting_rows = 0, 0
+    if dedupe:
+        # Identical feature rows with different labels are contradictory; drop them.
+        # Skipped for station-day data, where the same reading can occur twice.
+        merged = merged.drop_duplicates()
+        duplicates = before - len(merged)
+        conflicts = merged.duplicated(FEATURES, keep=False)
+        conflicting_rows = int(conflicts.sum())
+        merged = merged.loc[~conflicts]
+    merged = merged.reset_index(drop=True)
     if merged[FEATURES].isna().all().any() or merged.Target.nunique() != 2:
         raise ValueError('All features need observations and both target classes are required')
     audit = {'sources': sources, 'input_rows': before, 'usable_rows': len(merged), 'duplicate_rows_removed': duplicates, 'conflicting_rows_removed': conflicting_rows, 'missing_values': merged[FEATURES].isna().sum().to_dict(), 'class_counts': merged.Target.value_counts().to_dict()}
@@ -63,17 +70,58 @@ def main():
                         help='Disable the physical monotonicity constraints.')
     parser.add_argument('--calibrate', action='store_true',
                         help='Isotonic-calibrate the probabilities on the validation split.')
+    parser.add_argument('--temporal-split', action='store_true',
+                        help='Split by date: first 60%% train, next 15%% validation, last 25%% test.')
+    parser.add_argument('--group-column', default=None,
+                        help='Hold out whole groups (e.g. Station) so the test set is unseen sites.')
+    parser.add_argument('--date-column', default='Date')
+    parser.add_argument('--keep-duplicates', action='store_true',
+                        help='Keep repeated feature rows (needed for station-day data).')
     args = parser.parse_args()
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     # Discover filesystem restrictions before doing expensive training.
     with tempfile.TemporaryFile(dir=output):
         pass
-    df, audit = load_data(args.data)
+    keep = [column for column in (args.date_column, args.group_column) if column]
+    df, audit = load_data(args.data, keep_columns=keep, dedupe=not args.keep_duplicates)
     print(json.dumps(audit, indent=2), flush=True)
-    X, y = df[FEATURES], df.Target.astype(int)
-    Xdev, Xtest, ydev, ytest = train_test_split(X, y, test_size=.25, stratify=y, random_state=42)
-    Xtrain, Xval, ytrain, yval = train_test_split(Xdev, ydev, test_size=.2, stratify=ydev, random_state=43)
+
+    y_all = df['Target'].astype(int)
+    split_kind = 'random rows'
+    if args.temporal_split and args.date_column in df.columns:
+        order = df.sort_values(args.date_column).index
+        total = len(df)
+        train_idx = order[:int(total * .6)]
+        val_idx = order[int(total * .6):int(total * .75)]
+        test_idx = order[int(total * .75):]
+        split_kind = ('temporal: train to %s, validation to %s'
+                      % (df.loc[df.index[order[int(total * .6) - 1]], args.date_column],
+                         df.loc[df.index[order[int(total * .75) - 1]], args.date_column]))
+    elif args.group_column and args.group_column in df.columns:
+        groups = sorted(df[args.group_column].astype(str).unique())
+        rng = np.random.RandomState(42)
+        rng.shuffle(groups)
+        held = set(groups[:max(1, int(round(len(groups) * .25)))])
+        held_mask = df[args.group_column].astype(str).isin(held)
+        test_idx = df.index[held_mask]
+        remainder = df.index[~held_mask]
+        perm = np.random.RandomState(43).permutation(len(remainder))
+        cut = int(len(remainder) * .8)
+        train_idx = remainder[perm[:cut]]
+        val_idx = remainder[perm[cut:]]
+        split_kind = 'group holdout: %d of %d %s held out' % (len(held), len(groups), args.group_column)
+    else:
+        dev_idx, test_idx = train_test_split(df.index, test_size=.25, stratify=y_all, random_state=42)
+        train_idx, val_idx = train_test_split(dev_idx, test_size=.2,
+                                              stratify=y_all.loc[dev_idx], random_state=43)
+
+    Xtrain, ytrain = df.loc[train_idx, FEATURES], y_all.loc[train_idx]
+    Xval, yval = df.loc[val_idx, FEATURES], y_all.loc[val_idx]
+    Xtest, ytest = df.loc[test_idx, FEATURES], y_all.loc[test_idx]
+    Xdev, ydev = pd.concat([Xtrain, Xval]), pd.concat([ytrain, yval])
+    if ytest.nunique() < 2:
+        raise ValueError('The test split contains a single class; adjust the split options.')
     transform = make_pipeline(SimpleImputer(strategy='median'), StandardScaler())
     transform.fit(Xtrain)
     def transformed(data):
@@ -129,7 +177,7 @@ def main():
         key: None if isinstance(value, float) and not np.isfinite(value) else value
         for key, value in params.items()
     }
-    meta = {'best_model': selected, 'features_sequence': FEATURES, 'trained_at_utc': stamp, 'test_metrics': test_metrics, 'all_models_comparison': comparison, 'comparison_split': 'validation', 'previous_model_test_metrics': prior, 'data_audit': audit, 'split': {'train': len(Xtrain), 'validation': len(Xval), 'test': len(Xtest), 'final_fit': len(Xdev), 'seed': 42}, 'selection_metric': 'validation PR_AUC', 'calibration': calibration, 'monotone_constraints': constraints, 'parameters': serializable_params, 'limitations': ['Random row holdout only; no geographic or temporal validation.', 'Legacy source provenance is unknown; global accuracy is not established.', 'This fixed test partition has been evaluated in previous runs.']}
+    meta = {'best_model': selected, 'features_sequence': FEATURES, 'trained_at_utc': stamp, 'test_metrics': test_metrics, 'all_models_comparison': comparison, 'comparison_split': 'validation', 'previous_model_test_metrics': prior, 'data_audit': audit, 'split': {'kind': split_kind, 'train': len(Xtrain), 'validation': len(Xval), 'test': len(Xtest), 'final_fit': len(Xdev), 'seed': 42}, 'selection_metric': 'validation PR_AUC', 'calibration': calibration, 'monotone_constraints': constraints, 'parameters': serializable_params, 'limitations': ['Random row holdout only; no geographic or temporal validation.', 'Legacy source provenance is unknown; global accuracy is not established.', 'This fixed test partition has been evaluated in previous runs.']}
     meta['library_versions'] = {'scikit-learn': sklearn.__version__, 'xgboost': xgboost.__version__, 'pandas': pd.__version__, 'numpy': np.__version__}
     joblib.dump(final_model, run / 'flood_model.pkl')
     joblib.dump(transform, run / 'scaler.save')

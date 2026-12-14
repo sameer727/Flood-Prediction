@@ -177,6 +177,18 @@ python train_improved.py --calibrate
 python diagnose_probability.py     # calibration table, feature response, thresholds
 ```
 
+For an honest out-of-time measurement there is also a dated, station-level dataset built from
+free Open-Meteo APIs (meteorology + modelled river discharge, 12 Indian river cities):
+
+```bash
+python build_dated_dataset.py --start 2019-01-01 --end 2024-12-31   # writes data/dated/
+python train_improved.py --data data/dated/flood_dated.csv --output candidate_models     --calibrate --keep-duplicates --temporal-split
+python train_improved.py --data data/dated/flood_dated.csv --output candidate_group     --calibrate --keep-duplicates --group-column Station
+```
+
+Its label is a discharge-percentile proxy, not an observed flood report, so treat the scores as
+a methodology check. Measured results are in `MODEL_QUALITY.md` section 6.
+
 ## 🔐 Security Notes
 
 - Session cookies are `HttpOnly` + `SameSite=Lax`; `Secure` is enabled with `SESSION_COOKIE_SECURE=1`.

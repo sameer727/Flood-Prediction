@@ -133,3 +133,46 @@ and `TRAINING_REPORT.md` already lists this as a limitation.
 | `train_improved.py` | audited training; `--calibrate`, `--no-monotone`, `--output` |
 | `diagnose_probability.py` | calibration table, per-feature response, threshold trade-off |
 | `models/model_meta.json` | records calibration method and monotone constraints per feature |
+
+## 6. Out-of-time results on real dated data (measured 2026-12-14)
+
+`build_dated_dataset.py` collects daily meteorology (Open-Meteo archive) and modelled river
+discharge (Open-Meteo Flood API, GloFAS) for 12 Indian river cities, 2019-2024: 25,236
+station-days, 5.3% flood days. The label is a **proxy** - a day counts as a flood day when
+modelled discharge reaches that station's 95th percentile - not an observed flood report.
+
+The same pipeline (`--calibrate --keep-duplicates`) was then scored three ways:
+
+| split | ROC AUC | PR AUC | precision @0.5 | recall @0.5 |
+|---|---|---|---|---|
+| random rows on the bundled dataset | 0.945 | 0.908 | 0.963 | 0.874 |
+| **temporal** (train to 2022-08, test 2022-08 to 2024-12) | 0.930 | 0.613 | 0.789 | **0.417** |
+| **unseen stations** (3 of 12 held out) | 0.961 | 0.504 | 0.489 | 0.700 |
+
+This is the honest number: when the test period is in the future, recall at the default 0.5
+cutoff falls to 42%. The 0.97 / 0.89 figures on the bundled dataset come from random row
+splitting, where near-identical neighbouring rows appear in both train and test.
+
+### What that means operationally
+
+- Lower the cutoff. On the out-of-time model, 0.30 gives precision 0.634 / recall 0.716,
+  against 0.876 / 0.468 at 0.50. The F2-optimal point (recall weighted 2x) is about 0.08
+  with precision 0.395 / recall 0.946.
+- A single global cutoff is weak across stations; per-station or per-basin thresholds fit the
+  data much better because river regimes differ.
+- The dominant remaining error source is the label and the missing features, not the model
+  family: drainage inventory, upstream dam releases and gauge stage are absent.
+
+### Reproduce
+
+```bash
+python build_dated_dataset.py --start 2019-01-01 --end 2024-12-31
+python train_improved.py --data data/dated/flood_dated.csv --output candidate_models \
+    --calibrate --keep-duplicates --temporal-split
+python train_improved.py --data data/dated/flood_dated.csv --output candidate_models_group \
+    --calibrate --keep-duplicates --group-column Station
+python diagnose_probability.py --data data/dated/flood_dated.csv --model-dir candidate_models
+```
+
+The production model in `models/` was **not** replaced by these candidate runs: they train on a
+proxy label and are meant to prove the methodology, not to ship.
