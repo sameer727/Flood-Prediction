@@ -208,6 +208,12 @@ python derive_state_profiles.py --quantile 0.95 --max-distance-km 350  # state s
 python train_improved.py --data data/dated/flood_dated.csv --calibrate --keep-duplicates --temporal-split
 ```
 
+For GPU tuning there is a ready Colab notebook: `colab/Train_Flood_Model.ipynb`. It uploads
+`train_improved.py` and the dataset CSV, runs an Optuna search (default 40 trials, time-boxed),
+refits with early stopping, calibrates, and prints the reference-model comparison plus a
+threshold table. Download the bundle it produces, drop the three files into `models/`, then
+verify locally with the test suite and `diagnose_probability.py` before keeping it.
+
 ## 🔐 Security Notes
 
 - Session cookies are `HttpOnly` + `SameSite=Lax`; `Secure` is enabled with `SESSION_COOKIE_SECURE=1`.
