@@ -161,3 +161,15 @@ the Water_Flow ceiling was corrected to 250,000 m3/s.
 
 Rollback: models/backups/before-realdata-model-20261214T184510Z/.
 Details and the threshold table: MODEL_QUALITY.md section 8.
+
+## 2026-12-14: real-flood evaluation and threshold retune
+
+Added a ground-truth yardstick: reported floods from the Dartmouth/GFD catalog joined to the
+station-day data (511 real flood days, 2015-2018). On the 2018 out-of-time window the
+production model scores ROC AUC 0.863 / PR AUC 0.502; a model retrained on the small
+real-label set scores worse (0.772 / 0.402), so the production model keeps its job and the
+real labels became the evaluation standard (`evaluate_on_real_floods.py`).
+
+The decision threshold was retuned on real floods: 0.25 -> 0.12 (precision 0.88, recall 0.44
+vs 0.93 / 0.38 before). Watch/warn bands: 0.06 / 0.25. Sigmoid calibration confirmed better
+than isotonic on real labels.

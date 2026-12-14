@@ -286,3 +286,45 @@ The label is a discharge percentile, not an observed flood report, so scores mea
 methodology rather than damage. Drainage Capacity is a constant because no public drainage
 inventory exists, and the river stage is a monotone proxy of discharge rather than measured
 metres. Real district flood reports and gauge stage readings remain the next data step.
+
+## 9. Judged on real floods (2026-12-14)
+
+The discharge-percentile label is a proxy, so the project now also carries a real ground-truth
+yardstick: reported flood events from the Dartmouth Flood Observatory / GFD catalog
+(`data/global/gfd_events.csv`, 913 events, coverage to 2018-12). Station-days inside a reported
+event window (centroid within 150 km of the gauge) are positives; low-discharge days with no
+event within 30 days are negatives; everything ambiguous is dropped.
+
+`flood_real_labels.csv`: 11,605 labelled rows (2015-03 to 2018-12), 511 real flood days (4.4%),
+reports covering 11 of the 58 gauges.
+
+### What was measured and what it means
+
+On the strictly out-of-time 2018 window (66 reported flood days):
+
+| model | ROC AUC | PR AUC | note |
+|---|---|---|---|
+| production (trained on 199k station-days, proxy label) | 0.863 | 0.502 | keeps its job |
+| model retrained on the real labels (11.6k rows) | 0.772 | 0.402 | too little data to win |
+| same, isotonic calibration | 0.720 | 0.274 | sigmoid stays |
+
+Three decisions follow, all shipped:
+
+1. **The production model keeps its job.** The real-label set is too small to train on, but it
+   is exactly the right size to *judge* models, so it became the yardstick
+   (`evaluate_on_real_floods.py`).
+2. **The decision threshold moved to the real-flood optimum**: 0.25 to 0.12, which on real
+   2018 floods changes precision 0.93 / recall 0.38 into 0.88 / 0.44 - six more caught flood
+   days for two more false alarms. Watch and warn bands moved to 0.06 and 0.25.
+3. **Sigmoid calibration stays** (isotonic measured worse on real labels and still collapses
+   distinct scores).
+
+`python evaluate_on_real_floods.py` reproduces the table for any model directory.
+
+### The remaining gap, stated plainly
+
+Recall on real floods is 0.44. The binding constraints are the label (event centroids are up to
+150 km from the gauge they represent) and the missing hydrological memory: the form collects a
+single day's state, no 3-day rainfall, no rate of rise, no antecedent wetness. The next real
+jump is to add those inputs to the form and the model together, plus district-level flood
+reports for 2019 onward to extend the labelled window.

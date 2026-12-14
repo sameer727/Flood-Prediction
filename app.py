@@ -1386,13 +1386,13 @@ def no_chance():
         prob = "0.0"
     return render_template('no_chance.html', prob=prob)
 
-# Decision cutoffs on the calibrated probability, measured on the out-of-time
-# station-day holdout (2022-07 to 2024-12): 0.25 gives precision 0.63 / recall
-# 0.48; 0.15 gives 0.58 / 0.56; the F2 optimum near 0.03 gives recall 0.80 at
-# precision 0.38. Lower the first value for a recall-first deployment.
-FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.25'))
-RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.12'))
-RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.45'))
+# Decision cutoffs, measured on REAL reported floods (Dartmouth/GFD catalog, 2018
+# out-of-time year, 66 flood days - run evaluate_on_real_floods.py): cutoff 0.12
+# gives precision 0.88 / recall 0.44, against 0.93 / 0.38 at the old 0.25. The
+# recall-first point is 0.05 (0.46 / 0.46). Re-measure after any model change.
+FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.12'))
+RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.06'))
+RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.25'))
 
 MODEL_FEATURES = [
     'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',

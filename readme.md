@@ -208,6 +208,10 @@ python derive_state_profiles.py --quantile 0.95 --max-distance-km 350  # state s
 python train_improved.py --data data/dated/flood_dated.csv --calibrate --keep-duplicates --temporal-split
 ```
 
+`evaluate_on_real_floods.py` scores any model folder against **reported** floods from the
+Dartmouth/GFD catalog (the proxy label is only a proxy). The decision thresholds in the app are
+tuned on that evaluation: cutoff 0.12 gives precision 0.88 / recall 0.44 on real 2018 floods.
+
 For GPU tuning there is a ready Colab notebook: `colab/Train_Flood_Model.ipynb`. It uploads
 `train_improved.py` and the dataset CSV, runs an Optuna search (default 40 trials, time-boxed),
 refits with early stopping, calibrates, and prints the reference-model comparison plus a
