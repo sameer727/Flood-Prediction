@@ -18,10 +18,10 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parent
-FEATURES = ['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', 'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow', 'Reservoir Level', 'Soil Moisture']
+FEATURES = ['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', 'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow', 'Reservoir Level', 'Soil Moisture', 'Rain 3 Days', 'Rain 7 Days', 'Stage Rise 24h']
 # +1 = more of the feature must never lower flood risk, -1 = must never raise it,
 # 0 = unconstrained. This stops the model from learning inverted responses.
-MONOTONE_CONSTRAINTS = [1, 1, 1, 1, 0, 1, -1, 1, 1, 1]
+MONOTONE_CONSTRAINTS = [1, 1, 1, 1, 0, 1, -1, 1, 1, 1, 1, 1, 1]
 
 
 def load_data(paths, keep_columns=(), dedupe=True):

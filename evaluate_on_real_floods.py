@@ -16,6 +16,7 @@ import math
 import os
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score, average_precision_score
 
@@ -48,13 +49,15 @@ def rebuild_labels(frame, stations, radius_km=150.0):
         near = events[gaps <= radius_km]
         q80 = group['Water Flow'].quantile(0.80)
         labels = pd.Series(-1, index=group.index)
+        begins = near.began.values.astype('datetime64[D]')
+        ended = near.ended.values.astype('datetime64[D]')
         for index, day in group['Date'].items():
-            inside = ((near.began.dt.date <= day.date()) &
-                      (near.ended.dt.date >= day.date())).any()
-            recent = ((near.began.dt.date - day.date()).abs().dt.days <= 30).any()
+            day_d = np.datetime64(pd.Timestamp(day), 'D')
+            inside = bool(((day_d >= begins) & (day_d <= ended)).any())
+            gap_days = int(np.min(np.abs((begins - day_d).astype(int)))) if len(begins) else 9999
             if inside:
                 labels.loc[index] = 1
-            elif (group.loc[index, 'Water Flow'] < q80) and not recent:
+            elif (group.loc[index, 'Water Flow'] < q80) and gap_days > 30:
                 labels.loc[index] = 0
         labelled.append(group.assign(Target=labels))
     out = pd.concat(labelled)

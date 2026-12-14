@@ -192,7 +192,12 @@ def add_features(frame):
     q = frame['discharge'].clip(lower=0.01)
     stage = q.pow(0.35) * 0.35
     frame['river_stage_proxy'] = stage.clip(upper=20.0)
-    # Reservoir fullness proxy: today's discharge against the trailing annual peak.
+    # Hydrological memory: floods depend on the recent past, not just today's state.
+    frame['rain_3d'] = frame['precip'].rolling('3D', min_periods=1).sum()
+    frame['rain_7d'] = frame['precip'].rolling('7D', min_periods=1).sum()
+    stage_rise = frame['river_stage_proxy'] - frame['river_stage_proxy'].shift(1)
+    frame['stage_rise_24h'] = stage_rise.fillna(0.0).clip(-5.0, 5.0)
+        # Reservoir fullness proxy: today's discharge against the trailing annual peak.
     trailing_peak = q.rolling('365D', min_periods=60).max()
     frame['reservoir_proxy'] = (100.0 * q / trailing_peak.replace(0, pd.NA)).clip(0, 120)
     # No drainage inventory per station: a constant, so the model learns to ignore it.
@@ -254,6 +259,9 @@ def build(start, end, pause=1.2, force=False):
         'Water Flow': data['discharge'].round(1),
         'Reservoir Level': data['reservoir_proxy'].round(1),
         'Soil Moisture': data['soil_moisture'].round(1),
+        'Rain 3 Days': data['rain_3d'].round(1),
+        'Rain 7 Days': data['rain_7d'].round(1),
+        'Stage Rise 24h': data['stage_rise_24h'].round(2),
         'Target': data['Target'],
     }).dropna(subset=['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
                       'Temperature', 'River Water Level', 'Water Flow', 'Reservoir Level',
