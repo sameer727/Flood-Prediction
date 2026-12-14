@@ -6,10 +6,13 @@ import psutil
 import requests
 from playwright.sync_api import sync_playwright
 
-PORT = 5001
+PORT = int(os.environ.get('PORT', '5001'))
 BASE_URL = f"http://127.0.0.1:{PORT}"
-WORKSPACE_DIR = r"C:\Users\Lenovo\Documents\Flood Prediction"
-ARTIFACTS_DIR = r"C:\Users\Lenovo\.gemini\antigravity\brain\9507adb0-8854-435a-8fd2-86d5d9607bbe"
+# Paths are derived from this file, never hardcoded to one machine.
+WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
+ARTIFACTS_DIR = os.environ.get('ARTIFACTS_DIR') or os.path.join(WORKSPACE_DIR, 'reports', 'loadtest')
+LOADTEST_EMAIL = os.environ.get('LOADTEST_EMAIL', 'admin@flood.com')
+LOADTEST_PASSWORD = os.environ.get('LOADTEST_PASSWORD', 'admin')
 
 os.makedirs(ARTIFACTS_DIR, exist_ok=True)
 os.makedirs(os.path.join(WORKSPACE_DIR, "screenshots"), exist_ok=True)
@@ -46,13 +49,17 @@ def main():
     
     # 2. Start Flask server
     print("Starting Flask application...")
-    python_exe = os.path.join(WORKSPACE_DIR, ".venv", "Scripts", "python.exe")
+    python_exe = os.environ.get('PYTHON_EXE') or sys.executable
     log_file_path = os.path.join(WORKSPACE_DIR, "flask_server.log")
-    
+
+    # Locust signs in on every start; disable per-IP throttling for this server.
+    server_env = dict(os.environ, PORT=str(PORT), RATE_LIMIT_DISABLED='1',
+                      LOADTEST_EMAIL=LOADTEST_EMAIL, LOADTEST_PASSWORD=LOADTEST_PASSWORD)
     log_file = open(log_file_path, "w", encoding='utf-8')
     server_proc = subprocess.Popen(
         [python_exe, "-u", "app.py"],
         cwd=WORKSPACE_DIR,
+        env=server_env,
         stdout=log_file,
         stderr=log_file,
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == 'win32' else 0
@@ -86,6 +93,7 @@ def main():
         locust_proc = subprocess.run(
             locust_cmd,
             cwd=WORKSPACE_DIR,
+            env=server_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True

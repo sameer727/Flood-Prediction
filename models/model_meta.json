@@ -1,29 +1,222 @@
 {
-    "best_model": "Random Forest",
-    "features_sequence": [
-        "Annual Rainfall",
-        "Seasonal Rainfall",
-        "Cloud Cover",
-        "Humidity",
-        "Temperature",
-        "River Water Level",
-        "Drainage Capacity",
-        "Water Flow",
-        "Reservoir Level",
-        "Soil Moisture"
-    ],
-    "test_metrics": {
-        "Accuracy": 0.971444
+  "best_model": "XGBoost regularized",
+  "features_sequence": [
+    "Annual Rainfall",
+    "Seasonal Rainfall",
+    "Cloud Cover",
+    "Humidity",
+    "Temperature",
+    "River Water Level",
+    "Drainage Capacity",
+    "Water Flow",
+    "Reservoir Level",
+    "Soil Moisture"
+  ],
+  "trained_at_utc": "20261214T165117386849Z",
+  "test_metrics": {
+    "Accuracy": 0.974652,
+    "Precision": 0.9631011608623549,
+    "Recall": 0.8744698471654077,
+    "F1": 0.9166480329356675,
+    "ROC_AUC": 0.945393090952684,
+    "PR_AUC": 0.9080351960253611,
+    "Confusion_Matrix": [
+      [
+        208818,
+        1335
+      ],
+      [
+        5002,
+        34845
+      ]
+    ]
+  },
+  "all_models_comparison": {
+    "XGBoost baseline": {
+      "Accuracy": 0.9594733333333333,
+      "Precision": 0.8586313714446635,
+      "Recall": 0.8927137359879538,
+      "F1": 0.8753409207423357,
+      "ROC_AUC": 0.9432962316126845,
+      "PR_AUC": 0.9092554590209865,
+      "Confusion_Matrix": [
+        [
+          122578,
+          3514
+        ],
+        [
+          2565,
+          21343
+        ]
+      ]
     },
-    "all_models_comparison": {
-        "Decision Tree": {
-            "Accuracy": 0.9498
-        },
-        "Random Forest": {
-            "Accuracy": 0.976
-        },
-        "XGBoost": {
-            "Accuracy": 0.971444
-        }
+    "XGBoost deeper": {
+      "Accuracy": 0.9591333333333333,
+      "Precision": 0.8566155821230843,
+      "Recall": 0.893090179019575,
+      "F1": 0.8744727034443216,
+      "ROC_AUC": 0.9431392038754592,
+      "PR_AUC": 0.9095432763434128,
+      "Confusion_Matrix": [
+        [
+          122518,
+          3574
+        ],
+        [
+          2556,
+          21352
+        ]
+      ]
+    },
+    "XGBoost regularized": {
+      "Accuracy": 0.97456,
+      "Precision": 0.9647913389469788,
+      "Recall": 0.8722185042663544,
+      "F1": 0.9161724001581653,
+      "ROC_AUC": 0.9436363753918513,
+      "PR_AUC": 0.9106325866015442,
+      "Confusion_Matrix": [
+        [
+          125331,
+          761
+        ],
+        [
+          3055,
+          20853
+        ]
+      ]
     }
+  },
+  "comparison_split": "validation",
+  "previous_model_test_metrics": {
+    "Accuracy": 0.973804,
+    "Precision": 0.9380854646879276,
+    "Recall": 0.8946972168544683,
+    "F1": 0.9158777665026782,
+    "ROC_AUC": 0.9450514388253546,
+    "PR_AUC": 0.9119534416335112,
+    "Confusion_Matrix": [
+      [
+        207800,
+        2353
+      ],
+      [
+        4196,
+        35651
+      ]
+    ]
+  },
+  "data_audit": {
+    "sources": [
+      {
+        "path": "C:\\Users\\Lenovo\\Documents\\Flood Prediction\\data\\flood_dataset.csv",
+        "rows": 1000000,
+        "sha256": "289a43d161470f7d67dea048aa2d3b36b77d9dd8c7cbb0272ff6c24761b1a94f"
+      }
+    ],
+    "input_rows": 1000000,
+    "usable_rows": 1000000,
+    "duplicate_rows_removed": 0,
+    "conflicting_rows_removed": 0,
+    "missing_values": {
+      "Annual Rainfall": 0,
+      "Seasonal Rainfall": 0,
+      "Cloud Cover": 0,
+      "Humidity": 5025,
+      "Temperature": 9985,
+      "River Water Level": 0,
+      "Drainage Capacity": 0,
+      "Water Flow": 0,
+      "Reservoir Level": 0,
+      "Soil Moisture": 0
+    },
+    "class_counts": {
+      "0": 840611,
+      "1": 159389
+    }
+  },
+  "split": {
+    "train": 600000,
+    "validation": 150000,
+    "test": 250000,
+    "final_fit": 750000,
+    "seed": 42
+  },
+  "selection_metric": "validation PR_AUC",
+  "calibration": "isotonic (fitted on the validation split)",
+  "monotone_constraints": {
+    "Annual Rainfall": 1,
+    "Seasonal Rainfall": 1,
+    "Cloud Cover": 1,
+    "Humidity": 1,
+    "Temperature": 0,
+    "River Water Level": 1,
+    "Drainage Capacity": -1,
+    "Water Flow": 1,
+    "Reservoir Level": 1,
+    "Soil Moisture": 1
+  },
+  "parameters": {
+    "objective": "binary:logistic",
+    "base_score": null,
+    "booster": null,
+    "callbacks": null,
+    "colsample_bylevel": null,
+    "colsample_bynode": null,
+    "colsample_bytree": 0.9,
+    "device": null,
+    "enable_categorical": true,
+    "eval_metric": "aucpr",
+    "feature_types": null,
+    "feature_weights": null,
+    "gamma": null,
+    "grow_policy": null,
+    "importance_type": null,
+    "interaction_constraints": null,
+    "learning_rate": 0.04,
+    "max_bin": null,
+    "max_cat_threshold": null,
+    "max_cat_to_onehot": null,
+    "max_delta_step": null,
+    "max_depth": 6,
+    "max_leaves": null,
+    "min_child_weight": 5,
+    "missing": null,
+    "monotone_constraints": {
+      "Annual Rainfall": 1,
+      "Seasonal Rainfall": 1,
+      "Cloud Cover": 1,
+      "Humidity": 1,
+      "Temperature": 0,
+      "River Water Level": 1,
+      "Drainage Capacity": -1,
+      "Water Flow": 1,
+      "Reservoir Level": 1,
+      "Soil Moisture": 1
+    },
+    "multi_strategy": null,
+    "n_estimators": 228,
+    "n_jobs": 4,
+    "num_parallel_tree": null,
+    "random_state": 42,
+    "reg_alpha": null,
+    "reg_lambda": 2,
+    "sampling_method": null,
+    "scale_pos_weight": 1.0,
+    "subsample": 0.85,
+    "tree_method": "hist",
+    "validate_parameters": null,
+    "verbosity": null
+  },
+  "limitations": [
+    "Random row holdout only; no geographic or temporal validation.",
+    "Legacy source provenance is unknown; global accuracy is not established.",
+    "This fixed test partition has been evaluated in previous runs."
+  ],
+  "library_versions": {
+    "scikit-learn": "1.9.0",
+    "xgboost": "3.3.0",
+    "pandas": "3.0.3",
+    "numpy": "2.5.0"
+  }
 }

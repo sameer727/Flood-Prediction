@@ -11,3 +11,13 @@ env/
 get-pip.py
 data/flood dataset.xlsx
 data/flood_dataset.csv
+models/backups/
+models/runs/
+.secret_key
+*.db-wal
+*.db-shm
+flask_server.log
+*.log
+screenshots/
+reports/
+locust_report.html

@@ -28,13 +28,13 @@
         <form action="/login" method="POST" style="display: flex; flex-direction: column; gap: 1.15rem;">
           <div class="form-group">
             <label class="form-label" for="Email">Email Address</label>
-            <input type="email" id="Email" name="Email" class="form-input" placeholder="name@organization.com" required>
+            <input type="email" id="Email" name="Email" class="form-input" placeholder="name@organization.com" autocomplete="email" required>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="Password">Password</label>
             <div class="password-input-wrap">
-              <input type="password" id="Password" name="Password" class="form-input" placeholder="••••••••" required>
+              <input type="password" id="Password" name="Password" class="form-input" placeholder="••••••••" autocomplete="current-password" required>
               <button type="button" class="toggle-pw-btn" data-target="Password" aria-label="Show password">Show</button>
             </div>
           </div>
@@ -47,7 +47,11 @@
           <button type="submit" class="btn-primary" style="margin-top: 0.4rem; width: 100%;">Sign In</button>
         </form>
 
-        <p style="margin-top: 1.5rem; text-align: center; font-size: 0.88rem; color: var(--text-secondary);">
+        <p style="margin-top: 0.9rem; text-align: center; font-size: 0.88rem;">
+          <a href="/forgot-password" style="color: var(--text-secondary); text-decoration: none;">Forgot your password?</a>
+        </p>
+
+        <p style="margin-top: 0.6rem; text-align: center; font-size: 0.88rem; color: var(--text-secondary);">
           Need an account? <a href="/register" style="color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Create one</a>
         </p>
       </div>

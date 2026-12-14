@@ -1,50 +1,49 @@
-﻿import os
-import sqlite3
+"""Create the schema and seed the admin account.
+
+Works on SQLite (default) and PostgreSQL (set DATABASE_URL).
+"""
+import os
+import secrets
+
 from werkzeug.security import generate_password_hash
 
-DATABASE_DIR = 'data'
-DATABASE_PATH = os.path.join(DATABASE_DIR, 'flood_prediction.db')
+import db as database
 
-def setup_database():
-    # Ensure data directory exists
-    if not os.path.exists(DATABASE_DIR):
-        os.makedirs(DATABASE_DIR)
-        print(f"Created directory: {DATABASE_DIR}")
 
-    # Connect to SQLite database
-    conn = sqlite3.connect(DATABASE_PATH)
-    cursor = conn.cursor()
+def create_schema(connection):
+    is_postgres = database.IS_POSTGRES
+    pk = 'SERIAL PRIMARY KEY' if is_postgres else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+    timestamp = 'TIMESTAMPTZ DEFAULT NOW()' if is_postgres else 'DATETIME DEFAULT CURRENT_TIMESTAMP'
 
-    # 1. Create users table
-    cursor.execute('''
+    connection.execute(f'''
     CREATE TABLE IF NOT EXISTS users (
-        User_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        User_ID {pk},
         User_Name TEXT NOT NULL,
         Email TEXT UNIQUE NOT NULL,
         Password TEXT NOT NULL,
         Role TEXT NOT NULL,
         Phone_Number TEXT,
         Organization TEXT,
-        Created_At DATETIME DEFAULT CURRENT_TIMESTAMP,
-        Updated_At DATETIME DEFAULT CURRENT_TIMESTAMP
+        Email_Verified {"SMALLINT NOT NULL DEFAULT 0" if is_postgres else "INTEGER NOT NULL DEFAULT 0"},
+        Created_At {timestamp},
+        Updated_At {timestamp}
     )
     ''')
 
-    # 2. Create weather_data table
-    cursor.execute('''
+    connection.execute(f'''
     CREATE TABLE IF NOT EXISTS weather_data (
-        Weather_Data_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        Weather_Data_ID {pk},
         User_ID INTEGER,
-        Annual_Rainfall REAL NOT NULL,
-        Seasonal_Rainfall REAL NOT NULL,
-        Cloud_Cover REAL NOT NULL,
-        Humidity REAL NOT NULL,
-        Temperature REAL NOT NULL,
-        River_Water_Level REAL NOT NULL,
-        Drainage_Capacity REAL NOT NULL,
-        Water_Flow REAL NOT NULL,
-        Reservoir_Level REAL NOT NULL,
-        Soil_Moisture REAL NOT NULL,
+        Annual_Rainfall DOUBLE PRECISION NOT NULL,
+        Seasonal_Rainfall DOUBLE PRECISION NOT NULL,
+        Cloud_Cover DOUBLE PRECISION NOT NULL,
+        Humidity DOUBLE PRECISION NOT NULL,
+        Temperature DOUBLE PRECISION NOT NULL,
+        River_Water_Level DOUBLE PRECISION NOT NULL,
+        Drainage_Capacity DOUBLE PRECISION NOT NULL,
+        Water_Flow DOUBLE PRECISION NOT NULL,
+        Reservoir_Level DOUBLE PRECISION NOT NULL,
+        Soil_Moisture DOUBLE PRECISION NOT NULL,
         Date TEXT NOT NULL,
         Time TEXT NOT NULL,
         Location TEXT NOT NULL,
@@ -53,52 +52,90 @@ def setup_database():
     )
     ''')
 
-    # 3. Create predictions table
-    cursor.execute('''
+    connection.execute(f'''
     CREATE TABLE IF NOT EXISTS predictions (
-        Prediction_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        Prediction_ID {pk},
         User_ID INTEGER,
         Weather_Data_ID INTEGER,
         Prediction INTEGER NOT NULL,
-        Probability REAL NOT NULL,
+        Probability DOUBLE PRECISION NOT NULL,
         Confidence TEXT NOT NULL,
-        Prediction_Date DATETIME DEFAULT CURRENT_TIMESTAMP,
+        Prediction_Date {timestamp},
         FOREIGN KEY (User_ID) REFERENCES users(User_ID) ON DELETE SET NULL,
         FOREIGN KEY (Weather_Data_ID) REFERENCES weather_data(Weather_Data_ID) ON DELETE CASCADE
     )
     ''')
 
-    # 4. Create alert_dispatches table
-    cursor.execute('''
+    connection.execute(f'''
     CREATE TABLE IF NOT EXISTS alert_dispatches (
-        Dispatch_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        Dispatch_ID {pk},
         Prediction_ID INTEGER,
         User_ID INTEGER,
         Status TEXT NOT NULL,
-        Sent_At DATETIME DEFAULT CURRENT_TIMESTAMP,
+        Sent_At {timestamp},
         Channels TEXT NOT NULL,
         FOREIGN KEY (Prediction_ID) REFERENCES predictions(Prediction_ID) ON DELETE CASCADE,
         FOREIGN KEY (User_ID) REFERENCES users(User_ID) ON DELETE SET NULL
     )
     ''')
 
-    # Seed a default Admin user if none exists
-    cursor.execute("SELECT * FROM users WHERE Email = 'admin@flood.com'")
-    admin_exists = cursor.fetchone()
+    for statement in (
+        'CREATE INDEX IF NOT EXISTS idx_predictions_weather_data ON predictions(Weather_Data_ID)',
+        'CREATE INDEX IF NOT EXISTS idx_predictions_user ON predictions(User_ID)',
+        'CREATE INDEX IF NOT EXISTS idx_weather_data_user ON weather_data(User_ID)',
+    ):
+        connection.execute(statement)
+    connection.commit()
 
-    if not admin_exists:
-        hashed_password = generate_password_hash('admin')
-        cursor.execute('''
-        INSERT INTO users (User_Name, Email, Password, Role, Phone_Number, Organization)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ''', ('Admin', 'admin@flood.com', hashed_password, 'Admin', '+919999999999', 'Flood Response Authority'))
-        print("Default admin user created successfully (admin@flood.com / admin).")
-    else:
-        print("Admin user already exists in database.")
 
-    conn.commit()
-    conn.close()
-    print(f"Database setup complete. SQLite database saved to: {DATABASE_PATH}")
+def seed_admin(connection):
+    """Create the first admin. ADMIN_EMAIL / ADMIN_PASSWORD control it,
+    otherwise a random password is printed once instead of a known default."""
+    admin_email = (os.environ.get('ADMIN_EMAIL') or 'admin@flood.com').strip().lower()
+    existing = connection.execute('SELECT User_ID FROM users WHERE lower(Email) = ?',
+                                  (admin_email,)).fetchone()
+    if existing is not None:
+        print('Admin user already exists in database.')
+        return
+
+    admin_password = os.environ.get('ADMIN_PASSWORD')
+    generated = admin_password is None
+    if generated:
+        admin_password = secrets.token_urlsafe(12)
+
+    connection.execute(
+        'INSERT INTO users (User_Name, Email, Password, Role, Phone_Number, Organization)'
+        ' VALUES (?, ?, ?, ?, ?, ?)',
+        ('Admin', admin_email, generate_password_hash(admin_password), 'Admin',
+         '+919999999999', 'Flood Response Authority'))
+    connection.commit()
+    print(f'Default admin user created: {admin_email}')
+    if generated:
+        print(f'Generated admin password (store it now, shown only once): {admin_password}')
+        print('Set ADMIN_PASSWORD (and ADMIN_EMAIL) to control this in future runs.')
+
+
+def setup_database():
+    backend = 'PostgreSQL' if database.IS_POSTGRES else 'SQLite'
+    target = database.DATABASE_URL if database.IS_POSTGRES else database.DATABASE_PATH
+    print(f'Setting up {backend} at: {target}')
+
+    if not database.IS_POSTGRES:
+        data_dir = os.path.dirname(database.DATABASE_PATH)
+        if data_dir and not os.path.exists(data_dir):
+            os.makedirs(data_dir)
+            print(f'Created directory: {data_dir}')
+
+    connection = database.connect()
+    try:
+        create_schema(connection)
+        seed_admin(connection)
+        database.ensure_schema(connection)
+    finally:
+        connection.close()
+
+    print('Database setup complete.')
+
 
 if __name__ == '__main__':
     setup_database()

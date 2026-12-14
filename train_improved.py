@@ -2,6 +2,9 @@
 import hashlib
 import json
 import shutil
+import tempfile
+import sklearn
+import xgboost
 from datetime import datetime, timezone
 from pathlib import Path
 import joblib
@@ -16,6 +19,9 @@ from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parent
 FEATURES = ['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', 'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow', 'Reservoir Level', 'Soil Moisture']
+# +1 = more of the feature must never lower flood risk, -1 = must never raise it,
+# 0 = unconstrained. This stops the model from learning inverted responses.
+MONOTONE_CONSTRAINTS = [1, 1, 1, 1, 0, 1, -1, 1, 1, 1]
 
 
 def load_data(paths):
@@ -53,7 +59,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', nargs='+', default=[str(ROOT / 'data/flood_dataset.csv')])
     parser.add_argument('--output', default=str(ROOT / 'models'))
+    parser.add_argument('--no-monotone', action='store_true',
+                        help='Disable the physical monotonicity constraints.')
+    parser.add_argument('--calibrate', action='store_true',
+                        help='Isotonic-calibrate the probabilities on the validation split.')
     args = parser.parse_args()
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=True)
+    # Discover filesystem restrictions before doing expensive training.
+    with tempfile.TemporaryFile(dir=output):
+        pass
     df, audit = load_data(args.data)
     print(json.dumps(audit, indent=2), flush=True)
     X, y = df[FEATURES], df.Target.astype(int)
@@ -65,11 +80,13 @@ def main():
         return pd.DataFrame(transform.transform(data), columns=FEATURES, index=data.index)
     train, val = transformed(Xtrain), transformed(Xval)
     ratio = float((ytrain == 0).sum() / (ytrain == 1).sum())
+    # xgboost wants a mapping when the training frame has named columns
+    constraints = None if args.no_monotone else dict(zip(FEATURES, MONOTONE_CONSTRAINTS))
     candidates = [('XGBoost baseline', 6, 100, .1, ratio), ('XGBoost deeper', 8, 600, .05, ratio), ('XGBoost regularized', 6, 900, .04, 1.0)]
     fitted, comparison = {}, {}
     for name, depth, rounds, rate, weight in candidates:
         print('Training ' + name, flush=True)
-        estimator = XGBClassifier(n_estimators=rounds, max_depth=depth, learning_rate=rate, scale_pos_weight=weight, subsample=.85, colsample_bytree=.9, min_child_weight=5, reg_lambda=2, tree_method='hist', n_jobs=4, eval_metric='aucpr', early_stopping_rounds=45, random_state=42)
+        estimator = XGBClassifier(n_estimators=rounds, max_depth=depth, learning_rate=rate, scale_pos_weight=weight, subsample=.85, colsample_bytree=.9, min_child_weight=5, reg_lambda=2, tree_method='hist', n_jobs=4, eval_metric='aucpr', early_stopping_rounds=45, random_state=42, monotone_constraints=constraints)
         estimator.fit(train, ytrain, eval_set=[(val, yval)], verbose=False)
         comparison[name] = metrics(yval, estimator.predict_proba(val)[:, 1])
         fitted[name] = estimator
@@ -82,26 +99,45 @@ def main():
     final_model = XGBClassifier(**params)
     print(f'Refitting {selected}: {params["n_estimators"]} rounds on {len(Xdev)} rows', flush=True)
     final_model.fit(transformed(Xdev), ydev)
+    calibration = 'none'
+    if args.calibrate:
+        from sklearn.calibration import CalibratedClassifierCV
+        try:
+            # scikit-learn >= 1.6 wraps an already fitted model in FrozenEstimator.
+            from sklearn.frozen import FrozenEstimator
+            calibrated = CalibratedClassifierCV(FrozenEstimator(final_model), method='isotonic')
+        except ImportError:
+            calibrated = CalibratedClassifierCV(final_model, method='isotonic', cv='prefit')
+        calibrated.fit(transformed(Xval), yval)
+        final_model = calibrated
+        calibration = 'isotonic (fitted on the validation split)'
     test = transformed(Xtest)
     probability = final_model.predict_proba(test)[:, 1]
     test_metrics = metrics(ytest, probability)
-    output = Path(args.output)
-    output.mkdir(parents=True, exist_ok=True)
     prior = None
     if (output / 'flood_model.pkl').exists() and (output / 'scaler.save').exists():
         old_model = joblib.load(output / 'flood_model.pkl')
         old_transform = joblib.load(output / 'scaler.save')
-        old_test = pd.DataFrame(old_transform.transform(Xtest.fillna(Xdev.median())), columns=FEATURES)
+        # Legacy scalers need imputation; newer pipelines own their fitted imputer.
+        old_inputs = Xtest if hasattr(old_transform, 'steps') else Xtest.fillna(Xdev.median())
+        old_test = pd.DataFrame(old_transform.transform(old_inputs), columns=FEATURES)
         prior = metrics(ytest, old_model.predict_proba(old_test)[:, 1])
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     run = output / 'runs' / stamp
     run.mkdir(parents=True)
-    meta = {'best_model': selected, 'features_sequence': FEATURES, 'trained_at_utc': stamp, 'test_metrics': test_metrics, 'all_models_comparison': comparison, 'comparison_split': 'validation', 'previous_model_test_metrics': prior, 'data_audit': audit, 'split': {'train': len(Xtrain), 'validation': len(Xval), 'test': len(Xtest), 'final_fit': len(Xdev), 'seed': 42}, 'selection_metric': 'validation PR_AUC', 'parameters': params, 'limitations': ['Random row holdout only; no geographic or temporal validation.', 'Legacy source provenance is unknown; global accuracy is not established.', 'Previous training used full-data preprocessing statistics.']}
+    serializable_params = {
+        key: None if isinstance(value, float) and not np.isfinite(value) else value
+        for key, value in params.items()
+    }
+    meta = {'best_model': selected, 'features_sequence': FEATURES, 'trained_at_utc': stamp, 'test_metrics': test_metrics, 'all_models_comparison': comparison, 'comparison_split': 'validation', 'previous_model_test_metrics': prior, 'data_audit': audit, 'split': {'train': len(Xtrain), 'validation': len(Xval), 'test': len(Xtest), 'final_fit': len(Xdev), 'seed': 42}, 'selection_metric': 'validation PR_AUC', 'calibration': calibration, 'monotone_constraints': constraints, 'parameters': serializable_params, 'limitations': ['Random row holdout only; no geographic or temporal validation.', 'Legacy source provenance is unknown; global accuracy is not established.', 'This fixed test partition has been evaluated in previous runs.']}
+    meta['library_versions'] = {'scikit-learn': sklearn.__version__, 'xgboost': xgboost.__version__, 'pandas': pd.__version__, 'numpy': np.__version__}
     joblib.dump(final_model, run / 'flood_model.pkl')
     joblib.dump(transform, run / 'scaler.save')
-    (run / 'model_meta.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
+    (run / 'model_meta.json').write_text(json.dumps(meta, indent=2, allow_nan=False), encoding='utf-8')
     loaded = joblib.load(run / 'flood_model.pkl')
-    np.testing.assert_allclose(loaded.predict_proba(test.iloc[:32]), final_model.predict_proba(test.iloc[:32]))
+    loaded_transform = joblib.load(run / 'scaler.save')
+    reloaded_test = pd.DataFrame(loaded_transform.transform(Xtest), columns=FEATURES)
+    np.testing.assert_allclose(loaded.predict_proba(reloaded_test)[:, 1], probability)
     backup = run / 'previous'
     backup.mkdir()
     filenames = ['flood_model.pkl', 'scaler.save', 'model_meta.json', 'roc_curve.png', 'feature_importance.png']
@@ -116,7 +152,10 @@ def main():
     plt.tight_layout()
     plt.savefig(run / 'roc_curve.png', dpi=140)
     plt.close()
-    pd.Series(final_model.feature_importances_, index=FEATURES).sort_values().plot.barh()
+    importance_model = final_model
+    if hasattr(final_model, 'calibrated_classifiers_'):
+        importance_model = final_model.calibrated_classifiers_[0].estimator
+    pd.Series(importance_model.feature_importances_, index=FEATURES).sort_values().plot.barh()
     plt.tight_layout()
     plt.savefig(run / 'feature_importance.png', dpi=140)
     plt.close()

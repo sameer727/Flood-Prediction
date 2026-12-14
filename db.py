@@ -1,0 +1,138 @@
+"""Database access layer: SQLite by default, PostgreSQL when DATABASE_URL is set.
+
+The application talks raw SQL with ``?`` placeholders. This module keeps that
+SQL portable: for PostgreSQL the placeholders are translated to ``%s`` and rows
+come back as dictionaries, so ``row['User_ID']`` keeps working everywhere.
+"""
+import os
+import sqlite3
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DEFAULT_SQLITE_PATH = os.path.join(BASE_DIR, 'data', 'flood_prediction.db')
+DATABASE_PATH = os.environ.get('DATABASE_PATH') or DEFAULT_SQLITE_PATH
+DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip()
+IS_POSTGRES = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
+
+
+def _translate(sql):
+    """Convert sqlite-style placeholders to the psycopg style."""
+    return sql.replace('?', '%s')
+
+
+class _PostgresCursor:
+    """Cursor wrapper that translates placeholders before execution."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def execute(self, sql, params=()):
+        self._cursor.execute(_translate(sql), params)
+        return self
+
+    def executemany(self, sql, params_seq):
+        self._cursor.executemany(_translate(sql), params_seq)
+        return self
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    def __iter__(self):
+        return iter(self._cursor)
+
+    @property
+    def lastrowid(self):
+        return self._cursor.lastrowid
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+
+class _PostgresConnection:
+    """Thin adapter so psycopg connections look like sqlite3 connections."""
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql, params=()):
+        cursor = self._connection.cursor()
+        cursor.execute(_translate(sql), params)
+        return cursor
+
+    def cursor(self):
+        return _PostgresCursor(self._connection.cursor())
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
+
+
+def connect(timeout=10.0):
+    """Open a database connection for whichever backend is configured."""
+    if IS_POSTGRES:
+        import psycopg
+        from psycopg.rows import dict_row
+        return _PostgresConnection(psycopg.connect(
+            DATABASE_URL, row_factory=dict_row, connect_timeout=int(timeout)))
+
+    connection = sqlite3.connect(DATABASE_PATH, timeout=timeout)
+    connection.execute('PRAGMA busy_timeout=5000;')
+    # SQLite ignores declared foreign keys unless this is switched on per connection.
+    connection.execute('PRAGMA foreign_keys=ON;')
+    connection.execute('PRAGMA journal_mode=WAL;')
+    connection.execute('PRAGMA synchronous=NORMAL;')
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def _sqlite_columns(connection, table):
+    rows = connection.execute(f'PRAGMA table_info({table})').fetchall()
+    return {row[1] for row in rows}
+
+
+def ensure_schema(connection=None):
+    """Create the auth tables and columns added after the original schema.
+
+    Safe to run repeatedly and on both backends.
+    """
+    own_connection = connection is None
+    connection = connection or connect()
+    try:
+        if IS_POSTGRES:
+            connection.execute(
+                'ALTER TABLE users ADD COLUMN IF NOT EXISTS Email_Verified SMALLINT NOT NULL DEFAULT 0')
+        else:
+            if 'Email_Verified' not in _sqlite_columns(connection, 'users'):
+                connection.execute(
+                    'ALTER TABLE users ADD COLUMN Email_Verified INTEGER NOT NULL DEFAULT 0')
+
+        id_column = 'SERIAL PRIMARY KEY' if IS_POSTGRES else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+        timestamp = 'TIMESTAMPTZ DEFAULT NOW()' if IS_POSTGRES else 'DATETIME DEFAULT CURRENT_TIMESTAMP'
+        plain_timestamp = 'TIMESTAMPTZ' if IS_POSTGRES else 'DATETIME'
+        connection.execute(f'''
+            CREATE TABLE IF NOT EXISTS auth_tokens (
+                Token_ID {id_column},
+                User_ID INTEGER NOT NULL,
+                Token_Hash TEXT NOT NULL UNIQUE,
+                Purpose TEXT NOT NULL,
+                Expires_At {timestamp},
+                Used_At {plain_timestamp},
+                Created_At {timestamp},
+                FOREIGN KEY (User_ID) REFERENCES users(User_ID) ON DELETE CASCADE
+            )
+        ''')
+        connection.execute(
+            'CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(User_ID);')
+        connection.commit()
+    finally:
+        if own_connection:
+            connection.close()

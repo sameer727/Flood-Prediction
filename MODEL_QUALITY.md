@@ -1,0 +1,135 @@
+# Model Quality: why an extreme situation reads "8% risk", and how to fix it
+
+These measurements were taken with `python diagnose_probability.py` against the model shipped
+before 2026-12-14 (archived in `models/backups/before-monotone-calibrated-20261214T165021Z/`)
+and the full dataset: 985,040 usable rows, 15.9% flood rate, holdout ROC AUC 0.962.
+
+The promoted model now in `models/` applies both fixes below; its calibration bands match
+observed rates to within ~0.02 at every band and all ten features are monotone.
+See `TRAINING_REPORT.md` for the before/after table.
+
+## 1. What is actually wrong
+
+**a. The probabilities are not calibrated.** A score is only a percentage if it matches reality:
+
+| predicted band | observed flood rate |
+|---|---|
+| 0.3 – 0.4 | 4.2% |
+| 0.4 – 0.5 | 2.8% |
+| 0.5 – 0.6 | 5.8% |
+| 0.7 – 0.8 | 36.0% |
+| 0.9 – 1.0 | 98.0% |
+
+The model is effectively a switch: it is either near 0 or near 1, with a thin, badly
+calibrated middle. So "8% risk" in the UI does not mean 8 in 100 - it means "the model
+placed this row in its near-zero region", and the real observed rate for that region is 1.3%.
+
+**b. The response to hazards is not monotone.** Holding every other feature at the median
+and raising one hazard should increase risk. It did not:
+
+| feature | response | verdict |
+|---|---|---|
+| Annual Rainfall | 9.7% → 3.5% | more rain **lowered** risk |
+| Seasonal Rainfall | 9.7% → 18.3% | rises, but not steadily |
+| River Water Level | 9.1% → 5.9% | higher river **lowered** risk |
+| Water Flow | 10.2% → 5.2% | higher flow **lowered** risk |
+| Soil Moisture | 9.1% → 6.0% | wetter soil **lowered** risk |
+| Drainage Capacity | 10.9% → 10.2% | no usable slope |
+
+**c. Threshold choice barely helps.** Missed floods stay at ~4,100 across cutoffs from
+0.30 to 0.80, so the recall ceiling comes from the data, not the cutoff.
+
+## 2. Why it happens
+
+1. **No monotonicity prior.** Gradient-boosted trees are free to fit noise, so a split can
+   point "more river level ⇒ less risk" in one region of the input space.
+2. **Conjunctive rules.** Flood labels in this dataset are driven by combinations
+   (rainfall *and* saturation *and* river stage). One feature alone, with the others at the
+   median, sits outside that conjunction, so the tree returns the low-risk leaf.
+3. **Class imbalance handled by weighting, not by calibration.** `scale_pos_weight` shifts
+   scores up; nothing maps them back to real frequencies.
+4. **The dataset has no time or location columns.** Only a random row split is possible, so
+   neighbouring (near-duplicate) rows leak between train and test and the model is rewarded
+   for memorising local structure instead of physical behaviour.
+
+## 3. The fix, cheapest first
+
+### Step 1 — physical monotonicity (already enabled by default)
+
+`train_improved.py` now passes `monotone_constraints` so rainfall, river level, water flow,
+reservoir level, soil moisture and cloud cover can only raise risk, drainage capacity can only
+lower it, and temperature stays free.
+
+### Step 2 — calibrate the probabilities
+
+`--calibrate` fits an isotonic mapping on the held-out validation split, so a displayed
+percentage matches an observed frequency.
+
+### Step 3 — retrain and compare
+
+```bash
+python train_improved.py --calibrate            # writes models/ (keeps a backup of the old files)
+python diagnose_probability.py                  # check the table below before/after
+```
+
+### Verified improvement (40,000-row sample, same features)
+
+| check | shipped model | monotone + calibrated |
+|---|---|---|
+| calibration, lowest band | predicted 9.1% vs observed 1.3% | predicted 1.9% vs observed 1.9% |
+| Annual Rainfall response | 9.7% → 3.5% (inverted) | 2.4% → 3.1% |
+| River Water Level response | 9.1% → 5.9% (inverted) | 2.4% → 3.1% |
+| Drainage Capacity response | no slope | 2.9% → 1.1% (correct direction) |
+| features flagged non-monotone | 9 of 10 | 0 of 10 |
+| holdout ROC AUC | 0.962 | 0.952 |
+
+The small AUC drop is the expected price of forbidding physically impossible responses.
+A model that is 1% less accurate but monotone and calibrated is far easier to defend.
+
+### Step 4 — pick two thresholds, not one
+
+For early warning, recall matters more than precision, so the diagnostics report an
+F2-optimal cutoff (about 0.7 on the current holdout, precision 0.97 / recall 0.89).
+Operationally that becomes:
+
+- **watch** at ~0.4 (prepare, verify gauges)
+- **warn** at ~0.7 (dispatch alerts)
+
+`/api/predict` returns the raw probability, so the UI can show both bands without
+changing the model.
+
+## 4. The real fix: data with time and place
+
+Everything above improves behaviour on this dataset but cannot create skill it never had.
+The missing ingredient is rows that carry *when* and *where*:
+
+1. **Gauge levels and discharge** - CWC / state irrigation department stations
+   (hourly or daily river stage, warning level, danger level per station).
+2. **Rainfall** - IMD gridded rainfall (0.25°, daily) or district rainfall tables.
+3. **Labels from events** - flood reports per district and date. `data/global/gfd_events.csv`
+   already holds 913 catalogued events; use them as labels, not as training rows.
+4. **Station metadata** - elevation, drainage capacity, upstream dam releases.
+
+Then:
+
+- Join on `(station_id, date)` and build features from rolling windows
+  (3-day rainfall, 7-day rainfall, rate of river rise, soil moisture lag).
+- Split **by time**, never at random: train on all but the last 25% of years, validate on the
+  most recent dry season and flood season separately.
+- Split **by geography** too: hold out whole basins so the score measures transfer, not memory.
+- Report precision/recall per basin and per season, plus lead time (how many hours before
+  the peak the warning fired), which is what a disaster cell actually needs.
+
+## 5. What to say about the current model
+
+Until steps 1-4 are done, describe it as a *screening* classifier on a tabular,
+provenance-limited dataset. It should not be quoted as a calibrated probability of flooding,
+and `TRAINING_REPORT.md` already lists this as a limitation.
+
+## Files
+
+| file | purpose |
+|---|---|
+| `train_improved.py` | audited training; `--calibrate`, `--no-monotone`, `--output` |
+| `diagnose_probability.py` | calibration table, per-feature response, threshold trade-off |
+| `models/model_meta.json` | records calibration method and monotone constraints per feature |

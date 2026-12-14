@@ -25,6 +25,23 @@
           {% endif %}
         {% endwith %}
 
+        <div class="glass-card" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            {% if email_verified %}
+              <strong style="color: #34d399;">Email address confirmed</strong>
+              <div style="font-size: 0.85rem; color: var(--text-secondary);">Password-reset links will reach this address.</div>
+            {% else %}
+              <strong style="color: #fbbf24;">Email address not confirmed</strong>
+              <div style="font-size: 0.85rem; color: var(--text-secondary);">Confirm it to receive password-reset links.</div>
+            {% endif %}
+          </div>
+          {% if not email_verified %}
+          <form action="/resend-verification" method="POST" style="margin: 0;">
+            <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem;">Resend confirmation email</button>
+          </form>
+          {% endif %}
+        </div>
+
         <form action="/profile" method="POST" style="display: flex; flex-direction: column; gap: 1.25rem;">
           <div class="form-grid" style="margin-bottom: 0;">
             <div class="form-group">
@@ -61,14 +78,14 @@
 
       <div class="glass-card" style="padding: 2rem;">
         <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem;">Change Password</h2>
-        <p class="form-subtitle" style="text-align: left; margin-bottom: 1.5rem;">Use at least 6 characters for your new password.</p>
+        <p class="form-subtitle" style="text-align: left; margin-bottom: 1.5rem;">Use at least 8 characters, including a letter and a number.</p>
 
         <form action="/profile" method="POST" style="display: flex; flex-direction: column; gap: 1.25rem;">
           <div class="form-grid" style="margin-bottom: 0;">
             <div class="form-group">
               <label class="form-label" for="Current_Password">Current Password</label>
               <div class="password-input-wrap">
-                <input type="password" id="Current_Password" name="Current_Password" class="form-input" placeholder="••••••••" required>
+                <input type="password" id="Current_Password" name="Current_Password" class="form-input" autocomplete="current-password" placeholder="••••••••" required>
                 <button type="button" class="toggle-pw-btn" data-target="Current_Password" aria-label="Show password">Show</button>
               </div>
             </div>
@@ -76,7 +93,7 @@
             <div class="form-group">
               <label class="form-label" for="New_Password">New Password</label>
               <div class="password-input-wrap">
-                <input type="password" id="New_Password" name="New_Password" class="form-input" placeholder="At least 6 characters" required minlength="6">
+                <input type="password" id="New_Password" name="New_Password" class="form-input" placeholder="At least 8 characters, letters and numbers" required minlength="8">
                 <button type="button" class="toggle-pw-btn" data-target="New_Password" aria-label="Show password">Show</button>
               </div>
             </div>

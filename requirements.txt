@@ -8,3 +8,14 @@ flask
 matplotlib
 seaborn
 gunicorn
+# Windows has no gunicorn: use `waitress-serve --port 5001 app:app`
+waitress
+
+# Optional PostgreSQL driver (only needed when DATABASE_URL is set)
+psycopg[binary]
+
+# Tooling used by the scripts in this repository (not required to serve the app)
+requests
+psutil
+locust
+playwright

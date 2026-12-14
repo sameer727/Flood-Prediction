@@ -1,22 +1,104 @@
 import csv
+import hashlib
 import io
 import math
 import os
+import re
 import json
+import secrets
 import sqlite3
+import threading
+import time
 import urllib.request
+from urllib.parse import urlsplit
 import pandas as pd
 import numpy as np
 import joblib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from functools import wraps
-from flask import Flask, request, redirect, render_template, url_for, jsonify, session, flash, Response
+from flask import Flask, request, redirect, render_template, url_for, jsonify, session, flash, Response, make_response
 from werkzeug.security import generate_password_hash, check_password_hash
 
+import db as database
+from db import DATABASE_PATH, IS_POSTGRES
+from mailer import send_email, EMAIL_ENABLED
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def project_path(*parts):
+    """Resolve a path against the project root, not the current working directory."""
+    return os.path.join(BASE_DIR, *parts)
+
+
+def _load_secret_key():
+    """Use SECRET_KEY from the environment, else persist a generated key.
+
+    A hard-coded fallback key lets anyone who can read the source forge signed
+    session cookies, so a per-installation random key is generated instead.
+    """
+    env_key = os.environ.get('SECRET_KEY')
+    if env_key:
+        return env_key
+
+    key_file = project_path('.secret_key')
+    try:
+        if os.path.exists(key_file):
+            with open(key_file, 'r', encoding='utf-8') as handle:
+                existing = handle.read().strip()
+            if existing:
+                return existing
+        generated = secrets.token_hex(32)
+        with open(key_file, 'w', encoding='utf-8') as handle:
+            handle.write(generated)
+        print("Generated a new application secret key and stored it in .secret_key")
+        return generated
+    except OSError as err:
+        print(f"WARNING: could not persist an application secret key ({err}); "
+              "sessions will be invalidated when the process restarts.")
+        return secrets.token_hex(32)
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', '7b4e8d2c9a1f5e6a3d8b0c2e9f1a7d6e8b0a2f4c')
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.secret_key = _load_secret_key()
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    # Set SESSION_COOKIE_SECURE=1 when the app is served over HTTPS.
+    SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE', '0') == '1',
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7),
+    # Cap request bodies so one client cannot exhaust server memory.
+    MAX_CONTENT_LENGTH=1 * 1024 * 1024,
+)
+
+# Trust one reverse proxy hop (X-Forwarded-For/Proto/Host) when deployed behind
+# nginx, Render, Azure, etc. Without it every client shares the proxy address.
+TRUST_PROXY = os.environ.get('TRUST_PROXY', '0') == '1'
+if TRUST_PROXY:
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+# Send HSTS once the app is only reachable over HTTPS.
+HSTS_ENABLED = os.environ.get('HSTS', '0') == '1'
+
+# Limits are configurable so load tests and deployments can tune them.
+RATE_LIMIT_DISABLED = os.environ.get('RATE_LIMIT_DISABLED', '0') == '1'
+LOGIN_RATE_LIMIT = int(os.environ.get('LOGIN_RATE_LIMIT', '10'))
+LOGIN_RATE_WINDOW = int(os.environ.get('LOGIN_RATE_WINDOW', '300'))
+REGISTER_RATE_LIMIT = int(os.environ.get('REGISTER_RATE_LIMIT', '10'))
+REGISTER_RATE_WINDOW = int(os.environ.get('REGISTER_RATE_WINDOW', '600'))
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
+    "img-src 'self' data: https://tile.openstreetmap.org https://server.arcgisonline.com "
+    "https://*.arcgisonline.com https://*.basemaps.cartocdn.com; "
+    "font-src 'self' data: https://unpkg.com; "
+    "connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com "
+    "https://freeipapi.com https://api.bigdatacloud.net https://raw.githubusercontent.com; "
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
+)
 
 
 @app.after_request
@@ -24,20 +106,210 @@ def add_security_headers(response):
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'geolocation=(self), microphone=(), camera=()')
+    response.headers.setdefault('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+    if HSTS_ENABLED:
+        response.headers.setdefault('Strict-Transport-Security',
+                                   'max-age=31536000; includeSubDomains')
+    if 'user_id' in session:
+        # Authenticated pages and API payloads must not be cached by proxies.
+        response.headers.setdefault('Cache-Control', 'no-store, max-age=0')
     return response
 
-# Load the saved model, scaler, and state label encoder
-MODEL_PATH = 'models/flood_model.pkl'
-SCALER_PATH = 'models/scaler.save'
-ENCODER_PATH = 'models/state_encoder.save'
-DATABASE_PATH = 'data/flood_prediction.db'
 
-if os.environ.get('VERCEL'):
+UNSAFE_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
+
+
+@app.before_request
+def block_cross_site_writes():
+    """CSRF guard: reject state-changing requests coming from another origin.
+
+    Requests without Origin/Referer (curl, tests, server-to-server) are allowed:
+    they cannot carry a victim's ambient browser cookies through a cross-site
+    form or fetch.
+    """
+    if request.method not in UNSAFE_METHODS:
+        return None
+    source = request.headers.get('Origin') or request.headers.get('Referer')
+    if not source:
+        return None
+    origin_host = urlsplit(source).netloc.lower()
+    if origin_host and origin_host != request.host.lower():
+        return jsonify({"success": False, "error": "Cross-site request blocked."}), 403
+    return None
+
+
+# --- Lightweight in-memory rate limiting (per client IP) ---------------------
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS = {}
+
+
+def _client_ip():
+    return request.remote_addr or 'unknown'
+
+
+def rate_limit_exceeded(bucket, limit, window_seconds):
+    """Record an attempt and return the wait time when the limit is exceeded."""
+    if RATE_LIMIT_DISABLED:
+        return 0
+    key = f"{bucket}:{_client_ip()}"
+    now = time.monotonic()
+    with _RATE_LOCK:
+        # Keep the bookkeeping dictionary from growing without bound.
+        if len(_RATE_BUCKETS) > 4096:
+            for stale_key, hits in list(_RATE_BUCKETS.items()):
+                if not hits or now - hits[-1] > 3600:
+                    _RATE_BUCKETS.pop(stale_key, None)
+        hits = [stamp for stamp in _RATE_BUCKETS.get(key, []) if now - stamp < window_seconds]
+        if len(hits) >= limit:
+            _RATE_BUCKETS[key] = hits
+            return int(window_seconds - (now - hits[0])) + 1
+        hits.append(now)
+        _RATE_BUCKETS[key] = hits
+    return 0
+
+
+# --- Input helpers -----------------------------------------------------------
+EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$')
+
+
+def validate_password(password):
+    """Return an error message, or None when the password is acceptable."""
+    if len(password) < 8:
+        return "Password must be at least 8 characters."
+    if not re.search(r'[A-Za-z]', password) or not re.search(r'\d', password):
+        return "Password must include at least one letter and one number."
+    if len(password) > 200:
+        return "Password must be 200 characters or fewer."
+    return None
+
+
+def verify_password(stored_hash, password):
+    """A corrupt hash in the database must not raise a 500."""
+    try:
+        return check_password_hash(stored_hash or '', password or '')
+    except (ValueError, TypeError):
+        return False
+
+
+def json_body():
+    """Return the parsed JSON object, or raise ValueError for bad payloads."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ValueError("Request body must be a JSON object.")
+    return data
+
+
+def as_bool(value, default=False):
+    """Parse a JSON/form boolean without treating the string 'false' as true."""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ('1', 'true', 'yes', 'on')
+    return bool(value)
+
+
+# --- Email verification and password reset -----------------------------------
+EMAIL_VERIFY_TTL = int(os.environ.get('EMAIL_VERIFY_TTL', '172800'))
+PASSWORD_RESET_TTL = int(os.environ.get('PASSWORD_RESET_TTL', '3600'))
+# Off by default so existing accounts keep working; set to 1 to require it.
+REQUIRE_VERIFIED_EMAIL = os.environ.get('REQUIRE_VERIFIED_EMAIL', '0') == '1'
+TOKEN_TTLS = {'verify': EMAIL_VERIFY_TTL, 'reset': PASSWORD_RESET_TTL}
+
+
+def utc_now():
+    """Naive UTC timestamp, comparable with the stored token timestamps."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def row_get(row, key, default=None):
+    """Read a column from a sqlite3.Row or a psycopg dict row."""
+    try:
+        value = row[key]
+    except (KeyError, IndexError, TypeError):
+        return default
+    return default if value is None else value
+
+
+def hash_token(token):
+    return hashlib.sha256(token.encode('utf-8')).hexdigest()
+
+
+def issue_token(conn, user_id, purpose):
+    """Create a single-use token for email confirmation or password reset."""
+    token = secrets.token_urlsafe(32)
+    expires = utc_now() + timedelta(seconds=TOKEN_TTLS.get(purpose, 3600))
+    conn.execute(
+        'INSERT INTO auth_tokens (User_ID, Token_Hash, Purpose, Expires_At) VALUES (?, ?, ?, ?)',
+        (user_id, hash_token(token), purpose, expires.strftime('%Y-%m-%d %H:%M:%S')))
+    conn.commit()
+    return token
+
+
+def consume_token(conn, token, purpose):
+    """Return the User_ID behind a valid token, or None. Marks it used."""
+    if not token or len(token) > 200:
+        return None
+    row = conn.execute(
+        'SELECT Token_ID, User_ID, Expires_At FROM auth_tokens'
+        ' WHERE Token_Hash = ? AND Purpose = ? AND Used_At IS NULL',
+        (hash_token(token), purpose)).fetchone()
+    if row is None:
+        return None
+    raw_expiry = str(row_get(row, 'Expires_At') or '')
+    try:
+        expires_at = datetime.strptime(raw_expiry[:19], '%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        return None
+    if expires_at < utc_now():
+        return None
+    user_id = row_get(row, 'User_ID')
+    conn.execute('UPDATE auth_tokens SET Used_At = ? WHERE Token_ID = ?',
+                 (utc_now().strftime('%Y-%m-%d %H:%M:%S'), row_get(row, 'Token_ID')))
+    conn.commit()
+    return user_id
+
+
+def external_base_url():
+    return request.url_root.rstrip('/')
+
+
+def send_verification_email(email, user_name, token):
+    link = f"{external_base_url()}/verify-email/{token}"
+    hours = max(1, EMAIL_VERIFY_TTL // 3600)
+    send_email(email, 'Confirm your Rising Waters email address',
+               f"Hello {user_name},\n\nConfirm your email address to finish setting up your "
+               f"Rising Waters account:\n\n{link}\n\n"
+               f"The link expires in {hours} hours and can be used once.\n"
+               "If you did not create this account you can ignore this message.")
+    return link
+
+
+def send_password_reset_email(email, user_name, token):
+    link = f"{external_base_url()}/reset-password/{token}"
+    minutes = max(1, PASSWORD_RESET_TTL // 60)
+    send_email(email, 'Reset your Rising Waters password',
+               f"Hello {user_name},\n\nUse this link to choose a new password:\n\n{link}\n\n"
+               f"The link expires in {minutes} minutes and can be used once.\n"
+               "If you did not ask for a reset you can ignore this message.")
+    return link
+
+
+# Load the saved model, scaler, and state label encoder
+MODEL_PATH = project_path('models', 'flood_model.pkl')
+SCALER_PATH = project_path('models', 'scaler.save')
+ENCODER_PATH = project_path('models', 'state_encoder.save')
+MODEL_META_PATH = project_path('models', 'model_meta.json')
+
+if os.environ.get('VERCEL') and not IS_POSTGRES:
     DATABASE_PATH = '/tmp/flood_prediction.db'
+    database.DATABASE_PATH = DATABASE_PATH
     if not os.path.exists(DATABASE_PATH):
         import shutil
         os.makedirs('/tmp', exist_ok=True)
-        src_db = os.path.join(os.path.dirname(__file__), 'data', 'flood_prediction.db')
+        src_db = project_path('data', 'flood_prediction.db')
         if os.path.exists(src_db):
             try:
                 shutil.copy2(src_db, DATABASE_PATH)
@@ -62,15 +334,21 @@ except Exception:
 
 ACTIVE_MODEL_NAME = "Random Forest"
 MODEL_METADATA = {}
-if os.path.exists('models/model_meta.json'):
+if os.path.exists(MODEL_META_PATH):
     try:
-        with open('models/model_meta.json', 'r', encoding='utf-8') as _mf:
+        with open(MODEL_META_PATH, 'r', encoding='utf-8') as _mf:
             MODEL_METADATA = json.load(_mf)
             ACTIVE_MODEL_NAME = MODEL_METADATA.get('best_model', ACTIVE_MODEL_NAME)
     except Exception:
         pass
 elif model is not None:
     ACTIVE_MODEL_NAME = type(model).__name__
+
+# Tables and columns added after the original schema (email verification, resets).
+try:
+    database.ensure_schema()
+except Exception as _schema_error:
+    print(f"Schema check failed: {_schema_error}")
 
 # List of states supported by the model
 STATES = sorted([
@@ -151,12 +429,8 @@ STATE_EMERGENCY_CONTACTS = {
 
 # Database Connection Helper
 def get_db_connection():
-    conn = sqlite3.connect(DATABASE_PATH, timeout=10.0)
-    conn.execute('PRAGMA busy_timeout=5000;')
-    conn.execute('PRAGMA journal_mode=WAL;')
-    conn.execute('PRAGMA synchronous=NORMAL;')
-    conn.row_factory = sqlite3.Row
-    return conn
+    """Open a connection on whichever backend is configured (SQLite or PostgreSQL)."""
+    return database.connect()
 
 # Authentication Decorators
 def login_required(f):
@@ -174,7 +448,31 @@ def role_required(roles):
     def decorator(f):
         @wraps(f)
         def decorated_function(*args, **kwargs):
-            if 'role' not in session or session['role'] not in roles:
+            # Re-read the role from the database so a revoked or downgraded
+            # account cannot keep its old privileges through a stale session.
+            current_role = None
+            conn = None
+            try:
+                conn = get_db_connection()
+                row = conn.execute('SELECT Role FROM users WHERE User_ID = ?',
+                                   (session.get('user_id'),)).fetchone()
+                if row is not None:
+                    current_role = row['Role']
+            except sqlite3.Error as err:
+                print(f"Role lookup failed: {err}")
+            finally:
+                if conn is not None:
+                    conn.close()
+
+            if current_role is None:
+                session.clear()
+                if request.path.startswith('/api/'):
+                    return jsonify({"success": False, "error": "Authentication required."}), 401
+                flash("Your session is no longer valid. Please sign in again.", "error")
+                return redirect(url_for('login'))
+
+            session['role'] = current_role
+            if current_role not in roles:
                 if request.path.startswith('/api/'):
                     return jsonify({"success": False, "error": "Insufficient role permissions."}), 403
                 flash("Access denied: Unauthorized organization role.", "error")
@@ -228,6 +526,11 @@ def register():
         return redirect(url_for('dashboard'))
         
     if request.method == 'POST':
+        wait = rate_limit_exceeded('register', REGISTER_RATE_LIMIT, REGISTER_RATE_WINDOW)
+        if wait:
+            flash(f"Too many registration attempts. Try again in {wait} seconds.", "error")
+            return redirect(url_for('register'))
+
         user_name = (request.form.get('User_Name') or '').strip()
         email = (request.form.get('Email') or '').strip().lower()
         password = request.form.get('Password') or ''
@@ -242,8 +545,17 @@ def register():
             flash("Please fill in all required fields.", "error")
             return redirect(url_for('register'))
 
-        if len(password) < 6:
-            flash("Password must be at least 6 characters.", "error")
+        if len(user_name) > 80 or len(org) > 120 or len(phone) > 25:
+            flash("One of the submitted fields is too long.", "error")
+            return redirect(url_for('register'))
+
+        if not EMAIL_RE.match(email) or len(email) > 254:
+            flash("Please enter a valid email address.", "error")
+            return redirect(url_for('register'))
+
+        password_error = validate_password(password)
+        if password_error:
+            flash(password_error, "error")
             return redirect(url_for('register'))
 
         if role not in ['Meteorologist', 'Disaster Management Officer', 'Local Authority', 'Normal User']:
@@ -258,15 +570,29 @@ def register():
                 return redirect(url_for('register'))
 
             hashed_password = generate_password_hash(password)
-            conn.execute('''
-                INSERT INTO users (User_Name, Email, Password, Role, Phone_Number, Organization)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ''', (user_name, email, hashed_password, role, phone, org))
+            insert_sql = ('INSERT INTO users (User_Name, Email, Password, Role, Phone_Number,'
+                          ' Organization) VALUES (?, ?, ?, ?, ?, ?)')
+            insert_params = (user_name, email, hashed_password, role, phone, org)
+            if IS_POSTGRES:
+                new_user = conn.execute(insert_sql + ' RETURNING User_ID', insert_params).fetchone()
+                new_user_id = row_get(new_user, 'User_ID')
+            else:
+                new_user_id = conn.execute(insert_sql, insert_params).lastrowid
             conn.commit()
+            verify_token = None
+            try:
+                verify_token = issue_token(conn, new_user_id, 'verify')
+            except Exception as token_error:
+                print(f"Could not issue a verification token: {token_error}")
         finally:
             conn.close()
 
-        flash("Registration successful! You can now log in.", "success")
+        if verify_token:
+            send_verification_email(email, user_name, verify_token)
+            flash("Registration successful! Use the confirmation link we sent to your email "
+                  "to verify the address. You can sign in now.", "success")
+        else:
+            flash("Registration successful! You can now log in.", "success")
         return redirect(url_for('login'))
         
     return render_template('register.html')
@@ -278,11 +604,16 @@ def login():
         return redirect(url_for('dashboard'))
         
     if request.method == 'POST':
+        wait = rate_limit_exceeded('login', LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW)
+        if wait:
+            flash(f"Too many sign-in attempts. Try again in {wait} seconds.", "error")
+            return redirect(url_for('login'))
+
         email = (request.form.get('Email') or '').strip().lower()
         password = request.form.get('Password') or ''
         remember = request.form.get('Remember')
 
-        if not email or not password:
+        if not email or not password or len(email) > 254 or len(password) > 200:
             flash("Please enter both email and password.", "error")
             return redirect(url_for('login'))
 
@@ -292,10 +623,15 @@ def login():
         finally:
             conn.close()
         
-        if not user or not check_password_hash(user['Password'], password):
+        if not user or not verify_password(user['Password'], password):
             flash("Invalid email or password.", "error")
             return redirect(url_for('login'))
-            
+
+        email_verified = bool(row_get(user, 'Email_Verified', 0))
+        if REQUIRE_VERIFIED_EMAIL and not email_verified:
+            flash("Confirm your email address before signing in, then try again.", "error")
+            return redirect(url_for('login'))
+
         session.clear()
         session['user_id'] = user['User_ID']
         session['user_name'] = user['User_Name']
@@ -307,17 +643,139 @@ def login():
         else:
             session.permanent = False
             
+        if not email_verified:
+            flash("Your email address is not confirmed yet. Open the confirmation email, "
+                  "or resend it from your profile.", "error")
         flash("Logged in successfully.", "success")
         return redirect(url_for('dashboard'))
         
     return render_template('login.html')
 
-@app.route('/logout')
+@app.route('/logout', methods=['GET', 'POST'])
 def logout():
     """Clears user session and logs out"""
     session.clear()
     flash("You have logged out successfully.", "success")
     return redirect(url_for('login'))
+
+
+@app.route('/verify-email/<token>')
+def verify_email(token):
+    """Confirm an address from the link sent at registration or resend time."""
+    conn = get_db_connection()
+    try:
+        user_id = consume_token(conn, token, 'verify')
+        if user_id is None:
+            flash("That confirmation link is invalid or has expired.", "error")
+            return redirect(url_for('login'))
+        conn.execute('UPDATE users SET Email_Verified = 1, Updated_At = CURRENT_TIMESTAMP'
+                     ' WHERE User_ID = ?', (user_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("Email address confirmed. Thank you!", "success")
+    return redirect(url_for('dashboard') if 'user_id' in session else url_for('login'))
+
+
+@app.route('/resend-verification', methods=['POST'])
+@login_required
+def resend_verification():
+    """Send a fresh confirmation link to the signed-in user."""
+    wait = rate_limit_exceeded('resend-verification', 5, 900)
+    if wait:
+        flash(f"Please wait {wait} seconds before requesting another email.", "error")
+        return redirect(url_for('profile'))
+
+    conn = get_db_connection()
+    try:
+        user = conn.execute('SELECT User_ID, User_Name, Email, Email_Verified FROM users'
+                            ' WHERE User_ID = ?', (session.get('user_id'),)).fetchone()
+        if user is None:
+            session.clear()
+            return redirect(url_for('login'))
+        if row_get(user, 'Email_Verified', 0):
+            flash("Your email address is already confirmed.", "success")
+            return redirect(url_for('profile'))
+        token = issue_token(conn, row_get(user, 'User_ID'), 'verify')
+        email = row_get(user, 'Email')
+        user_name = row_get(user, 'User_Name')
+    finally:
+        conn.close()
+
+    send_verification_email(email, user_name, token)
+    if EMAIL_ENABLED:
+        flash("Confirmation email sent. Check your inbox.", "success")
+    else:
+        flash("Email is not configured on this server, so the link was written to the server log.", "error")
+    return redirect(url_for('profile'))
+
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    """Start a password reset. The answer never reveals whether the address exists."""
+    if request.method == 'POST':
+        wait = rate_limit_exceeded('forgot-password', 5, 900)
+        if wait:
+            flash(f"Too many reset requests. Try again in {wait} seconds.", "error")
+            return redirect(url_for('forgot_password'))
+
+        email = (request.form.get('Email') or '').strip().lower()[:254]
+        if not email:
+            flash("Enter the email address on your account.", "error")
+            return redirect(url_for('forgot_password'))
+
+        token = None
+        conn = get_db_connection()
+        try:
+            user = conn.execute('SELECT User_ID, User_Name, Email FROM users'
+                                ' WHERE lower(Email) = ?', (email,)).fetchone()
+            if user is not None:
+                token = issue_token(conn, row_get(user, 'User_ID'), 'reset')
+                user_name = row_get(user, 'User_Name')
+                target = row_get(user, 'Email')
+        finally:
+            conn.close()
+
+        if token:
+            send_password_reset_email(target, user_name, token)
+
+        flash("If that address has an account, a reset link is on its way.", "success")
+        return redirect(url_for('login'))
+
+    return render_template('forgot_password.html')
+
+
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    """Choose a new password with a single-use reset token."""
+    if request.method == 'POST':
+        password = request.form.get('Password') or ''
+        confirmation = request.form.get('Confirm_Password') or ''
+        problem = validate_password(password)
+        if problem:
+            flash(problem, "error")
+            return redirect(url_for('reset_password', token=token))
+        if password != confirmation:
+            flash("The two passwords do not match.", "error")
+            return redirect(url_for('reset_password', token=token))
+
+        conn = get_db_connection()
+        try:
+            user_id = consume_token(conn, token, 'reset')
+            if user_id is None:
+                flash("That reset link is invalid or has expired.", "error")
+                return redirect(url_for('forgot_password'))
+            conn.execute('UPDATE users SET Password = ?, Updated_At = CURRENT_TIMESTAMP'
+                         ' WHERE User_ID = ?', (generate_password_hash(password), user_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+        flash("Password updated. You can sign in now.", "success")
+        return redirect(url_for('login'))
+
+    return render_template('reset_password.html', token=token)
 
 @app.route('/dashboard')
 @login_required
@@ -332,7 +790,7 @@ def dashboard():
             flash("Your session is no longer valid. Please sign in again.", "error")
             return redirect(url_for('login'))
 
-        if session['role'] == 'Admin':
+        if session.get('role') == 'Admin':
             stats = {
                 'total_runs': conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0]
             }
@@ -343,7 +801,7 @@ def dashboard():
 
         pending_warnings = []
         alert_logs = []
-        if session['role'] in ['Admin', 'Disaster Management Officer']:
+        if session.get('role') in ['Admin', 'Disaster Management Officer']:
             pending_warnings = conn.execute('''
                 SELECT p.Prediction_ID, p.Probability, p.Prediction_Date, w.Location
                 FROM predictions p
@@ -403,10 +861,13 @@ def profile():
                 if user is None:
                     session.clear()
                     return redirect(url_for('login'))
-                if not check_password_hash(user['Password'], curr_pw):
+                password_error = validate_password(new_pw)
+                if not verify_password(user['Password'], curr_pw):
                     flash("Current password is incorrect.", "error")
-                elif len(new_pw) < 6:
-                    flash("New password must be at least 6 characters.", "error")
+                elif password_error:
+                    flash(password_error, "error")
+                elif curr_pw == new_pw:
+                    flash("New password must differ from the current password.", "error")
                 else:
                     conn.execute('''
                         UPDATE users 
@@ -425,15 +886,16 @@ def profile():
     finally:
         conn.close()
 
-    return render_template('profile.html', user=user)
+    return render_template('profile.html', user=user,
+                           email_verified=bool(row_get(user, 'Email_Verified', 0)))
 
 @app.route('/history')
 @login_required
 def history():
     """Display predictions run history log based on role authorizations"""
     conn = get_db_connection()
-    role = session['role']
-    user_id = session['user_id']
+    role = session.get('role')
+    user_id = session.get('user_id')
     
     if role in ['Admin', 'Disaster Management Officer']:
         query = '''
@@ -636,8 +1098,8 @@ BASIN_CASCADES = {
 def api_cascade_simulate():
     """Simulates downstream flood-wave arrival lag and projected stage rise."""
     try:
-        data = request.get_json(force=True)
-        state_name = data.get('state', 'Default')
+        data = json_body()
+        state_name = str(data.get('state') or 'Default')
         river_level = float(data.get('river_level', 5.5))
         water_flow = float(data.get('water_flow', 450.0))
         release_pct = float(data.get('release_pct', 40.0))
@@ -682,8 +1144,8 @@ def api_cascade_simulate():
 @login_required
 def api_chat():
     try:
-        data = request.get_json(force=True)
-        message = data.get('message', '').lower().strip()
+        data = json_body()
+        message = str(data.get('message') or '').strip().lower()[:500]
         
         # Specialized rule-based smart assistant
         reply = ""
@@ -763,7 +1225,6 @@ def export_history():
                 _csv_safe(r['User_Name'] or 'System')
             ])
 
-        from flask import make_response
         output = make_response(si.getvalue())
         output.headers["Content-Disposition"] = "attachment; filename=flood_prediction_logs.csv"
         output.headers["Content-type"] = "text/csv"
@@ -782,9 +1243,12 @@ def export_history():
 def dispatch_alert():
     conn = None
     try:
-        data = request.get_json(force=True)
+        try:
+            data = json_body()
+        except ValueError:
+            return jsonify({"success": False, "error": "Invalid alert request body."}), 400
         raw_id = data.get('prediction_id')
-        channels = str(data.get('channels') or 'SMS Broadcast, Emergency Radio, Public Sirens').strip()[:160]
+        channels = ''.join(ch for ch in str(data.get('channels') or 'SMS Broadcast, Emergency Radio, Public Sirens') if ch.isprintable()).strip()[:160]
 
         try:
             prediction_id = int(raw_id)
@@ -852,6 +1316,13 @@ def no_chance():
         prob = "0.0"
     return render_template('no_chance.html', prob=prob)
 
+# Decision cutoffs on the calibrated probability. The default 0.5 matches the
+# model's argmax; a recall-first deployment can lower it (0.4 recovers roughly
+# 1% of floods at ~95% precision) without retraining.
+FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.5'))
+RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.4'))
+RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.7'))
+
 MODEL_FEATURES = [
     'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
     'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow',
@@ -903,12 +1374,13 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True):
     input_df = pd.DataFrame(row, columns=MODEL_FEATURES)
     input_scaled = scaler.transform(input_df)
     input_scaled_df = pd.DataFrame(input_scaled, columns=MODEL_FEATURES)
-    prediction = int(model.predict(input_scaled_df)[0])
 
     if hasattr(model, 'predict_proba'):
         probabilities = model.predict_proba(input_scaled_df)[0]
         flood_probability = float(probabilities[1]) * 100.0
+        prediction = 1 if (flood_probability / 100.0) > FLOOD_DECISION_THRESHOLD else 0
     else:
+        prediction = int(model.predict(input_scaled_df)[0])
         flood_probability = 100.0 if prediction == 1 else 0.0
 
     prob_val = round(flood_probability, 1)
@@ -969,9 +1441,9 @@ def api_predict():
         return jsonify({"success": False, "error": "Machine learning pipeline is not loaded."}), 500
 
     try:
-        data = request.get_json(force=True)
+        data = json_body()
         inputs_dict, location = _parse_prediction_inputs(data)
-        log_run = bool(data.get('log_run', True))
+        log_run = as_bool(data.get('log_run'), default=True)
     except (TypeError, ValueError, AttributeError) as e:
         return jsonify({"success": False, "error": f"Invalid input formats: {e}"}), 400
 
@@ -999,11 +1471,21 @@ def api_predict():
     else:
         deviation_category = "Deficit"
 
+    probability_fraction = prob_val / 100.0
+    if probability_fraction >= RISK_WARN_THRESHOLD:
+        risk_band = "warn"
+    elif probability_fraction >= RISK_WATCH_THRESHOLD:
+        risk_band = "watch"
+    else:
+        risk_band = "normal"
+
     contacts = STATE_EMERGENCY_CONTACTS.get(location, STATE_EMERGENCY_CONTACTS['Default'])
     return jsonify({
         "success": True,
         "prediction": prediction,
         "probability": prob_val,
+        "risk_band": risk_band,
+        "decision_threshold": FLOOD_DECISION_THRESHOLD,
         "explanation": explanation,
         "confidence": confidence,
         "model_name": ACTIVE_MODEL_NAME,
@@ -1026,7 +1508,8 @@ def predict_submit():
 
     try:
         inputs_dict, location = _parse_prediction_inputs(request.form)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as err:
+        flash(f"Please check the submitted values: {err}", "error")
         return redirect(url_for('predict'))
 
     try:
@@ -1041,4 +1524,9 @@ def predict_submit():
     return redirect(url_for('no_chance', prob=prob_val))
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001, debug=os.environ.get('FLASK_DEBUG', '1') == '1')
+    # Debug mode must be opt-in: the Werkzeug debugger allows remote code execution.
+    debug_enabled = os.environ.get('FLASK_DEBUG', '0') == '1'
+    bind_host = os.environ.get('HOST', '127.0.0.1')
+    bind_port = int(os.environ.get('PORT', '5001'))
+    print(f" * Starting on http://{bind_host}:{bind_port} (debug={debug_enabled})")
+    app.run(host=bind_host, port=bind_port, debug=debug_enabled)

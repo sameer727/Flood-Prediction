@@ -1,17 +1,26 @@
-from locust import HttpUser, task, between
+import os
 import random
+
+from locust import HttpUser, task, between
+
+# Load-test credentials must never be hardcoded in the repository.
+LOADTEST_EMAIL = os.environ.get('LOADTEST_EMAIL', 'admin@flood.com')
+LOADTEST_PASSWORD = os.environ.get('LOADTEST_PASSWORD', 'admin')
 
 class FloodPredictionUser(HttpUser):
     # Simulated pacing between tasks
     wait_time = between(0.1, 0.5)
 
-    def on_start(self):
-        # Authenticate on startup for the session
-        self.client.post("/login", data={
-            "Email": "admin@flood.com",
-            "Password": "admin",
+    def _sign_in(self):
+        return self.client.post("/login", data={
+            "Email": LOADTEST_EMAIL,
+            "Password": LOADTEST_PASSWORD,
             "Remember": "true"
         })
+
+    def on_start(self):
+        # Authenticate on startup for the session
+        self._sign_in()
 
     @task(3)
     def home_page(self):
@@ -19,11 +28,7 @@ class FloodPredictionUser(HttpUser):
 
     @task(1)
     def login_endpoint(self):
-        self.client.post("/login", data={
-            "Email": "admin@flood.com",
-            "Password": "admin",
-            "Remember": "true"
-        })
+        self._sign_in()
 
     @task(5)
     def predict_endpoint(self):

@@ -13,13 +13,14 @@ import numpy as np
 from datetime import datetime
 
 # Port to run Flask on
-PORT = 5001
+PORT = int(os.environ.get('PORT', '5001'))
 BASE_URL = f"http://127.0.0.1:{PORT}"
-ARTIFACTS_DIR = r"C:\Users\Lenovo\antigravity\brain\9507adb0-8854-435a-8fd2-86d5d9607bbe"
-# Let's make it dynamically fall back or be corrected if the path changes
-if not os.path.exists(ARTIFACTS_DIR):
-    ARTIFACTS_DIR = r"C:\Users\Lenovo\.gemini\antigravity\brain\9507adb0-8854-435a-8fd2-86d5d9607bbe"
-WORKSPACE_DIR = r"C:\Users\Lenovo\Documents\Flood Prediction"
+# Paths are derived from this file, never hardcoded to one machine.
+WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
+ARTIFACTS_DIR = os.environ.get('ARTIFACTS_DIR') or os.path.join(WORKSPACE_DIR, 'reports', 'loadtest')
+# Load-test sign-in details come from the environment, not the source.
+LOADTEST_EMAIL = os.environ.get('LOADTEST_EMAIL', 'admin@flood.com')
+LOADTEST_PASSWORD = os.environ.get('LOADTEST_PASSWORD', 'admin')
 
 # Ensure directories exist
 os.makedirs(os.path.join(WORKSPACE_DIR, 'screenshots'), exist_ok=True)
@@ -234,8 +235,8 @@ def worker_home(session, vu_id):
 
 def worker_login(session, vu_id):
     payload = {
-        "Email": "admin@flood.com",
-        "Password": "admin",
+        "Email": LOADTEST_EMAIL,
+        "Password": LOADTEST_PASSWORD,
         "Remember": "true"
     }
     r = session.post(BASE_URL + "/login", data=payload, timeout=5)
@@ -269,7 +270,7 @@ def worker_predict(session, vu_id):
 def worker_history(session, vu_id):
     # Log in first if not authenticated in session
     if not hasattr(session, 'logged_in'):
-        payload = {"Email": "admin@flood.com", "Password": "admin"}
+        payload = {"Email": LOADTEST_EMAIL, "Password": "admin"}
         session.post(BASE_URL + "/login", data=payload, timeout=5)
         session.logged_in = True
         
@@ -282,8 +283,8 @@ def pre_authenticate_sessions(num_sessions):
     for i in range(num_sessions):
         s = requests.Session()
         payload = {
-            "Email": "admin@flood.com",
-            "Password": "admin",
+            "Email": LOADTEST_EMAIL,
+            "Password": LOADTEST_PASSWORD,
             "Remember": "true"
         }
         try:
@@ -306,13 +307,17 @@ def main():
     
     # 2. Start the Flask application as a subprocess
     print("Starting Flask application...")
-    python_exe = os.path.join(WORKSPACE_DIR, ".venv", "Scripts", "python.exe")
+    python_exe = os.environ.get('PYTHON_EXE') or sys.executable
     log_file_path = os.path.join(WORKSPACE_DIR, "flask_server.log")
-    
+
+    # The load generator signs in constantly, so per-IP throttling is switched
+    # off for the server it starts (never for a production run).
+    server_env = dict(os.environ, PORT=str(PORT), RATE_LIMIT_DISABLED='1')
     log_file = open(log_file_path, "w", encoding='utf-8')
     server_proc = subprocess.Popen(
         [python_exe, "app.py"],
         cwd=WORKSPACE_DIR,
+        env=server_env,
         stdout=log_file,
         stderr=log_file,
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == 'win32' else 0

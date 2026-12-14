@@ -187,7 +187,9 @@ def compareModel(X_train, X_test, y_train, y_test):
     # Save metadata as model_meta.json
     import json
     meta = {
-        "best_model": best_model_name,
+        # "best_model" must describe the file actually written to disk.
+        "best_model": selected_model_name,
+        "best_model_by_accuracy": best_model_name,
         "features_sequence": [
             'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', 
             'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow', 

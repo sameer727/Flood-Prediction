@@ -75,11 +75,12 @@ pip install -r requirements.txt
 
 ### 2. Initialize Database & Train Model
 ```bash
-# Run database setup to seed default admin (admin@flood.com / admin)
+# Run database setup to seed the admin account
+# (set ADMIN_EMAIL / ADMIN_PASSWORD first, otherwise a random password is printed once)
 python db_setup.py
 
-# Retrain the model and generate production model files
-python train.py
+# Retrain the model and generate production model files (audited pipeline)
+python train_improved.py
 ```
 
 ### 3. Run Locally
@@ -87,6 +88,107 @@ python train.py
 python app.py
 ```
 Visit the app at `http://127.0.0.1:5001`.
+
+### 4. Production serving
+
+`gunicorn` does not run on Windows. Use waitress there:
+
+```bash
+waitress-serve --host 127.0.0.1 --port 5001 app:app
+```
+
+On Linux/Render, run `gunicorn -w 4 -b 0.0.0.0:5001 app:app` and set
+`TRUST_PROXY=1 SESSION_COOKIE_SECURE=1 HSTS=1` behind the TLS terminator.
+
+Load tests (`run_load_test.py`, `run_locust_load_test.py`) start their own server with
+`RATE_LIMIT_DISABLED=1`; never set that on a public deployment.
+
+### 5. Run the tests
+```bash
+python -m pytest tests -q
+```
+
+---
+
+## ⚙️ Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY` | generated into `.secret_key` | Flask session signing key. Set this in production so sessions survive restarts. |
+| `SESSION_COOKIE_SECURE` | `0` | Set to `1` when serving over HTTPS so cookies are `Secure`. |
+| `DATABASE_PATH` | `data/flood_prediction.db` | SQLite database location. |
+| `HOST` / `PORT` | `127.0.0.1` / `5001` | Bind address used by `python app.py`. |
+| `FLASK_DEBUG` | `0` | Debug mode is off unless explicitly set to `1`. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | random | Credentials seeded by `db_setup.py`. |
+| `LOADTEST_EMAIL` / `LOADTEST_PASSWORD` | `admin@flood.com` / `admin` | Sign-in details used by the load-test scripts. |
+| `RATE_LIMIT_DISABLED` | `0` | Set to `1` to disable per-IP throttling (load tests only). |
+| `LOGIN_RATE_LIMIT` / `LOGIN_RATE_WINDOW` | `10` / `300` | Sign-in attempts allowed per IP per window (seconds). |
+| `REGISTER_RATE_LIMIT` / `REGISTER_RATE_WINDOW` | `10` / `600` | Registration attempts allowed per IP per window. |
+| `TRUST_PROXY` | `0` | Set to `1` behind one reverse proxy so `X-Forwarded-For/Proto/Host` are honoured (rate limiting and redirects then use the real client). |
+| `HSTS` | `0` | Set to `1` once the site is HTTPS-only to send `Strict-Transport-Security`. |
+| `PYTHON_EXE` | current interpreter | Interpreter the load-test scripts use to launch the app. |
+| `DATABASE_URL` | — | `postgresql://user:pass@host/db` switches the app to PostgreSQL; unset means SQLite. |
+| `SMTP_HOST` / `SMTP_PORT` | — / `587` | Mail server for confirmation and reset emails. Unset = links are written to the server log. |
+| `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | — | Mail account and sender address. |
+| `SMTP_TLS` | `1` | STARTTLS on connect. |
+| `REQUIRE_VERIFIED_EMAIL` | `0` | `1` blocks sign-in until the address is confirmed. |
+| `EMAIL_VERIFY_TTL` / `PASSWORD_RESET_TTL` | `172800` / `3600` | Token lifetimes in seconds. |
+| `FLOOD_DECISION_THRESHOLD` | `0.5` | Probability cutoff that turns a score into a flood/no-flood call. Lower it (0.4) for recall-first operation. |
+| `RISK_WATCH_THRESHOLD` / `RISK_WARN_THRESHOLD` | `0.4` / `0.7` | Bands reported as `risk_band` in `/api/predict`. |
+
+---
+
+## 📧 Accounts: confirmation and password reset
+
+- Registration sends a single-use confirmation link (`/verify-email/<token>`, 48 h).
+  Unconfirmed accounts can still sign in (unless `REQUIRE_VERIFIED_EMAIL=1`) and are
+  reminded on the profile page, where the link can be resent.
+- "Forgot your password?" (`/forgot-password`) sends a reset link
+  (`/reset-password/<token>`, 1 h, single use). The response is identical for unknown
+  addresses, so the form cannot be used to discover which emails have accounts.
+- Tokens are random 32-byte values; only their SHA-256 hash is stored, in `auth_tokens`.
+- With `SMTP_HOST` unset, no mail is sent - the message and link go to the server log,
+  which is enough for local development and tests.
+
+```bash
+# example (Gmail app password, Mailgun, SES SMTP, ...)
+SMTP_HOST=smtp.example.com SMTP_PORT=587 SMTP_USER=alerts@example.com SMTP_PASSWORD=... SMTP_FROM="Rising Waters <alerts@example.com>" python app.py
+```
+
+## 🐘 PostgreSQL
+
+SQLite stays the default. Set `DATABASE_URL` to move to PostgreSQL; the application keeps
+its existing SQL, and `db.py` translates placeholders and rows for both backends.
+
+```bash
+export DATABASE_URL="postgresql://flood:secret@localhost:5432/flood"
+python db_setup.py      # creates the tables and seeds the admin account
+python app.py
+```
+
+## 📊 Model quality
+
+`MODEL_QUALITY.md` documents why an extreme scenario can still show a low percentage, and
+the fixes that are now in the trainer: physical monotonicity constraints (on by default)
+and isotonic calibration (`--calibrate`). Measure any change with:
+
+```bash
+python train_improved.py --calibrate
+python diagnose_probability.py     # calibration table, feature response, thresholds
+```
+
+## 🔐 Security Notes
+
+- Session cookies are `HttpOnly` + `SameSite=Lax`; `Secure` is enabled with `SESSION_COOKIE_SECURE=1`.
+- No secret key is hardcoded: `SECRET_KEY` is read from the environment or generated once into `.secret_key` (git-ignored).
+- State-changing requests are rejected when the `Origin`/`Referer` header points at another host (CSRF guard).
+- `/login` and `/register` are rate limited per client IP.
+- Roles are re-read from the database on every privileged request, so revoked access cannot persist in an old session.
+- Passwords require at least 8 characters with a letter and a digit; hashes are verified defensively.
+- All numeric prediction inputs are range-checked and rejected when not finite; CSV exports neutralise spreadsheet formulas.
+- Responses carry `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`; authenticated responses are `no-store`.
+- In development, keep `FLASK_DEBUG=0`: the Werkzeug debugger allows remote code execution.
+- Behind a reverse proxy, terminate TLS upstream and forward only from trusted addresses (rate limiting keys on the socket peer address).
 
 ---
 
