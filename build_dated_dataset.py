@@ -197,6 +197,12 @@ def add_features(frame):
     frame['rain_7d'] = frame['precip'].rolling('7D', min_periods=1).sum()
     stage_rise = frame['river_stage_proxy'] - frame['river_stage_proxy'].shift(1)
     frame['stage_rise_24h'] = stage_rise.fillna(0.0).clip(-5.0, 5.0)
+    # Memory relative to the gauge's own climate: 60 mm in 3 days is a flood in
+    # Rajasthan and routine in Assam, so raw millimetres do not travel.
+    normal_3d = frame['annual_rain'] / 365.25 * 3.0
+    normal_7d = frame['annual_rain'] / 365.25 * 7.0
+    frame['rain3_ratio'] = (frame['rain_3d'] / normal_3d.replace(0, pd.NA)).clip(0, 20).fillna(0.0)
+    frame['rain7_ratio'] = (frame['rain_7d'] / normal_7d.replace(0, pd.NA)).clip(0, 20).fillna(0.0)
         # Reservoir fullness proxy: today's discharge against the trailing annual peak.
     trailing_peak = q.rolling('365D', min_periods=60).max()
     frame['reservoir_proxy'] = (100.0 * q / trailing_peak.replace(0, pd.NA)).clip(0, 120)

@@ -8,7 +8,9 @@ from train_improved import FEATURES, load_data, metrics
 
 class TrainingDataTests(unittest.TestCase):
     def test_duplicates_and_conflicting_labels_are_removed_across_sources(self):
-        frame = pd.DataFrame([[1]*10+[0], [2]*10+[0], [2]*10+[1], [3]*10+[1]], columns=FEATURES+['Target'])
+        width = len(FEATURES)
+        frame = pd.DataFrame([[1]*width+[0], [2]*width+[0], [2]*width+[1], [3]*width+[1]],
+                             columns=FEATURES+['Target'])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'source.csv'
             frame.to_csv(path, index=False)

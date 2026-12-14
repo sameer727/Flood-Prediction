@@ -328,3 +328,36 @@ Recall on real floods is 0.44. The binding constraints are the label (event cent
 single day's state, no 3-day rainfall, no rate of rise, no antecedent wetness. The next real
 jump is to add those inputs to the form and the model together, plus district-level flood
 reports for 2019 onward to extend the labelled window.
+
+## 10. Hydrological memory: measured, honest outcome (2026-12-14)
+
+Floods depend on the recent past, so three memory features were built into the collector and
+tested against the real-flood yardstick (the 59,726-row labelled fixture, 511 reported flood
+days, out-of-time 2018 window):
+
+| variant | real-flood ROC AUC | real-flood PR AUC | at ~42 alerts |
+|---|---|---|---|
+| production (10 features) | 0.881 | 0.441 | precision 0.667 / recall 0.424 |
+| + Rain 3 Days, Rain 7 Days, Stage Rise 24h (raw) | 0.903 | 0.420 | precision 0.533 / recall 0.364 |
+| same with memory features zeroed | 0.884 | 0.389 | - |
+| + climate-relative ratios (rain vs the gauge's own normal) | 0.906 | 0.429 | precision 0.548 / recall 0.348 |
+
+Reading: memory features genuinely improve **ranking** (AUC 0.881 to 0.903-0.906; zeroing them
+inside the same model drops 0.903 to 0.884, so the signal is real), but they do not improve the
+**operating point** the app needs - at a matched alert budget the production model keeps
+precision 0.667 vs 0.533-0.548. The precision ceiling is set by the labels (event centroids up
+to 150 km from the gauge they represent) and by the single-day form, not by missing features
+alone. The production model therefore stays on its ten inputs; nothing was promoted.
+
+What ships anyway (research assets, zero risk):
+
+- `build_dated_dataset.py` builds the memory features (raw and climate-relative ratios) into
+  every rebuild of the station-day dataset, ready for a future model trained on better labels.
+- `flood_dated_ratio.csv` variant kept locally (ignored by git).
+- `evaluate_on_real_floods.py` label rebuild fixed (date arithmetic) and re-ran on the bigger
+  fixture; `flood_real_labels.csv` is now 59,726 rows (was 11,605) with the same 511 flood days,
+  making the yardstick harder and fairer. Production re-measured on it: AUC 0.881 / PR 0.441.
+
+The next lever that can actually move alert precision: district-level flood reports for 2019
+onward (extends the labelled window past the GFD 2018 cutoff), or per-district event centroids
+tighter than 150 km.
