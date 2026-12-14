@@ -42,7 +42,8 @@ class ModelIntegrationTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, response.get_json())
             result = response.get_json()
             self.assertTrue(result['success'])
-            self.assertEqual(result['prediction'], int(probability > .5))
+            self.assertEqual(result['prediction'],
+                             int(probability > application.FLOOD_DECISION_THRESHOLD))
             self.assertAlmostEqual(result['probability'], round(float(probability) * 100, 1))
         self.assertEqual(self._stored_prediction_count(), stored_before)
 

@@ -415,8 +415,36 @@ def build_state_profile(annual_normal):
     }
 
 
-STATE_CLIMATE_PROFILES = {name: build_state_profile(normal)
-                          for name, normal in STATE_RAINFALL_BASELINES.items()}
+def load_state_profiles():
+    """Prefer the station-derived profiles, fall back to the rainfall formula.
+
+    derive_state_profiles.py writes data/dated/state_profiles.json from the
+    collected station-day dataset, so the numbers behind a chosen state come from
+    real observations. Without that file the rainfall-based estimate is used.
+    """
+    formula = {name: build_state_profile(normal)
+               for name, normal in STATE_RAINFALL_BASELINES.items()}
+    path = os.environ.get('STATE_PROFILES_PATH') or project_path('data', 'dated', 'state_profiles.json')
+    if not os.path.exists(path):
+        return formula, 'rainfall formula (no station-derived profiles found)'
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+        stored = payload.get('profiles') or {}
+        profiles = dict(formula)
+        for state, values in stored.items():
+            if state in profiles and all(key in values for key in INPUT_BOUND_KEYS):
+                profiles[state] = {key: float(values[key]) for key in INPUT_BOUND_KEYS}
+        return profiles, f"station-derived ({payload.get('stations', '?')} stations, "                          f"quantile {payload.get('default_quantile', '?')})"
+    except (OSError, ValueError, TypeError) as err:
+        print(f"Could not read {path}: {err}")
+        return formula, 'rainfall formula (station profiles unreadable)'
+
+
+INPUT_BOUND_KEYS = ('Annual_Rainfall', 'Seasonal_Rainfall', 'Cloud_Cover', 'Humidity', 'Temperature',
+                    'River_Water_Level', 'Drainage_Capacity', 'Water_Flow', 'Reservoir_Level',
+                    'Soil_Moisture')
+STATE_CLIMATE_PROFILES, STATE_PROFILE_SOURCE = load_state_profiles()
 
 STATE_EMERGENCY_CONTACTS = {
     'Andhra Pradesh': {'helpline': '1070 / 0863-2345678', 'shelters': ['Vijayawada Relief Camp', 'Guntur Safe Hall', 'Nellore Shelter']},
@@ -1015,6 +1043,7 @@ def api_state_profiles():
         # The trained model consumes these ten numbers only; geography reaches it
         # through them, not as a feature of its own.
         "model_uses_location": False,
+        "profile_source": STATE_PROFILE_SOURCE,
         "note": ("Peak-monsoon starting values derived from each state's rainfall normal. "
                  "The model takes no location input, so identical numbers give identical "
                  "probabilities whatever state is selected.")
@@ -1357,12 +1386,13 @@ def no_chance():
         prob = "0.0"
     return render_template('no_chance.html', prob=prob)
 
-# Decision cutoffs on the calibrated probability. The default 0.5 matches the
-# model's argmax; a recall-first deployment can lower it (0.4 recovers roughly
-# 1% of floods at ~95% precision) without retraining.
-FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.5'))
-RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.4'))
-RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.7'))
+# Decision cutoffs on the calibrated probability, measured on the out-of-time
+# station-day holdout (2022-07 to 2024-12): 0.25 gives precision 0.63 / recall
+# 0.48; 0.15 gives 0.58 / 0.56; the F2 optimum near 0.03 gives recall 0.80 at
+# precision 0.38. Lower the first value for a recall-first deployment.
+FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.25'))
+RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.12'))
+RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.45'))
 
 MODEL_FEATURES = [
     'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
@@ -1378,7 +1408,9 @@ INPUT_BOUNDS = {
     'Temperature': (-30.0, 65.0),
     'River_Water_Level': (0.0, 40.0),
     'Drainage_Capacity': (0.0, 100.0),
-    'Water_Flow': (0.0, 10000.0),
+    # Large rivers exceed 30,000 m3/s in monsoon (Brahmaputra at Tezpur: ~33,000),
+    # so the old 10,000 cap rejected real observations.
+    'Water_Flow': (0.0, 250000.0),
     'Reservoir_Level': (0.0, 120.0),
     'Soil_Moisture': (0.0, 100.0),
 }

@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
       isNumeric: true,
       validate: (val) => {
         if (isNaN(val)) return 'Must be a valid number.';
-        if (val < 0 || val > 5000) return 'Water flow must be between 0 and 5000 cumecs.';
+        if (val < 0 || val > 250000) return 'Water flow must be between 0 and 250000 cumecs.';
         return '';
       }
     },

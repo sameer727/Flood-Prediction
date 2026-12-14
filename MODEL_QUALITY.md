@@ -211,3 +211,78 @@ yields the same values.
 
 Model accuracy is unchanged by all of this: accuracy 0.9747, precision 0.9631, recall 0.8745,
 ROC AUC 0.9454.
+
+## 8. The promoted real-data model (2026-12-14)
+
+The synthetic training data produced a near step function: 23 of 30 state profiles scored
+between 2.2% and 3.5%, which is what "every location gives the same prediction" looked like.
+No amount of calibration fixes a model whose inputs barely move the score, so the model was
+rebuilt on collected station data.
+
+### Data
+
+| item | value |
+|---|---|
+| source | Open-Meteo archive (ERA5 daily meteorology) + Open-Meteo Flood API (GloFAS discharge) |
+| stations | 58 river gauges across India and the monsoon-belt neighbours, 32 basins |
+| period | 2015-03-31 to 2024-12-31 |
+| rows | 199,584 station-days |
+| label | discharge at or above that station's own 95th percentile (proxy, 5.2% of days) |
+
+Features are the ten the app already uses: 365-day and 90-day rainfall sums, cloud cover,
+humidity, temperature, a rating-curve stage proxy, drainage capacity (constant, no public
+inventory), discharge, a reservoir-fullness proxy and soil moisture.
+
+### Model and out-of-time results
+
+XGBoost with the physical monotone constraints, sigmoid calibration, split by date
+(train to 2021-02-05, validation to 2022-07-24, test to 2024-12-31):
+
+| model | ROC AUC | PR AUC |
+|---|---|---|
+| previous synthetic model on this holdout | 0.676 | 0.113 |
+| promoted station-data model | 0.950 | 0.600 |
+
+Threshold trade-off on the 49,896-row out-of-time holdout:
+
+| cutoff | precision | recall | missed flood days |
+|---|---|---|---|
+| 0.15 | 0.577 | 0.556 | 1,360 |
+| 0.25 | 0.634 | 0.484 | 1,579 |
+| 0.50 | 0.709 | 0.363 | 1,951 |
+| 0.036 (F2 optimum) | 0.384 | 0.768 | 707 |
+
+Production defaults: FLOOD_DECISION_THRESHOLD=0.25, RISK_WATCH_THRESHOLD=0.12,
+RISK_WARN_THRESHOLD=0.45.
+
+### State profiles are now measured, not invented
+
+`derive_state_profiles.py` finds the gauge nearest each state centroid (maximum 350 km) and
+takes that station's 95th-percentile day as the form's starting values, clamped to the same
+bounds the API validates. All 30 states are covered. Across the 30 profiles the model now
+returns 26 distinct probabilities: Punjab 1.4%, Sikkim 19.7%, Arunachal Pradesh 30.2%,
+Assam 93.3%, Mizoram 98.8% (measured through the browser).
+
+### Also fixed here
+
+- `Water_Flow` was capped at 10,000 m3/s, which rejected the Brahmaputra's real ~33,000 m3/s,
+  so the app refused its own profile. The bound is now 250,000 in the API, the browser
+  validation and the slider.
+- `data/dated/state_profiles.json` is committed so a fresh checkout gets the measured
+  profiles; the 40 MB CSV and the per-station parts stay ignored and rebuildable.
+
+### Reproduce
+
+```bash
+python build_dated_dataset.py --start 2015-01-01 --end 2024-12-31   # resumable, rate-limit aware
+python derive_state_profiles.py --quantile 0.95 --max-distance-km 350
+python train_improved.py --data data/dated/flood_dated.csv --calibrate --keep-duplicates --temporal-split
+python diagnose_probability.py --data data/dated/flood_dated.csv
+```
+
+### Honest limits
+
+The label is a discharge percentile, not an observed flood report, so scores measure the
+methodology rather than damage. Drainage Capacity is a constant because no public drainage
+inventory exists, and the river stage is a monotone proxy of discharge rather than measured
+metres. Real district flood reports and gauge stage readings remain the next data step.

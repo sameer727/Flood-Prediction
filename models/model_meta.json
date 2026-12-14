@@ -12,118 +12,101 @@
     "Reservoir Level",
     "Soil Moisture"
   ],
-  "trained_at_utc": "20261214T175254528030Z",
+  "trained_at_utc": "20261214T184425458060Z",
   "test_metrics": {
-    "Accuracy": 0.974624,
-    "Precision": 0.9598649353501524,
-    "Recall": 0.8774813662258137,
-    "F1": 0.9168261793009413,
-    "ROC_AUC": 0.9455852402743363,
-    "PR_AUC": 0.9124595690843804,
+    "Accuracy": 0.9517797017797017,
+    "Precision": 0.7092651757188498,
+    "Recall": 0.3626265926167919,
+    "F1": 0.4798962386511025,
+    "ROC_AUC": 0.9495097321335682,
+    "PR_AUC": 0.5999148419887487,
     "Confusion_Matrix": [
       [
-        208691,
-        1462
+        46380,
+        455
       ],
       [
-        4882,
-        34965
+        1951,
+        1110
       ]
     ]
   },
   "all_models_comparison": {
     "XGBoost baseline": {
-      "Accuracy": 0.9594733333333333,
-      "Precision": 0.8586313714446635,
-      "Recall": 0.8927137359879538,
-      "F1": 0.8753409207423357,
-      "ROC_AUC": 0.9432962316126845,
-      "PR_AUC": 0.9092554590209865,
+      "Accuracy": 0.8633843276103949,
+      "Precision": 0.19813614262560778,
+      "Recall": 0.8810810810810811,
+      "F1": 0.32351968243466755,
+      "ROC_AUC": 0.9488521544994418,
+      "PR_AUC": 0.5290548617632814,
       "Confusion_Matrix": [
         [
-          122578,
-          3514
+          24870,
+          3958
         ],
         [
-          2565,
-          21343
+          132,
+          978
         ]
       ]
     },
     "XGBoost deeper": {
-      "Accuracy": 0.9591333333333333,
-      "Precision": 0.8566155821230843,
-      "Recall": 0.893090179019575,
-      "F1": 0.8744727034443216,
-      "ROC_AUC": 0.9431392038754592,
-      "PR_AUC": 0.9095432763434128,
+      "Accuracy": 0.8670585877480126,
+      "Precision": 0.2026523000414422,
+      "Recall": 0.8810810810810811,
+      "F1": 0.32951482479784366,
+      "ROC_AUC": 0.9498270419024547,
+      "PR_AUC": 0.5438455476422882,
       "Confusion_Matrix": [
         [
-          122518,
-          3574
+          24980,
+          3848
         ],
         [
-          2556,
-          21352
+          132,
+          978
         ]
       ]
     },
     "XGBoost regularized": {
-      "Accuracy": 0.97456,
-      "Precision": 0.9647913389469788,
-      "Recall": 0.8722185042663544,
-      "F1": 0.9161724001581653,
-      "ROC_AUC": 0.9436363753918513,
-      "PR_AUC": 0.9106325866015442,
+      "Accuracy": 0.9702384928852963,
+      "Precision": 0.6768982229402262,
+      "Recall": 0.37747747747747745,
+      "F1": 0.48467322151532677,
+      "ROC_AUC": 0.9488961713899274,
+      "PR_AUC": 0.5532200291977005,
       "Confusion_Matrix": [
         [
-          125331,
-          761
+          28628,
+          200
         ],
         [
-          3055,
-          20853
+          691,
+          419
         ]
       ]
     }
   },
   "comparison_split": "validation",
-  "previous_model_test_metrics": {
-    "Accuracy": 0.974652,
-    "Precision": 0.9631011608623549,
-    "Recall": 0.8744698471654077,
-    "F1": 0.9166480329356675,
-    "ROC_AUC": 0.945393090952684,
-    "PR_AUC": 0.9080351960253611,
-    "Confusion_Matrix": [
-      [
-        208818,
-        1335
-      ],
-      [
-        5002,
-        34845
-      ]
-    ]
-  },
+  "previous_model_test_metrics": null,
   "data_audit": {
     "sources": [
       {
-        "path": "C:\\Users\\Lenovo\\Documents\\Flood Prediction\\data\\flood_dataset.csv",
-        "rows": 1000000,
-        "sha256": "289a43d161470f7d67dea048aa2d3b36b77d9dd8c7cbb0272ff6c24761b1a94f"
+        "path": "data\\dated\\flood_dated.csv",
+        "rows": 199584,
+        "sha256": "844ef7d0cda218a4271cd0c2264f57173d7023c8f6c9e483f6797a122df14819"
       }
     ],
-    "input_rows": 1000000,
-    "usable_rows": 1000000,
+    "input_rows": 199584,
+    "usable_rows": 199584,
     "duplicate_rows_removed": 0,
     "conflicting_rows_removed": 0,
     "missing_values": {
       "Annual Rainfall": 0,
       "Seasonal Rainfall": 0,
       "Cloud Cover": 0,
-      "Humidity": 5025,
-      "Temperature": 9985,
+      "Humidity": 0,
+      "Temperature": 0,
       "River Water Level": 0,
       "Drainage Capacity": 0,
       "Water Flow": 0,
@@ -131,16 +114,16 @@
       "Soil Moisture": 0
     },
     "class_counts": {
-      "0": 840611,
-      "1": 159389
+      "0": 189298,
+      "1": 10286
     }
   },
   "split": {
-    "kind": "random rows",
-    "train": 600000,
-    "validation": 150000,
-    "test": 250000,
-    "final_fit": 750000,
+    "kind": "temporal: train to 2021-02-05, validation to 2022-07-24",
+    "train": 119750,
+    "validation": 29938,
+    "test": 49896,
+    "final_fit": 149688,
     "seed": 42
   },
   "selection_metric": "validation PR_AUC",
@@ -196,7 +179,7 @@
       "Soil Moisture": 1
     },
     "multi_strategy": null,
-    "n_estimators": 228,
+    "n_estimators": 343,
     "n_jobs": 4,
     "num_parallel_tree": null,
     "random_state": 42,

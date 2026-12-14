@@ -197,7 +197,16 @@ python train_improved.py --data data/dated/flood_dated.csv --output candidate_gr
 ```
 
 Its label is a discharge-percentile proxy, not an observed flood report, so treat the scores as
-a methodology check. Measured results are in `MODEL_QUALITY.md` section 6.
+a methodology check. Measured results are in `MODEL_QUALITY.md` sections 6 and 8.
+
+The production model in `models/` is trained on this data (58 stations, 199,584 station-days,
+temporal split, out-of-time ROC AUC 0.950). Regenerate the whole chain with:
+
+```bash
+python build_dated_dataset.py --start 2015-01-01 --end 2024-12-31     # resumable collection
+python derive_state_profiles.py --quantile 0.95 --max-distance-km 350  # state starting values
+python train_improved.py --data data/dated/flood_dated.csv --calibrate --keep-duplicates --temporal-split
+```
 
 ## 🔐 Security Notes
 

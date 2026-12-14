@@ -1,0 +1,580 @@
+{
+  "generated_from": "data/dated/flood_dated.csv",
+  "station_days": 199584,
+  "stations": 56,
+  "default_quantile": 0.95,
+  "profiles": {
+    "Andhra Pradesh": {
+      "Annual_Rainfall": 1596.2,
+      "Seasonal_Rainfall": 779.6,
+      "Cloud_Cover": 100.0,
+      "Humidity": 88.0,
+      "Temperature": 33.7,
+      "River_Water_Level": 1.44,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 57.2,
+      "Reservoir_Level": 52.6,
+      "Soil_Moisture": 40.7
+    },
+    "Arunachal Pradesh": {
+      "Annual_Rainfall": 4250.16,
+      "Seasonal_Rainfall": 1765.87,
+      "Cloud_Cover": 99.0,
+      "Humidity": 92.0,
+      "Temperature": 29.9,
+      "River_Water_Level": 0.58,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 4.2,
+      "Reservoir_Level": 60.48,
+      "Soil_Moisture": 50.8
+    },
+    "Assam": {
+      "Annual_Rainfall": 3883.91,
+      "Seasonal_Rainfall": 1749.08,
+      "Cloud_Cover": 99.0,
+      "Humidity": 90.0,
+      "Temperature": 29.9,
+      "River_Water_Level": 13.37,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 33100.68,
+      "Reservoir_Level": 78.47,
+      "Soil_Moisture": 50.6
+    },
+    "Bihar": {
+      "Annual_Rainfall": 1680.0,
+      "Seasonal_Rainfall": 876.45,
+      "Cloud_Cover": 99.0,
+      "Humidity": 89.0,
+      "Temperature": 33.0,
+      "River_Water_Level": 0.81,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 11.0,
+      "Reservoir_Level": 60.6,
+      "Soil_Moisture": 41.9
+    },
+    "Chhattisgarh": {
+      "Annual_Rainfall": 1848.95,
+      "Seasonal_Rainfall": 1139.95,
+      "Cloud_Cover": 100.0,
+      "Humidity": 89.0,
+      "Temperature": 34.6,
+      "River_Water_Level": 0.97,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 18.58,
+      "Reservoir_Level": 49.7,
+      "Soil_Moisture": 42.2
+    },
+    "Delhi": {
+      "Annual_Rainfall": 990.44,
+      "Seasonal_Rainfall": 562.13,
+      "Cloud_Cover": 96.0,
+      "Humidity": 87.0,
+      "Temperature": 34.3,
+      "River_Water_Level": 3.93,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 998.31,
+      "Reservoir_Level": 79.2,
+      "Soil_Moisture": 39.7
+    },
+    "Goa": {
+      "Annual_Rainfall": 3761.47,
+      "Seasonal_Rainfall": 2401.87,
+      "Cloud_Cover": 100.0,
+      "Humidity": 92.0,
+      "Temperature": 29.7,
+      "River_Water_Level": 0.78,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 10.0,
+      "Reservoir_Level": 64.6,
+      "Soil_Moisture": 35.7
+    },
+    "Gujarat": {
+      "Annual_Rainfall": 1578.34,
+      "Seasonal_Rainfall": 975.82,
+      "Cloud_Cover": 99.0,
+      "Humidity": 88.0,
+      "Temperature": 34.4,
+      "River_Water_Level": 0.56,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 3.8,
+      "Reservoir_Level": 28.68,
+      "Soil_Moisture": 41.1
+    },
+    "Haryana": {
+      "Annual_Rainfall": 990.44,
+      "Seasonal_Rainfall": 562.13,
+      "Cloud_Cover": 96.0,
+      "Humidity": 87.0,
+      "Temperature": 34.3,
+      "River_Water_Level": 3.93,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 998.31,
+      "Reservoir_Level": 79.2,
+      "Soil_Moisture": 39.7
+    },
+    "Himachal Pradesh": {
+      "Annual_Rainfall": 1727.67,
+      "Seasonal_Rainfall": 826.9,
+      "Cloud_Cover": 95.0,
+      "Humidity": 93.0,
+      "Temperature": 18.9,
+      "River_Water_Level": 0.4,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 1.48,
+      "Reservoir_Level": 85.4,
+      "Soil_Moisture": 50.2
+    },
+    "Jammu & Kashmir": {
+      "Annual_Rainfall": 2554.11,
+      "Seasonal_Rainfall": 781.28,
+      "Cloud_Cover": 97.0,
+      "Humidity": 91.0,
+      "Temperature": 23.88,
+      "River_Water_Level": 2.88,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 412.85,
+      "Reservoir_Level": 78.27,
+      "Soil_Moisture": 42.0
+    },
+    "Jharkhand": {
+      "Annual_Rainfall": 1718.9,
+      "Seasonal_Rainfall": 1000.5,
+      "Cloud_Cover": 100.0,
+      "Humidity": 93.0,
+      "Temperature": 30.9,
+      "River_Water_Level": 1.07,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 24.2,
+      "Reservoir_Level": 40.88,
+      "Soil_Moisture": 42.0
+    },
+    "Karnataka": {
+      "Annual_Rainfall": 3761.47,
+      "Seasonal_Rainfall": 2401.87,
+      "Cloud_Cover": 100.0,
+      "Humidity": 92.0,
+      "Temperature": 29.7,
+      "River_Water_Level": 0.78,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 10.0,
+      "Reservoir_Level": 64.6,
+      "Soil_Moisture": 35.7
+    },
+    "Kerala": {
+      "Annual_Rainfall": 3958.55,
+      "Seasonal_Rainfall": 1767.03,
+      "Cloud_Cover": 100.0,
+      "Humidity": 93.0,
+      "Temperature": 29.7,
+      "River_Water_Level": 1.22,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 35.28,
+      "Reservoir_Level": 75.88,
+      "Soil_Moisture": 51.0
+    },
+    "Madhya Pradesh": {
+      "Annual_Rainfall": 1978.3,
+      "Seasonal_Rainfall": 1188.33,
+      "Cloud_Cover": 100.0,
+      "Humidity": 90.0,
+      "Temperature": 34.3,
+      "River_Water_Level": 0.54,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 3.5,
+      "Reservoir_Level": 44.78,
+      "Soil_Moisture": 50.3
+    },
+    "Maharashtra": {
+      "Annual_Rainfall": 1402.33,
+      "Seasonal_Rainfall": 759.44,
+      "Cloud_Cover": 100.0,
+      "Humidity": 88.0,
+      "Temperature": 35.1,
+      "River_Water_Level": 4.44,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 1417.6,
+      "Reservoir_Level": 83.57,
+      "Soil_Moisture": 49.6
+    },
+    "Manipur": {
+      "Annual_Rainfall": 2280.03,
+      "Seasonal_Rainfall": 933.77,
+      "Cloud_Cover": 100.0,
+      "Humidity": 91.0,
+      "Temperature": 25.5,
+      "River_Water_Level": 1.23,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 36.38,
+      "Reservoir_Level": 56.55,
+      "Soil_Moisture": 50.0
+    },
+    "Meghalaya": {
+      "Annual_Rainfall": 4241.67,
+      "Seasonal_Rainfall": 1735.39,
+      "Cloud_Cover": 100.0,
+      "Humidity": 93.0,
+      "Temperature": 21.9,
+      "River_Water_Level": 0.72,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 7.8,
+      "Reservoir_Level": 43.08,
+      "Soil_Moisture": 50.3
+    },
+    "Mizoram": {
+      "Annual_Rainfall": 2180.2,
+      "Seasonal_Rainfall": 956.8,
+      "Cloud_Cover": 100.0,
+      "Humidity": 95.0,
+      "Temperature": 22.9,
+      "River_Water_Level": 1.16,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 30.6,
+      "Reservoir_Level": 94.4,
+      "Soil_Moisture": 42.0
+    },
+    "Nagaland": {
+      "Annual_Rainfall": 4298.31,
+      "Seasonal_Rainfall": 1772.66,
+      "Cloud_Cover": 99.0,
+      "Humidity": 92.0,
+      "Temperature": 29.4,
+      "River_Water_Level": 0.57,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 4.1,
+      "Reservoir_Level": 56.08,
+      "Soil_Moisture": 50.6
+    },
+    "Odisha": {
+      "Annual_Rainfall": 2070.39,
+      "Seasonal_Rainfall": 1079.08,
+      "Cloud_Cover": 100.0,
+      "Humidity": 91.0,
+      "Temperature": 31.8,
+      "River_Water_Level": 8.71,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 9726.5,
+      "Reservoir_Level": 72.4,
+      "Soil_Moisture": 42.3
+    },
+    "Punjab": {
+      "Annual_Rainfall": 1099.6,
+      "Seasonal_Rainfall": 523.11,
+      "Cloud_Cover": 91.0,
+      "Humidity": 89.0,
+      "Temperature": 33.08,
+      "River_Water_Level": 0.79,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 10.4,
+      "Reservoir_Level": 29.3,
+      "Soil_Moisture": 39.2
+    },
+    "Rajasthan": {
+      "Annual_Rainfall": 990.44,
+      "Seasonal_Rainfall": 562.13,
+      "Cloud_Cover": 96.0,
+      "Humidity": 87.0,
+      "Temperature": 34.3,
+      "River_Water_Level": 3.93,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 998.31,
+      "Reservoir_Level": 79.2,
+      "Soil_Moisture": 39.7
+    },
+    "Sikkim": {
+      "Annual_Rainfall": 1836.9,
+      "Seasonal_Rainfall": 975.14,
+      "Cloud_Cover": 99.0,
+      "Humidity": 89.0,
+      "Temperature": 31.5,
+      "River_Water_Level": 1.57,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 72.3,
+      "Reservoir_Level": 71.32,
+      "Soil_Moisture": 42.1
+    },
+    "Tamil Nadu": {
+      "Annual_Rainfall": 1321.3,
+      "Seasonal_Rainfall": 589.25,
+      "Cloud_Cover": 100.0,
+      "Humidity": 85.0,
+      "Temperature": 32.1,
+      "River_Water_Level": 0.66,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 6.18,
+      "Reservoir_Level": 33.3,
+      "Soil_Moisture": 38.48
+    },
+    "Telangana": {
+      "Annual_Rainfall": 1129.9,
+      "Seasonal_Rainfall": 634.13,
+      "Cloud_Cover": 100.0,
+      "Humidity": 88.0,
+      "Temperature": 31.7,
+      "River_Water_Level": 1.7,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 91.84,
+      "Reservoir_Level": 51.4,
+      "Soil_Moisture": 40.6
+    },
+    "Tripura": {
+      "Annual_Rainfall": 2651.2,
+      "Seasonal_Rainfall": 1033.97,
+      "Cloud_Cover": 100.0,
+      "Humidity": 92.0,
+      "Temperature": 29.5,
+      "River_Water_Level": 0.93,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 16.4,
+      "Reservoir_Level": 71.9,
+      "Soil_Moisture": 50.2
+    },
+    "Uttar Pradesh": {
+      "Annual_Rainfall": 1189.74,
+      "Seasonal_Rainfall": 732.19,
+      "Cloud_Cover": 99.0,
+      "Humidity": 88.0,
+      "Temperature": 34.7,
+      "River_Water_Level": 5.71,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 2909.7,
+      "Reservoir_Level": 84.44,
+      "Soil_Moisture": 41.4
+    },
+    "Uttarakhand": {
+      "Annual_Rainfall": 1591.0,
+      "Seasonal_Rainfall": 905.23,
+      "Cloud_Cover": 95.0,
+      "Humidity": 90.0,
+      "Temperature": 30.3,
+      "River_Water_Level": 0.39,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 1.3,
+      "Reservoir_Level": 73.58,
+      "Soil_Moisture": 41.58
+    },
+    "West Bengal": {
+      "Annual_Rainfall": 1801.95,
+      "Seasonal_Rainfall": 1012.84,
+      "Cloud_Cover": 100.0,
+      "Humidity": 90.0,
+      "Temperature": 33.1,
+      "River_Water_Level": 3.65,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 809.43,
+      "Reservoir_Level": 56.72,
+      "Soil_Moisture": 50.2
+    }
+  },
+  "references": {
+    "Andhra Pradesh": {
+      "station": "Vijayawada",
+      "distance_km": 118.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Arunachal Pradesh": {
+      "station": "Dibrugarh",
+      "distance_km": 85.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Assam": {
+      "station": "Tezpur",
+      "distance_km": 50.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Bihar": {
+      "station": "Patna",
+      "distance_km": 58.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Chhattisgarh": {
+      "station": "Raipur",
+      "distance_km": 25.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Delhi": {
+      "station": "Delhi",
+      "distance_km": 0.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Goa": {
+      "station": "Panaji",
+      "distance_km": 38.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Gujarat": {
+      "station": "Ahmedabad",
+      "distance_km": 165.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Haryana": {
+      "station": "Delhi",
+      "distance_km": 120.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Himachal Pradesh": {
+      "station": "Shimla",
+      "distance_km": 1.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0539,
+      "quantile": 0.95
+    },
+    "Jammu & Kashmir": {
+      "station": "Srinagar",
+      "distance_km": 168.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Jharkhand": {
+      "station": "Ranchi",
+      "distance_km": 30.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Karnataka": {
+      "station": "Panaji",
+      "distance_km": 203.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Kerala": {
+      "station": "Thrissur",
+      "distance_km": 36.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Madhya Pradesh": {
+      "station": "Bhopal",
+      "distance_km": 132.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Maharashtra": {
+      "station": "Nanded",
+      "distance_km": 181.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
+    },
+    "Manipur": {
+      "station": "Imphal",
+      "distance_km": 18.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
+    },
+    "Meghalaya": {
+      "station": "Shillong",
+      "distance_km": 54.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Mizoram": {
+      "station": "Aizawl",
+      "distance_km": 67.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Nagaland": {
+      "station": "Jorhat",
+      "distance_km": 75.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Odisha": {
+      "station": "Cuttack",
+      "distance_km": 98.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Punjab": {
+      "station": "Ludhiana",
+      "distance_km": 57.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0505,
+      "quantile": 0.95
+    },
+    "Rajasthan": {
+      "station": "Delhi",
+      "distance_km": 343.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
+    },
+    "Sikkim": {
+      "station": "Bhagalpur",
+      "distance_km": 296.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Tamil Nadu": {
+      "station": "Hogenakkal",
+      "distance_km": 122.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
+    },
+    "Telangana": {
+      "station": "Hyderabad",
+      "distance_km": 98.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    },
+    "Tripura": {
+      "station": "Agartala",
+      "distance_km": 73.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
+    },
+    "Uttar Pradesh": {
+      "station": "Kanpur",
+      "distance_km": 73.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0519,
+      "quantile": 0.95
+    },
+    "Uttarakhand": {
+      "station": "Rishikesh",
+      "distance_km": 72.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
+    },
+    "West Bengal": {
+      "station": "Jamshedpur",
+      "distance_km": 171.0,
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
+    }
+  }
+}

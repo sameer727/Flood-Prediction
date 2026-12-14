@@ -146,3 +146,18 @@ state changes the inputs; previously the dropdown had no handler and the grid on
 coarse tiers. `/api/predict` reports `model_uses_location: false`, because the model consumes
 the ten numbers only. The previous assets are in
 `models/backups/before-sigmoid-calibration-20261214T175152Z/`.
+
+## 2026-12-14: real-data model promoted
+
+The synthetic-data model is superseded. Trained on 199,584 station-days from 58 river gauges
+(2015-2024, Open-Meteo archive plus Flood API), monotone constraints, sigmoid calibration,
+temporal split. Out of time: ROC AUC 0.950, PR AUC 0.600, against 0.676 and 0.113 for the
+previous model on the same holdout.
+
+Decision thresholds are tuned to that holdout (FLOOD_DECISION_THRESHOLD 0.25, watch 0.12,
+warn 0.45). State starting profiles come from derive_state_profiles.py (nearest gauge,
+95th-percentile day) instead of a rainfall formula, and the API accepts all 30 of them after
+the Water_Flow ceiling was corrected to 250,000 m3/s.
+
+Rollback: models/backups/before-realdata-model-20261214T184510Z/.
+Details and the threshold table: MODEL_QUALITY.md section 8.
