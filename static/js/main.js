@@ -117,6 +117,69 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   };
 
+
+  // --- Live 7-day river discharge outlook ------------------------------------
+  // Bands compare the GloFAS forecast against the nearest gauge's own collected
+  // history, so the same discharge does not mean the same thing on every river.
+  const bandColors = { warn: '#f87171', watch: '#fbbf24', normal: '#34d399' };
+
+  const renderRiverOutlook = (data) => {
+    const card = document.getElementById('river-outlook-card');
+    if (!card) return;
+    card.style.display = 'block';
+
+    const gauge = data.gauge || {};
+    const freshness = document.getElementById('river-outlook-freshness');
+    if (freshness) {
+      freshness.textContent = data.cached
+        ? `cached · fetched ${data.fetched_at || ''}`
+        : `live · fetched ${data.fetched_at || ''}`;
+    }
+
+    const summary = document.getElementById('river-outlook-summary');
+    if (summary) {
+      summary.innerHTML =
+        `Nearest gauge: <strong>${escapeHtml(gauge.name || '')}</strong> ` +
+        `(${escapeHtml(gauge.basin || '')} basin, ${escapeHtml(String(data.distance_km ?? ''))} km away). ` +
+        `Watch = above the gauge's 80th percentile, warn = above its 95th.`;
+    }
+
+    const container = document.getElementById('river-outlook-days');
+    if (!container) return;
+    container.innerHTML = (data.days || []).map(day => {
+      const color = bandColors[day.band] || '#94a3b8';
+      return `<div style="min-width: 108px; background: rgba(255,255,255,0.03); border: 1px solid ${color}55; border-radius: 8px; padding: 6px 8px;">
+        <div style="font-size: 0.7rem; color: var(--text-secondary);">${escapeHtml(day.date)}</div>
+        <div style="font-weight: 700; color: ${color}; font-size: 0.85rem;">${escapeHtml(String(day.band).toUpperCase())}</div>
+        <div style="font-size: 0.72rem; color: var(--text-secondary);">${escapeHtml(String(day.discharge))} m³/s</div>
+      </div>`;
+    }).join('');
+  };
+
+  const showRiverOutlookError = (message) => {
+    const card = document.getElementById('river-outlook-card');
+    if (!card) return;
+    card.style.display = 'block';
+    const summary = document.getElementById('river-outlook-summary');
+    if (summary) summary.textContent = message;
+    const days = document.getElementById('river-outlook-days');
+    if (days) days.innerHTML = '';
+  };
+
+  const loadRiverOutlook = async (lat, lon) => {
+    try {
+      const res = await fetch(`/api/river-outlook?lat=${lat}&lon=${lon}`);
+      const data = await res.json();
+      if (data && data.success) {
+        renderRiverOutlook(data);
+      } else {
+        showRiverOutlookError((data && data.error) || 'River outlook unavailable for this location.');
+      }
+    } catch (err) {
+      showRiverOutlookError('River outlook unavailable right now.');
+    }
+  };
+
   if (state) {
     state.addEventListener('change', async () => {
       await loadStateProfiles();
@@ -124,6 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const centroid = stateCentroids[state.value];
         if (centroid) {
           fetchElevationProfile(centroid[0], centroid[1], parseFloat(riverWaterLevel.value) || 5.2);
+          loadRiverOutlook(centroid[0], centroid[1]);
         }
       }
     });
@@ -1699,6 +1763,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
           fetchElevationProfile(s.lat, s.lon, parseFloat(riverWaterLevel.value) || 5.2);
+          loadRiverOutlook(s.lat, s.lon);
         });
         gridContainer.appendChild(card);
       });

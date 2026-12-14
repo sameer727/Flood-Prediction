@@ -1354,6 +1354,190 @@ def dispatch_alert():
         if conn is not None:
             conn.close()
 
+
+
+# --- Live river outlook (GloFAS forecast vs each gauge's own history) ---------
+RIVER_OUTLOOK_CACHE_TTL = int(os.environ.get('RIVER_OUTLOOK_CACHE_TTL', '1800'))
+
+
+def distance_km(lat_a, lon_a, lat_b, lon_b):
+    """Great-circle distance in kilometres (haversine)."""
+    phi_a, phi_b = math.radians(lat_a), math.radians(lat_b)
+    dphi = math.radians(lat_b - lat_a)
+    dlam = math.radians(lon_b - lon_a)
+    half_phi = math.sin(dphi / 2.0)
+    half_lambda = math.sin(dlam / 2.0)
+    h = half_phi * half_phi + math.cos(phi_a) * math.cos(phi_b) * half_lambda * half_lambda
+    return 2.0 * 6371.0 * math.asin(math.sqrt(h))
+_RIVER_CACHE = {}          # station -> {'fetched_at': iso, 'payload': {...}}
+_OUTLOOK_LAST_FETCH = {}   # source name -> iso timestamp for the status page
+
+
+def load_station_thresholds():
+    path = os.environ.get('STATION_THRESHOLDS_PATH') or project_path(
+        'data', 'dated', 'station_thresholds.json')
+    if not os.path.exists(path):
+        return {}, 'missing'
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+        return payload.get('gauges', {}), 'ok'
+    except (OSError, ValueError) as err:
+        print(f'Could not read {path}: {err}')
+        return {}, 'unreadable'
+
+
+STATION_THRESHOLDS, STATION_THRESHOLDS_STATUS = load_station_thresholds()
+
+
+def band_for_discharge(discharge, gauge):
+    """Compare a discharge against the gauge's own historical percentiles."""
+    if discharge >= gauge['discharge_p95']:
+        return 'warn', f"at or above the gauge's 95th percentile ({gauge['discharge_p95']:,.0f} m3/s)"
+    if discharge >= gauge['discharge_p80']:
+        return 'watch', f"at or above the gauge's 80th percentile ({gauge['discharge_p80']:,.0f} m3/s)"
+    return "normal", "within the gauge's usual range"
+
+
+def nearest_gauge(lat, lon, max_distance_km=350.0):
+    best_name, best_distance = None, None
+    for name, gauge in STATION_THRESHOLDS.items():
+        gap = distance_km(lat, lon, gauge['lat'], gauge['lon'])
+        if best_distance is None or gap < best_distance:
+            best_name, best_distance = name, gap
+    if best_name is None or best_distance > max_distance_km:
+        return None, None
+    return best_name, best_distance
+
+
+def fetch_river_forecast(lat, lon, forecast_days=7):
+    """GloFAS discharge forecast: one past day for context plus the next week."""
+    url = ('https://flood-api.open-meteo.com/v1/flood?latitude=%.4f&longitude=%.4f'
+           '&daily=river_discharge&past_days=1&forecast_days=%d'
+           % (lat, lon, forecast_days))
+    request = urllib.request.Request(url, headers={'User-Agent': 'RisingWaters/2.0'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.loads(response.read().decode('utf-8'))
+
+
+@app.route('/api/river-outlook', methods=['GET'])
+@login_required
+def api_river_outlook():
+    """Seven-day discharge outlook for the gauge nearest the given coordinates.
+
+    Bands are relative to the gauge's own collected history (p80 = watch,
+    p95 = warn), so the same number does not mean the same thing on every river.
+    Responses are cached per gauge for RIVER_OUTLOOK_CACHE_TTL seconds because the
+    upstream forecast updates at most a few times a day.
+    """
+    try:
+        lat = float(request.args.get('lat', ''))
+        lon = float(request.args.get('lon', ''))
+        if math.isnan(lat) or math.isinf(lat) or math.isnan(lon) or math.isinf(lon):
+            raise ValueError
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Invalid lat/lon coordinates."}), 400
+
+    wait = rate_limit_exceeded('river-outlook', 30, 300)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many outlook requests. Try again in {wait} seconds."}), 429
+
+    name, distance = nearest_gauge(lat, lon)
+    if name is None:
+        return jsonify({"success": False,
+                        "error": "No monitored gauge within 350 km of these coordinates."}), 404
+
+    cached = _RIVER_CACHE.get(name)
+    now = datetime.now(timezone.utc)
+    if cached and (now - cached['fetched_at']).total_seconds() < RIVER_OUTLOOK_CACHE_TTL:
+        payload = dict(cached['payload'])
+        payload['cached'] = True
+        return jsonify(payload)
+
+    gauge = STATION_THRESHOLDS[name]
+    try:
+        forecast = fetch_river_forecast(gauge['lat'], gauge['lon'])
+    except (OSError, ValueError) as err:
+        print(f'River forecast failed for {name}: {err}')
+        return jsonify({"success": False,
+                        "error": "The discharge forecast service is unreachable right now. "
+                                 "Try again shortly."}), 502
+
+    days = forecast.get('daily') or {}
+    dates = days.get('time') or []
+    flows = days.get('river_discharge') or []
+    outlook = []
+    for day, discharge in zip(dates, flows):
+        if discharge is None:
+            continue
+        band, reason = band_for_discharge(float(discharge), gauge)
+        outlook.append({'date': day, 'discharge': round(float(discharge), 1),
+                        'band': band, 'reason': reason})
+
+    payload = {
+        "success": True,
+        "gauge": {"name": name, "basin": gauge['basin'],
+                  "lat": gauge['lat'], "lon": gauge['lon']},
+        "distance_km": round(distance, 0),
+        "thresholds": {key: gauge[key] for key in
+                       ('discharge_p50', 'discharge_p80', 'discharge_p90', 'discharge_p95')},
+        "days": outlook,
+        "fetched_at": now.strftime('%Y-%m-%d %H:%M:%SZ'),
+        "source": "Open-Meteo Flood API (GloFAS forecast), bands vs this gauge's 2015-2024 history",
+        "cached": False,
+    }
+    _RIVER_CACHE[name] = {'fetched_at': now, 'payload': payload}
+    _OUTLOOK_LAST_FETCH['river_forecast'] = payload['fetched_at']
+    return jsonify(payload)
+
+
+@app.route('/api/data-status')
+@login_required
+def api_data_status():
+    """Freshness of every external dependency, so stale feeds are visible.
+
+    Pattern adopted from neervazhvu.org: their issue tracker showed scraped feeds
+    going stale silently, so each feed reports its age instead of failing quietly.
+    """
+    def file_age(path):
+        if not os.path.exists(path):
+            return {'present': False}
+        modified = datetime.fromtimestamp(os.path.getmtime(path), tz=timezone.utc)
+        return {'present': True,
+                'updated_at': modified.strftime('%Y-%m-%d %H:%M:%SZ'),
+                'age_hours': round((datetime.now(timezone.utc) - modified).total_seconds() / 3600, 1)}
+
+    outlook_cache = {}
+    now = datetime.now(timezone.utc)
+    for name, entry in _RIVER_CACHE.items():
+        outlook_cache[name] = {'fetched_at': entry['payload'].get('fetched_at'),
+                               'age_minutes': round((now - entry['fetched_at']).total_seconds() / 60, 1)}
+    return jsonify({
+        "success": True,
+        "sources": {
+            'model': {
+                'file': 'models/flood_model.pkl', **file_age(MODEL_PATH),
+                'active_model': ACTIVE_MODEL_NAME},
+            'state_profiles': {
+                'file': 'data/dated/state_profiles.json',
+                'status': STATE_PROFILE_SOURCE, **file_age(project_path('data', 'dated', 'state_profiles.json'))},
+            'station_thresholds': {
+                'gauges': len(STATION_THRESHOLDS), 'status': STATION_THRESHOLDS_STATUS,
+                **file_age(project_path('data', 'dated', 'station_thresholds.json'))},
+            'river_forecast_cache': outlook_cache or {'note': 'no outlook requested yet'},
+        },
+        "external": {
+            'weather_forecast': 'fetched by the browser from open-meteo.com (client-side)',
+            'river_discharge_forecast': 'fetched server-side from the Open-Meteo Flood API, '
+                                        'cached %d s per gauge' % RIVER_OUTLOOK_CACHE_TTL,
+            'reverse_geocoding': 'fetched by the browser from bigdatacloud.net (client-side)',
+            'rate_limits': 'the free Open-Meteo tier throttles bursts; collectors back off on HTTP 429',
+        },
+    })
+
 # Prediction Interfaces (RBAC Guarded)
 @app.route('/Predict')
 @login_required

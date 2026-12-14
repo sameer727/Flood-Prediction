@@ -70,6 +70,18 @@
               <div id="elevation-verdict-text" class="elevation-verdict">Drop a pin or run prediction to evaluate street flood margin.</div>
             </div>
 
+            <!-- Live 7-Day River Discharge Outlook -->
+            <div id="river-outlook-card" class="elevation-card" style="display: none; margin-top: 1rem;">
+              <div class="elevation-card-head">
+                <span>🌊 <strong>7-Day River Outlook</strong></span>
+                <span id="river-outlook-freshness" class="badge-chip">live</span>
+              </div>
+              <div id="river-outlook-summary" class="elevation-verdict" style="margin-bottom: 0.6rem;">
+                Pick a region to see the forecast discharge at the nearest monitored gauge.
+              </div>
+              <div id="river-outlook-days" style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: thin;"></div>
+            </div>
+
             <!-- 7-Day Weather Forecast Carousel -->
             <div id="forecast-section" class="sub-panel" style="display: none; margin-top: 1.25rem;">
               <div class="sub-panel-header">
