@@ -173,9 +173,19 @@ the fixes that are now in the trainer: physical monotonicity constraints (on by 
 and isotonic calibration (`--calibrate`). Measure any change with:
 
 ```bash
-python train_improved.py --calibrate
+python train_improved.py --calibrate            # sigmoid (default) or --calibrate isotonic
 python diagnose_probability.py     # calibration table, feature response, thresholds
 ```
+
+### Region profiles
+
+`GET /api/state-profiles` returns a peak-monsoon starting profile for each of the 30 supported
+states (derived from state rainfall normals). The prediction page loads it once and fills the ten
+inputs whenever a state is chosen, from the dropdown or the quick-select grid.
+
+The model itself takes **no location input** - `/api/predict` returns
+`model_uses_location: false` - so identical numbers always yield identical probabilities,
+whichever state is selected. `MODEL_QUALITY.md` section 7 explains the history and the fix.
 
 For an honest out-of-time measurement there is also a dated, station-level dataset built from
 free Open-Meteo APIs (meteorology + modelled river discharge, 12 Indian river cities):

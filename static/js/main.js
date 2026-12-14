@@ -58,6 +58,78 @@ document.addEventListener('DOMContentLoaded', () => {
   const reservoirLevel = document.getElementById('Reservoir_Level');
   const soilMoisture = document.getElementById('Soil_Moisture');
 
+
+  // --- Region profiles: choosing a state must change the inputs -------------
+  // Fetched from /api/state-profiles so the browser and the server agree on one
+  // table. Without it the form stayed on whatever numbers were typed last, which
+  // made every state look identical to the model.
+  const stateCentroids = {
+    'Andhra Pradesh': [15.91, 79.74], 'Arunachal Pradesh': [28.22, 94.73],
+    'Assam': [26.20, 92.94], 'Bihar': [25.10, 85.31], 'Chhattisgarh': [21.28, 81.87],
+    'Delhi': [28.61, 77.21], 'Goa': [15.30, 74.12], 'Gujarat': [22.26, 71.19],
+    'Haryana': [29.06, 76.09], 'Himachal Pradesh': [31.10, 77.17],
+    'Jammu & Kashmir': [33.78, 76.58], 'Jharkhand': [23.61, 85.28],
+    'Karnataka': [15.32, 75.71], 'Kerala': [10.85, 76.27],
+    'Madhya Pradesh': [22.97, 78.66], 'Maharashtra': [19.75, 75.71],
+    'Manipur': [24.66, 93.91], 'Meghalaya': [25.47, 91.37], 'Mizoram': [23.16, 92.94],
+    'Nagaland': [26.16, 94.56], 'Odisha': [20.95, 85.10], 'Punjab': [31.15, 75.34],
+    'Rajasthan': [27.02, 74.22], 'Sikkim': [27.53, 88.51], 'Tamil Nadu': [11.13, 78.66],
+    'Telangana': [18.11, 79.02], 'Tripura': [23.94, 91.99],
+    'Uttar Pradesh': [26.85, 80.91], 'Uttarakhand': [30.07, 79.02],
+    'West Bengal': [22.99, 87.86]
+  };
+
+  let stateProfiles = null;
+
+  const loadStateProfiles = async () => {
+    if (stateProfiles) return stateProfiles;
+    try {
+      const res = await fetch('/api/state-profiles');
+      const data = await res.json();
+      if (data && data.success && data.profiles) {
+        stateProfiles = data.profiles;
+      }
+    } catch (err) {
+      console.warn('State profiles unavailable, keeping manual inputs:', err);
+    }
+    return stateProfiles;
+  };
+
+  const applyStateProfile = (name) => {
+    if (!name || !stateProfiles || !stateProfiles[name]) return false;
+    const profile = stateProfiles[name];
+    const pairs = [
+      [annualRainfall, 'Annual_Rainfall'], [seasonalRainfall, 'Seasonal_Rainfall'],
+      [cloudCover, 'Cloud_Cover'], [humidity, 'Humidity'], [temperature, 'Temperature'],
+      [riverWaterLevel, 'River_Water_Level'], [drainageCapacity, 'Drainage_Capacity'],
+      [waterFlow, 'Water_Flow'], [reservoirLevel, 'Reservoir_Level'],
+      [soilMoisture, 'Soil_Moisture']
+    ];
+    pairs.forEach(([element, key]) => {
+      if (element && profile[key] !== undefined) element.value = profile[key];
+    });
+    if (typeof syncAllSliders === 'function') syncAllSliders();
+
+    const centroid = stateCentroids[name];
+    if (centroid && typeof mapInstance !== 'undefined' && mapInstance) {
+      mapInstance.flyTo(centroid, 6);
+    }
+    return true;
+  };
+
+  if (state) {
+    state.addEventListener('change', async () => {
+      await loadStateProfiles();
+      if (applyStateProfile(state.value)) {
+        const centroid = stateCentroids[state.value];
+        if (centroid) {
+          fetchElevationProfile(centroid[0], centroid[1], parseFloat(riverWaterLevel.value) || 5.2);
+        }
+      }
+    });
+    loadStateProfiles();
+  }
+
   // Input elements and validation configurations
   const inputs = [
     {
@@ -1173,23 +1245,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Realistic estimations for hydrometeorological features
         const clampVal = (v, min, max) => Math.min(Math.max(v, min), max);
+        // Values derived from a coordinate must be reproducible: the same pin has
+        // to give the same inputs every time, which random jitter made impossible.
+        const locationJitter = (salt) => {
+          const key = `${lat.toFixed(3)},${lon.toFixed(3)},${salt}`;
+          let hash = 0;
+          for (let i = 0; i < key.length; i += 1) {
+            hash = (hash * 31 + key.charCodeAt(i)) % 100000;
+          }
+          return (hash % 1000) / 1000;
+        };
         avgAnnualRainfall = clampVal(avgAnnualRainfall, 50, 9500);
         avgSeasonalRainfall = clampVal(avgSeasonalRainfall, 10, avgAnnualRainfall);
         
         // River Water Level (meters): higher monsoon/seasonal rainfall -> higher stage height
-        const avgRiverWaterLevel = clampVal(2.5 + (avgSeasonalRainfall / 280) + Math.random() * 1.5, 0.5, 18.0);
+        const avgRiverWaterLevel = clampVal(2.5 + (avgSeasonalRainfall / 280) + locationJitter('river') * 1.5, 0.5, 18.0);
         
         // Drainage Capacity (%): general regional estimate based on annual rainfall (highly wet regions may have overloaded drains)
-        const avgDrainageCapacity = clampVal(75 - (avgAnnualRainfall / 70) - Math.random() * 10, 15, 95);
+        const avgDrainageCapacity = clampVal(75 - (avgAnnualRainfall / 70) - locationJitter('drainage') * 10, 15, 95);
         
         // Water Flow (cumecs): correlated with seasonal rain intensity and river height
-        const avgWaterFlow = clampVal((avgSeasonalRainfall / 4) + (avgRiverWaterLevel * 25) + Math.random() * 50, 10, 1500);
+        const avgWaterFlow = clampVal((avgSeasonalRainfall / 4) + (avgRiverWaterLevel * 25) + locationJitter('flow') * 50, 10, 1500);
         
         // Reservoir Level (%): correlated with annual rainfall baselines
-        const avgReservoirLevel = clampVal(35 + (avgAnnualRainfall / 50) + Math.random() * 15, 10, 100);
+        const avgReservoirLevel = clampVal(35 + (avgAnnualRainfall / 50) + locationJitter('reservoir') * 15, 10, 100);
         
         // Soil Moisture (%): highly correlated with humidity and cloud cover
-        const avgSoilMoisture = clampVal((currHumidity * 0.5) + (currCloudCover * 0.3) + (avgSeasonalRainfall / 60) + Math.random() * 10, 5, 100);
+        const avgSoilMoisture = clampVal((currHumidity * 0.5) + (currCloudCover * 0.3) + (avgSeasonalRainfall / 60) + locationJitter('soil') * 10, 5, 100);
 
         // Update chart title dynamically to reflect the 30-year span
         const titleEl = document.getElementById('chart-title-text');
@@ -1602,20 +1684,12 @@ document.addEventListener('DOMContentLoaded', () => {
           card.style.background = 'rgba(255,255,255,0.03)';
         });
 
-        card.addEventListener('click', () => {
+        card.addEventListener('click', async () => {
           state.value = s.name;
-          annualRainfall.value = s.base;
-          seasonalRainfall.value = Math.round(s.base * 0.75);
-          
-          cloudCover.value = s.risk === 'Critical' ? 85 : s.risk === 'Moderate' ? 65 : 35;
-          temperature.value = Math.round(24 + Math.random() * 8);
-          humidity.value = s.risk === 'Critical' ? 90 : s.risk === 'Moderate' ? 75 : 55;
-          riverWaterLevel.value = (s.risk === 'Critical' ? 7.8 : s.risk === 'Moderate' ? 5.2 : 3.1).toFixed(1);
-          drainageCapacity.value = s.risk === 'Critical' ? 35 : s.risk === 'Moderate' ? 55 : 75;
-          waterFlow.value = s.risk === 'Critical' ? 750 : s.risk === 'Moderate' ? 450 : 150;
-          reservoirLevel.value = s.risk === 'Critical' ? 88 : s.risk === 'Moderate' ? 65 : 42;
-          soilMoisture.value = s.risk === 'Critical' ? 82 : s.risk === 'Moderate' ? 62 : 38;
-          
+          // One shared profile table: the same values the dropdown would load.
+          await loadStateProfiles();
+          applyStateProfile(s.name);
+
           if (mapInstance) {
             mapInstance.flyTo([s.lat, s.lon], 7);
             if (markerInstance) {
@@ -1624,7 +1698,6 @@ document.addEventListener('DOMContentLoaded', () => {
               markerInstance = L.marker([s.lat, s.lon], { icon: sonarIcon }).addTo(mapInstance);
             }
           }
-          syncAllSliders();
           fetchElevationProfile(s.lat, s.lon, parseFloat(riverWaterLevel.value) || 5.2);
         });
         gridContainer.appendChild(card);

@@ -12,22 +12,22 @@
     "Reservoir Level",
     "Soil Moisture"
   ],
-  "trained_at_utc": "20261214T165117386849Z",
+  "trained_at_utc": "20261214T175254528030Z",
   "test_metrics": {
-    "Accuracy": 0.974652,
-    "Precision": 0.9631011608623549,
-    "Recall": 0.8744698471654077,
-    "F1": 0.9166480329356675,
-    "ROC_AUC": 0.945393090952684,
-    "PR_AUC": 0.9080351960253611,
+    "Accuracy": 0.974624,
+    "Precision": 0.9598649353501524,
+    "Recall": 0.8774813662258137,
+    "F1": 0.9168261793009413,
+    "ROC_AUC": 0.9455852402743363,
+    "PR_AUC": 0.9124595690843804,
     "Confusion_Matrix": [
       [
-        208818,
-        1335
+        208691,
+        1462
       ],
       [
-        5002,
-        34845
+        4882,
+        34965
       ]
     ]
   },
@@ -89,20 +89,20 @@
   },
   "comparison_split": "validation",
   "previous_model_test_metrics": {
-    "Accuracy": 0.973804,
-    "Precision": 0.9380854646879276,
-    "Recall": 0.8946972168544683,
-    "F1": 0.9158777665026782,
-    "ROC_AUC": 0.9450514388253546,
-    "PR_AUC": 0.9119534416335112,
+    "Accuracy": 0.974652,
+    "Precision": 0.9631011608623549,
+    "Recall": 0.8744698471654077,
+    "F1": 0.9166480329356675,
+    "ROC_AUC": 0.945393090952684,
+    "PR_AUC": 0.9080351960253611,
     "Confusion_Matrix": [
       [
-        207800,
-        2353
+        208818,
+        1335
       ],
       [
-        4196,
-        35651
+        5002,
+        34845
       ]
     ]
   },
@@ -136,6 +136,7 @@
     }
   },
   "split": {
+    "kind": "random rows",
     "train": 600000,
     "validation": 150000,
     "test": 250000,
@@ -143,7 +144,7 @@
     "seed": 42
   },
   "selection_metric": "validation PR_AUC",
-  "calibration": "isotonic (fitted on the validation split)",
+  "calibration": "sigmoid (fitted on the validation split)",
   "monotone_constraints": {
     "Annual Rainfall": 1,
     "Seasonal Rainfall": 1,

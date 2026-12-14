@@ -176,3 +176,38 @@ python diagnose_probability.py --data data/dated/flood_dated.csv --model-dir can
 
 The production model in `models/` was **not** replaced by these candidate runs: they train on a
 proxy label and are meant to prove the methodology, not to ship.
+
+## 7. Why every location used to give the same prediction
+
+Two independent causes, both fixed on 2026-12-14.
+
+**a. The model has no location input.** It consumes ten numbers; `State` reached only the
+rainfall baseline, the deviation category and the emergency contacts. Two states with the same
+numbers therefore produced the same probability - by design, not by bug. `/api/predict` now
+reports `model_uses_location: false` so this cannot be misread, and `/api/state-profiles`
+returns the regional values the form should start from.
+
+**b. The form never applied the state anyway.** The `State` dropdown had no `change` handler, and
+the quick-select grid only carried three coarse tiers, so every state in a tier produced
+identical inputs. Selecting Assam and then Kerala left the numbers untouched. The dropdown and
+the grid now load one server-side profile table (`STATE_CLIMATE_PROFILES`, derived from each
+state's rainfall normal) and fill all ten fields, so the region genuinely reaches the model.
+Measured through the browser: Assam 97.9%, West Bengal 2.8%, Rajasthan 2.2%.
+
+**c. Isotonic calibration hid the remaining differences.** Isotonic regression is a step
+function: it mapped every low-risk input to exactly 2.1%, which looked like "same answer for
+everything". `--calibrate` now defaults to `sigmoid` (Platt), which is smooth and keeps distinct
+inputs distinct, while `--calibrate isotonic` remains available for sharper banding.
+
+Trade-off, measured on the holdout: isotonic matched observed rates to ~0.02 at every band;
+sigmoid matches the extremes exactly (0.020 vs 0.020, 0.980 vs 0.980) and is slightly optimistic
+in the middle (0.246 predicted vs 0.149 observed in the 0.2-0.3 band). Distinct, ordered scores
+were worth that.
+
+**Reproducibility fix:** the map/GPS auto-fill added `Math.random()` to river level, drainage,
+water flow, reservoir and soil moisture, so the same pin produced different inputs (and a
+different probability) on every click. It is now a hash of the coordinate, so a location always
+yields the same values.
+
+Model accuracy is unchanged by all of this: accuracy 0.9747, precision 0.9631, recall 0.8745,
+ROC AUC 0.9454.

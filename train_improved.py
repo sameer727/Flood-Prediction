@@ -68,8 +68,11 @@ def main():
     parser.add_argument('--output', default=str(ROOT / 'models'))
     parser.add_argument('--no-monotone', action='store_true',
                         help='Disable the physical monotonicity constraints.')
-    parser.add_argument('--calibrate', action='store_true',
-                        help='Isotonic-calibrate the probabilities on the validation split.')
+    parser.add_argument('--calibrate', nargs='?', const='sigmoid', default=None,
+                        choices=['sigmoid', 'isotonic'],
+                        help='Calibrate probabilities on the validation split. '
+                             'sigmoid (default) is smooth and keeps distinct inputs distinct; '
+                             'isotonic is sharper but collapses ranges into flat steps.')
     parser.add_argument('--temporal-split', action='store_true',
                         help='Split by date: first 60%% train, next 15%% validation, last 25%% test.')
     parser.add_argument('--group-column', default=None,
@@ -153,12 +156,12 @@ def main():
         try:
             # scikit-learn >= 1.6 wraps an already fitted model in FrozenEstimator.
             from sklearn.frozen import FrozenEstimator
-            calibrated = CalibratedClassifierCV(FrozenEstimator(final_model), method='isotonic')
+            calibrated = CalibratedClassifierCV(FrozenEstimator(final_model), method=args.calibrate)
         except ImportError:
-            calibrated = CalibratedClassifierCV(final_model, method='isotonic', cv='prefit')
+            calibrated = CalibratedClassifierCV(final_model, method=args.calibrate, cv='prefit')
         calibrated.fit(transformed(Xval), yval)
         final_model = calibrated
-        calibration = 'isotonic (fitted on the validation split)'
+        calibration = f'{args.calibrate} (fitted on the validation split)'
     test = transformed(Xtest)
     probability = final_model.predict_proba(test)[:, 1]
     test_metrics = metrics(ytest, probability)

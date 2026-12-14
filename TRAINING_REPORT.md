@@ -132,3 +132,17 @@ and in this run's `previous/` folder.
 No temporal or geographic validation is possible with this dataset: it has no date and no
 station/location column, so the split remains a random row holdout and near-duplicate rows can
 leak between train and test. `MODEL_QUALITY.md` lists what to collect to close that gap.
+
+## Follow-up 2026-12-14: calibration method and location handling
+
+The promoted model was re-fitted with `--calibrate sigmoid` (Platt) instead of isotonic.
+Metrics are unchanged (accuracy 0.9747, precision 0.9631, recall 0.8745, ROC AUC 0.9454),
+but isotonic collapsed every low-risk input to a single value (2.1%), so distinct regions
+looked identical. Sigmoid keeps the scores ordered and distinct while matching the extremes
+(0.020 predicted vs 0.020 observed, 0.980 vs 0.980). Isotonic remains available.
+
+The prediction form now loads per-state profiles from `/api/state-profiles`, so choosing a
+state changes the inputs; previously the dropdown had no handler and the grid only had three
+coarse tiers. `/api/predict` reports `model_uses_location: false`, because the model consumes
+the ten numbers only. The previous assets are in
+`models/backups/before-sigmoid-calibration-20261214T175152Z/`.

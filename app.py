@@ -394,6 +394,30 @@ STATE_RAINFALL_BASELINES = {
     'West Bengal': 1750.0
 }
 
+def build_state_profile(annual_normal):
+    """Typical peak-monsoon values for a state, derived from its rainfall normal.
+
+    These are regional starting values for the prediction form (so choosing a
+    state changes the inputs), not observations of any particular day.
+    """
+    wet = max(0.0, min(1.0, annual_normal / 3000.0))
+    return {
+        'Annual_Rainfall': round(annual_normal, 1),
+        'Seasonal_Rainfall': round(annual_normal * 0.75, 1),
+        'Cloud_Cover': round(20.0 + 60.0 * wet, 1),
+        'Humidity': round(45.0 + 45.0 * wet, 1),
+        'Temperature': round(34.0 - 10.0 * wet, 1),
+        'River_Water_Level': round(2.5 + 4.5 * wet, 1),
+        'Drainage_Capacity': round(80.0 - 30.0 * wet, 1),
+        'Water_Flow': round(120.0 + 800.0 * wet, 1),
+        'Reservoir_Level': round(30.0 + 55.0 * wet, 1),
+        'Soil_Moisture': round(25.0 + 55.0 * wet, 1),
+    }
+
+
+STATE_CLIMATE_PROFILES = {name: build_state_profile(normal)
+                          for name, normal in STATE_RAINFALL_BASELINES.items()}
+
 STATE_EMERGENCY_CONTACTS = {
     'Andhra Pradesh': {'helpline': '1070 / 0863-2345678', 'shelters': ['Vijayawada Relief Camp', 'Guntur Safe Hall', 'Nellore Shelter']},
     'Arunachal Pradesh': {'helpline': '1070 / 0360-2244221', 'shelters': ['Itanagar Community Center', 'Naharlagun Stadium Shelter', 'Pasighat Relief Camp']},
@@ -981,6 +1005,22 @@ def model_dashboard():
         }
     return render_template('model_dashboard.html', meta=meta)
 
+@app.route('/api/state-profiles')
+@login_required
+def api_state_profiles():
+    """Regional starting values so choosing a state actually changes the inputs."""
+    return jsonify({
+        "success": True,
+        "profiles": STATE_CLIMATE_PROFILES,
+        # The trained model consumes these ten numbers only; geography reaches it
+        # through them, not as a feature of its own.
+        "model_uses_location": False,
+        "note": ("Peak-monsoon starting values derived from each state's rainfall normal. "
+                 "The model takes no location input, so identical numbers give identical "
+                 "probabilities whatever state is selected.")
+    })
+
+
 # Elevation & Flood-Depth Street Vulnerability Check
 @app.route('/api/elevation', methods=['GET'])
 @login_required
@@ -1490,6 +1530,7 @@ def api_predict():
         "explanation": explanation,
         "confidence": confidence,
         "model_name": ACTIVE_MODEL_NAME,
+        "model_uses_location": False,
         "deviation_percentage": round(deviation, 1),
         "deviation_category": deviation_category,
         "baseline_annual": baseline_annual,
