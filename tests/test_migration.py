@@ -3,6 +3,8 @@ import os
 import sqlite3
 import tempfile
 
+import pytest
+
 import migrate_legacy_data as migration
 
 
@@ -68,6 +70,87 @@ def test_apply_copies_rows_and_is_idempotent():
 
 
 def test_requires_a_target():
-    import pytest
     with pytest.raises(SystemExit):
         migration.main(['--sqlite', _legacy_database(), '--database-url', ''])
+
+
+class _StubCursor:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def fetchall(self):
+        return self._rows
+
+
+class _StubPostgres:
+    """Minimal stand-in for a psycopg connection serving lower-case catalog names."""
+
+    def __init__(self, columns):
+        self._columns = columns
+
+    def execute(self, sql, params=None):
+        if 'information_schema.columns' in sql:
+            return _StubCursor([(c,) for c in self._columns])
+        raise AssertionError('unexpected query: ' + sql)
+
+
+def test_column_matching_ignores_postgres_case_folding():
+    """information_schema reports user_id; the legacy SQLite schema says User_ID.
+
+    This exact mismatch made the first production run report every column as missing and
+    abort with "ValueError: 'Email' is not in list", even though ensure_schema had created
+    all the tables.
+    """
+    stub = _StubPostgres(['user_id', 'user_name', 'email', 'password', 'role'])
+    available = migration.target_columns(stub, True, 'users')
+    source = ['User_ID', 'User_Name', 'Email', 'Password', 'Role', 'Phone_Number']
+    usable = [c for c in source if c.lower() in available]
+    missing = [c for c in source if c.lower() not in available]
+    assert usable == source[:5]
+    assert missing == ['Phone_Number']
+
+
+def _database_with_qa_accounts():
+    tmp = tempfile.mkdtemp()
+    path = os.path.join(tmp, 'with_qa.db')
+    conn = sqlite3.connect(path)
+    conn.executescript('''
+        CREATE TABLE users (User_ID INTEGER PRIMARY KEY AUTOINCREMENT, User_Name TEXT,
+            Email TEXT UNIQUE, Password TEXT, Role TEXT, Phone_Number TEXT, Organization TEXT,
+            Created_At DATETIME, Updated_At DATETIME, Email_Verified INTEGER DEFAULT 0);
+        CREATE TABLE weather_data (Weather_Data_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Annual_Rainfall REAL, Seasonal_Rainfall REAL, Cloud_Cover REAL,
+            Humidity REAL, Temperature REAL, River_Water_Level REAL, Drainage_Capacity REAL,
+            Water_Flow REAL, Reservoir_Level REAL, Soil_Moisture REAL, Date TEXT, Time TEXT,
+            Location TEXT, Prediction_Status TEXT);
+        CREATE TABLE predictions (Prediction_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Weather_Data_ID INTEGER, Prediction INTEGER, Probability REAL,
+            Confidence TEXT, Prediction_Date DATETIME);
+        CREATE TABLE alert_subscriptions (Alert_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, State TEXT, Min_Band TEXT, Last_Sent_On TEXT, Created_At DATETIME);
+        CREATE TABLE auth_tokens (Token_ID INTEGER PRIMARY KEY AUTOINCREMENT, User_ID INTEGER,
+            Token_Hash TEXT, Purpose TEXT, Expires_At DATETIME, Used_At DATETIME,
+            Created_At DATETIME);
+        INSERT INTO users (User_ID, Email, Role) VALUES (1, 'qa.e2e@example.com', 'Normal User');
+        INSERT INTO users (User_ID, Email, Role) VALUES (2, 'real@example.com', 'Admin');
+        INSERT INTO weather_data (Weather_Data_ID, User_ID, Date, Time, Location,
+            Prediction_Status) VALUES (1, 1, '2026-01-01', '10:00', 'Assam', 'Done');
+        INSERT INTO predictions (Prediction_ID, User_ID, Weather_Data_ID, Prediction, Probability,
+            Confidence, Prediction_Date) VALUES (1, 1, 1, 1, 50.0, 'Medium', '2026-01-01 10:00:00');
+        INSERT INTO auth_tokens (Token_ID, User_ID, Token_Hash, Purpose) VALUES (1, 1, 'h', 'email');
+    ''')
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_purge_removes_only_the_test_accounts():
+    path = _database_with_qa_accounts()
+    conn = sqlite3.connect(path)
+    counts = migration.purge_test_accounts(conn, False, out=lambda *_: None)
+    assert counts['users'] == 1 and counts['predictions'] == 1
+    assert counts['weather_data'] == 1 and counts['auth_tokens'] == 1
+    remaining = conn.execute('SELECT Email FROM users').fetchall()
+    assert remaining == [('real@example.com',)]
+    assert conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0] == 0
+    conn.close()

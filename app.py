@@ -2812,6 +2812,29 @@ def legacy_import():
     url = os.environ.get('DATABASE_URL_UNPOOLED') or os.environ.get('DATABASE_URL', '')
     if not url:
         return jsonify({"success": False, "error": "no database configured"}), 500
+    if request.args.get('mode') == 'status':
+        connection = database.connect()
+        try:
+            users = connection.execute(
+                'SELECT User_ID, Email, Role FROM users ORDER BY User_ID').fetchall()
+            counts = {}
+            for table in ('predictions', 'weather_data', 'alert_subscriptions'):
+                counts[table] = connection.execute(
+                    f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+            return jsonify({"success": True, "users": [list(u) for u in users],
+                            "counts": counts})
+        finally:
+            database.close_quietly(connection)
+
+    if request.args.get('purge_qa') == '1':
+        import migrate_legacy_data as legacy_migration
+        connection = database.connect()
+        try:
+            counts = legacy_migration.purge_test_accounts(connection, database.IS_POSTGRES)
+            return jsonify({"success": True, "purged": counts})
+        finally:
+            database.close_quietly(connection)
+
     lines = []
     apply = request.args.get('apply') == '1'
     try:

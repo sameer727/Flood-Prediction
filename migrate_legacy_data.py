@@ -16,6 +16,8 @@ Safety:
 * rows already present are skipped, so it can be run twice without duplicating anything;
 * ids are preserved and PostgreSQL sequences are moved past the highest copied id, so the next
   registration or prediction does not collide;
+* a row whose primary key collides with an existing row of another account is NEVER dropped
+  silently: conflicts are counted and reported;
 * a single transaction: a failure leaves the target untouched.
 """
 import argparse
@@ -28,9 +30,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
-# order matters: parents before children (foreign keys)
-CODE_VERSION = 'legacy-import-v7'
+CODE_VERSION = 'legacy-import-v8'
 
+# order matters: parents before children (foreign keys)
 TABLES = (
     'users',
     'weather_data',
@@ -46,6 +48,13 @@ NATURAL_KEYS = {
     'alert_subscriptions': ('User_ID', 'State'),
 }
 
+PRIMARY_KEYS = {
+    'users': 'User_ID',
+    'weather_data': 'Weather_Data_ID',
+    'predictions': 'Prediction_ID',
+    'alert_subscriptions': 'Alert_ID',
+}
+
 
 def open_target(url):
     """Return (connection, is_postgres) for a sqlite path, a sqlite:/// URL or a postgres URL."""
@@ -57,6 +66,14 @@ def open_target(url):
 
 
 def target_columns(connection, is_postgres, table):
+    """Column names present in the target table, lower-cased for matching.
+
+    PostgreSQL folds unquoted identifiers to lower case, so information_schema reports
+    ``user_id`` where the legacy SQLite schema says ``User_ID``. The legacy names are still used
+    verbatim in the INSERT - PostgreSQL resolves them exactly like the app's own inserts do -
+    only the presence check must ignore case. Getting this wrong made the first production run
+    report every column as missing and abort with "ValueError: 'Email' is not in list".
+    """
     if is_postgres:
         rows = connection.execute(
             'SELECT column_name FROM information_schema.columns WHERE table_name = %s',
@@ -68,8 +85,8 @@ def target_columns(connection, is_postgres, table):
             ).fetchall()
             raise RuntimeError(
                 f'table {table!r} not visible to information_schema; user tables: {listing}')
-        return {r[0] for r in rows}
-    return {r[1] for r in connection.execute(f'PRAGMA table_info({table})')}
+        return {str(r[0]).lower() for r in rows}
+    return {str(r[1]).lower() for r in connection.execute(f'PRAGMA table_info({table})')}
 
 
 def fetch_source(source, table):
@@ -96,6 +113,39 @@ def reset_sequence(connection, table, column):
         'SELECT setval(pg_get_serial_sequence(%s, %s),'
         ' COALESCE((SELECT MAX(' + column + ') FROM ' + table + '), 1))',
         (table.lower(), column.lower()))
+
+
+def purge_test_accounts(connection, is_postgres, prefix='qa.', out=print):
+    """Remove the automated QA accounts and everything they own.
+
+    The live end-to-end checks registered qa.* accounts on production; they are test records,
+    not real users. Children go first (predictions reference weather_data and users), then the
+    accounts, so no orphaned rows survive and the legacy ids can be imported unchanged.
+    """
+    marker = '%s' if is_postgres else '?'
+    statements = (
+        ('auth_tokens',
+         f'DELETE FROM auth_tokens WHERE User_ID IN'
+         f' (SELECT User_ID FROM users WHERE lower(Email) LIKE {marker})'),
+        ('alert_subscriptions',
+         f'DELETE FROM alert_subscriptions WHERE User_ID IN'
+         f' (SELECT User_ID FROM users WHERE lower(Email) LIKE {marker})'),
+        ('predictions',
+         f'DELETE FROM predictions WHERE User_ID IN'
+         f' (SELECT User_ID FROM users WHERE lower(Email) LIKE {marker})'),
+        ('weather_data',
+         f'DELETE FROM weather_data WHERE User_ID IN'
+         f' (SELECT User_ID FROM users WHERE lower(Email) LIKE {marker})'),
+        ('users', f'DELETE FROM users WHERE lower(Email) LIKE {marker}'),
+    )
+    counts = {}
+    for name, sql in statements:
+        cursor = connection.execute(sql, (prefix + '%',))
+        affected = cursor.rowcount
+        counts[name] = affected if affected is not None and affected > 0 else 0
+        out(f'  purged {counts[name]:>5} row(s) from {name}')
+    connection.commit()
+    return counts
 
 
 def migrate(sqlite_path, target_url, apply=False, out=print):
@@ -134,8 +184,7 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     try:
         database.ensure_schema(target)
         if is_pg:
-            present = database.base_tables_present(target)
-            out(f'after ensure_schema: base_tables_present={present}')
+            out(f'after ensure_schema: base_tables_present={database.base_tables_present(target)}')
     finally:
         database.IS_POSTGRES, database.DATABASE_READY = previous
 
@@ -143,14 +192,14 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     for table in TABLES:
         columns, rows = fetch_source(source, table)
         available = target_columns(target, is_pg, table)
-        usable = [c for c in columns if c in available]
-        missing = [c for c in columns if c not in available]
+        usable = [c for c in columns if c.lower() in available]
+        missing = [c for c in columns if c.lower() not in available]
         if missing:
             out(f'  ! {table}: target has no column(s) {missing}; they are left empty')
         plan.append((table, usable, rows))
 
     out(f'{"table":<20}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
-    totals = {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0}
+    totals = {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
     for table, columns, rows in plan:
         insertable = []
         present = 0
@@ -173,12 +222,22 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
                 sql = sql.replace('INSERT INTO', 'INSERT OR IGNORE INTO', 1)
             before = target.total_changes if not is_pg else None
             for row in insertable:
-                target.execute(sql, tuple(row[:len(columns)]))
-            inserted = len(insertable) if is_pg else target.total_changes - before
+                cursor = target.execute(sql, tuple(row[:len(columns)]))
+                affected = cursor.rowcount
+                inserted += affected if affected is not None and affected > 0 else 0
             if is_pg:
-                pk = {'users': 'User_ID', 'weather_data': 'Weather_Data_ID',
-                      'predictions': 'Prediction_ID', 'alert_subscriptions': 'Alert_ID'}[table]
-                reset_sequence(target, table, pk)
+                inserted_total = inserted
+            else:
+                inserted_total = target.total_changes - before
+            conflicts = len(insertable) - inserted_total
+            if conflicts:
+                # A primary-key collision means an existing row of another account already owns
+                # this id. Never silently drop data: name it and let the operator decide.
+                out(f'  ! {table}: {conflicts} row(s) skipped on a key conflict')
+            totals['conflicts'] += conflicts
+            inserted = inserted_total
+            if is_pg:
+                reset_sequence(target, table, PRIMARY_KEYS[table])
         totals['inserted'] += inserted
         out(f'{table:<20}{len(rows):>8}{len(insertable):>9}{present:>9}'
             f'{"(dry run)" if not apply else inserted:>10}')
@@ -190,7 +249,8 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
 
     verb = 'inserted' if apply else 'would insert'
     out(f'\n{verb}: {totals["copy"] if not apply else totals["inserted"]} row(s)'
-        f'  (source {totals["source"]}, already present {totals["present"]})')
+        f'  (source {totals["source"]}, already present {totals["present"]},'
+        f' conflicts {totals["conflicts"]})')
     if not apply:
         out('dry run: nothing was written. Re-run with --apply to copy.')
     return totals
