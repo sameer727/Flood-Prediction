@@ -281,14 +281,68 @@ def build(start, end, pause=1.2, force=False):
     return path
 
 
+def merge_parts(output_path=None):
+    """Rebuild the station-day dataset from the per-station parts, no network.
+
+    Kept separate from collection so a fresh dataset can be rebuilt in CI without
+    touching the rate-limited API.
+    """
+    parts_dir = os.path.join(ROOT, 'data', 'dated', 'parts')
+    if not os.path.isdir(parts_dir):
+        raise SystemExit(f'no collected parts at {parts_dir}')
+    files = sorted(os.path.join(parts_dir, name) for name in os.listdir(parts_dir)
+                   if name.endswith('.csv'))
+    if not files:
+        raise SystemExit(f'no station parts in {parts_dir}')
+    daily = pd.concat([pd.read_csv(path, parse_dates=['Date']) for path in files],
+                      ignore_index=True)
+    labelled = []
+    for _station, group in daily.groupby('Station'):
+        group = add_features(group)
+        cutoff = group['discharge'].quantile(FLOOD_PERCENTILE / 100.0)
+        group['Target'] = (group['discharge'] >= cutoff).astype(int)
+        labelled.append(group)
+    data = pd.concat(labelled).reset_index()
+    output = pd.DataFrame({
+        'Date': data['Date'].dt.strftime('%Y-%m-%d'),
+        'Station': data['Station'], 'Basin': data['Basin'],
+        'Annual Rainfall': data['annual_rain'].round(1),
+        'Seasonal Rainfall': data['seasonal_rain'].round(1),
+        'Cloud Cover': data['cloud'].round(1), 'Humidity': data['humidity'].round(1),
+        'Temperature': data['temp'].round(1),
+        'River Water Level': data['river_stage_proxy'].round(2),
+        'Drainage Capacity': data['drainage_proxy'].round(1),
+        'Water Flow': data['discharge'].round(1),
+        'Reservoir Level': data['reservoir_proxy'].round(1),
+        'Soil Moisture': data['soil_moisture'].round(1),
+        'Rain 3 Days': data['rain_3d'].round(1), 'Rain 7 Days': data['rain_7d'].round(1),
+        'Stage Rise 24h': data['stage_rise_24h'].round(2),
+        'Rain 3 Day Ratio': data['rain3_ratio'].round(2),
+        'Rain 7 Day Ratio': data['rain7_ratio'].round(2),
+        'Target': data['Target'],
+    }).dropna(subset=[name for name in
+                      ('Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
+                       'Temperature', 'River Water Level', 'Water Flow', 'Reservoir Level',
+                       'Soil Moisture', 'Rain 3 Days', 'Rain 7 Days', 'Stage Rise 24h')])
+    destination = output_path or os.path.join(ROOT, 'data', 'dated', 'flood_dated.csv')
+    output.to_csv(destination, index=False)
+    print(f'merged {len(files)} station parts into {len(output):,} station-days -> {destination}')
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--merge-only', action='store_true',
+                        help='Rebuild the dataset from stored parts without calling the API.')
     parser.add_argument('--start', default='2019-01-01')
     parser.add_argument('--end', default=str(date.today()))
     parser.add_argument('--pause', type=float, default=1.2,
                         help='Seconds between stations; the free tier rate-limits bursts.')
     parser.add_argument('--force', action='store_true', help='Re-download stations already stored.')
     args = parser.parse_args()
+    if args.merge_only:
+        merge_parts()
+        return
     build(args.start, args.end, pause=args.pause, force=args.force)
 
 

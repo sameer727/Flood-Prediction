@@ -23,11 +23,31 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LABELLED = os.path.join(ROOT, 'data', 'dated', 'flood_real_labels.csv')
 GFD = os.path.join(ROOT, 'data', 'global', 'gfd_events.csv')
+CURATED = os.path.join(ROOT, 'data', 'global', 'flood_events_curated.csv')
 FEATURES = ['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity', 'Temperature',
             'River Water Level', 'Drainage Capacity', 'Water Flow', 'Reservoir Level', 'Soil Moisture']
 
 
-def rebuild_labels(frame, stations, radius_km=150.0):
+def load_curated_events():
+    """Hand-curated flood events reported after the GFD catalog ends in 2018.
+
+    These are compiled from public reporting and are PROVISIONAL: verify the dates
+    against your own source before treating a score built on them as final. They
+    exist so the labelled window can extend past the GFD 2018 cutoff, which is the
+    main thing blocking alert-precision work.
+    """
+    if not os.path.exists(CURATED):
+        return pd.DataFrame(columns=['began', 'ended', 'centroid_y', 'centroid_x'])
+    curated = pd.read_csv(CURATED)
+    return pd.DataFrame({
+        'began': pd.to_datetime(curated['began'], errors='coerce'),
+        'ended': pd.to_datetime(curated['ended'], errors='coerce'),
+        'centroid_y': curated['latitude'].astype(float),
+        'centroid_x': curated['longitude'].astype(float),
+    }).dropna()
+
+
+def rebuild_labels(frame, stations, radius_km=150.0, include_curated=False):
     """Attach real-event labels: 1 inside a reported event, 0 clear days, -1 ambiguous."""
     import build_dated_dataset as collector
     gfd = pd.read_csv(GFD)
@@ -37,6 +57,11 @@ def rebuild_labels(frame, stations, radius_km=150.0):
     belt = 'India|Bangladesh|Nepal|Pakistan|Myanmar|Thailand|Sri Lanka'
     events = gfd[gfd['dfo_country'].str.contains(belt, case=False, na=False)]
     events = events[(events.began >= '2015-01-01') & (events.began <= '2019-06-30')]
+    events = events.rename(columns={'dfo_centroid_y': 'centroid_y', 'dfo_centroid_x': 'centroid_x'})
+    events = events[['began', 'ended', 'centroid_y', 'centroid_x']]
+    if include_curated:
+        events = pd.concat([events, load_curated_events()], ignore_index=True)
+        events = events.sort_values('began').reset_index(drop=True)
 
     coords = {name: (lat, lon) for name, lat, lon, _ in collector.STATIONS}
     labelled = []
@@ -44,7 +69,7 @@ def rebuild_labels(frame, stations, radius_km=150.0):
         if name not in coords:
             continue
         lat, lon = coords[name]
-        gaps = events.apply(lambda r: distance_km(lat, lon, r.dfo_centroid_y, r.dfo_centroid_x),
+        gaps = events.apply(lambda r: distance_km(lat, lon, r.centroid_y, r.centroid_x),
                             axis=1)
         near = events[gaps <= radius_km]
         q80 = group['Water Flow'].quantile(0.80)
@@ -78,7 +103,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model-dir', default=os.path.join(ROOT, 'models'))
     parser.add_argument('--labelled', default=LABELLED)
+    parser.add_argument('--rebuild-labels', action='store_true',
+                        help='Rebuild the real-flood fixture from the dated dataset, then exit.')
+    parser.add_argument('--end-date', default=None,
+                        help='Last day of the labelled window (default 2018-12-31 for GFD only, '
+                             '2024-12-31 when curated events are included).')
+    parser.add_argument('--include-curated', action='store_true',
+                        help='Also use the hand-curated 2019+ events (provisional labels).')
     args = parser.parse_args()
+
+    if args.rebuild_labels:
+        dated = os.path.join(ROOT, 'data', 'dated', 'flood_dated.csv')
+        frame = pd.read_csv(dated, parse_dates=['Date'])
+        labelled = rebuild_labels(frame, None, include_curated=args.include_curated)
+        if args.end_date is None:
+            args.end_date = '2024-12-31' if args.include_curated else '2018-12-31'
+        labelled = labelled[labelled.Date <= args.end_date]
+        labelled.to_csv(args.labelled, index=False)
+        print('real-flood fixture rebuilt: %d rows | %d reported flood days | %s to %s' % (
+            len(labelled), int(labelled.Target.sum()),
+            labelled.Date.min().date(), labelled.Date.max().date()))
+        return
 
     frame = pd.read_csv(args.labelled, parse_dates=['Date']).sort_values('Date')
     test = frame.iloc[int(len(frame) * .75):]

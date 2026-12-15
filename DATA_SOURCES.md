@@ -43,3 +43,14 @@ cache age) is queryable at `/api/data-status`, so a stale feed is visible instea
   driver on regulated rivers) are not ingested. neervazhvu.org scrapes WRIS/CWC and state
   board feeds for reservoir storage; adopting that scraper pattern is the highest-value
   data integration left for this project.
+
+
+## Adapters added 2026-12-14
+
+| source | status | where |
+|---|---|---|
+| Catchment-mean rainfall (5-point cross per gauge) | working, pilot on 6 gauges, resumable | `catchment_rainfall.py` -> `data/dated/catchment_rain.csv` |
+| Reservoir / dam levels | contract ready, needs a filled local file | `reservoir_feed.py`, `data/reservoir/README.md`, `GET /api/reservoir-status` |
+| Flood events 2019-2024 | provisional hand-curated, 15 events | `data/global/flood_events_curated.csv`, `--include-curated` |
+| Real gauge stage (CWC) | blocked: JS app, no documented endpoint | River Water Level stays a rating-curve proxy |
+| India-WRIS live reservoir API | blocked: no stable free endpoint | fill the local file by hand or from a scheduled export |

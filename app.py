@@ -22,6 +22,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import db as database
 from db import DATABASE_PATH, IS_POSTGRES
 from mailer import send_email, EMAIL_ENABLED
+import reservoir_feed
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -415,6 +416,28 @@ def build_state_profile(annual_normal):
     }
 
 
+def load_decision_policy():
+    """Per-state cost/F2 cutoffs and a conformal interval, from
+    calibrate_decision_policy.py. Absent file = global thresholds only."""
+    empty = {'overall': {}, 'states': {}, 'conformal': {}}
+    path = os.environ.get('DECISION_POLICY_PATH') or project_path('data', 'dated', 'decision_policy.json')
+    if not os.path.exists(path):
+        return empty
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+    except (OSError, ValueError, TypeError) as err:
+        print(f"Could not read {path}: {err}")
+        return empty
+    if not isinstance(payload, dict):
+        return empty
+    return {
+        'overall': payload.get('overall') or {},
+        'states': payload.get('states') or {},
+        'conformal': payload.get('conformal') or {},
+    }
+
+
 def load_state_profiles():
     """Prefer the station-derived profiles, fall back to the rainfall formula.
 
@@ -444,7 +467,20 @@ def load_state_profiles():
 INPUT_BOUND_KEYS = ('Annual_Rainfall', 'Seasonal_Rainfall', 'Cloud_Cover', 'Humidity', 'Temperature',
                     'River_Water_Level', 'Drainage_Capacity', 'Water_Flow', 'Reservoir_Level',
                     'Soil_Moisture')
+def load_state_profile_references():
+    """state -> {station, distance_km, ...} written by derive_state_profiles.py."""
+    path = os.environ.get('STATE_PROFILES_PATH') or project_path('data', 'dated', 'state_profiles.json')
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+        references = payload.get('references') or {}
+        return {state: values for state, values in references.items() if isinstance(values, dict)}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
 STATE_CLIMATE_PROFILES, STATE_PROFILE_SOURCE = load_state_profiles()
+_STATE_PROFILE_REFERENCES = load_state_profile_references()
 
 STATE_EMERGENCY_CONTACTS = {
     'Andhra Pradesh': {'helpline': '1070 / 0863-2345678', 'shelters': ['Vijayawada Relief Camp', 'Guntur Safe Hall', 'Nellore Shelter']},
@@ -1494,6 +1530,165 @@ def api_river_outlook():
     return jsonify(payload)
 
 
+ALERT_BANDS = ('watch', 'warn')
+
+
+def band_rank(band):
+    """Order bands so subscriptions can compare them."""
+    return {'normal': 0, 'watch': 1, 'warn': 2}.get(band, 0)
+
+
+def state_gauge(state):
+    """The gauge that represents a state, from the profile references."""
+    reference = (_STATE_PROFILE_REFERENCES or {}).get(state) or {}
+    return reference.get('station')
+
+
+def state_outlook_band(state):
+    """Worst discharge band over the next 3 days for a state's reference gauge.
+
+    Reuses the same gauge thresholds and GloFAS forecast as /api/river-outlook,
+    so an alert and the outlook panel can never disagree.
+    """
+    name = state_gauge(state)
+    if not name or name not in STATION_THRESHOLDS:
+        return None, 'no gauge for this state'
+    gauge = STATION_THRESHOLDS[name]
+    try:
+        forecast = fetch_river_forecast(gauge['lat'], gauge['lon'], forecast_days=3)
+    except (OSError, ValueError) as err:
+        print(f'Alert outlook failed for {name}: {err}')
+        return None, 'forecast unavailable'
+    flows = (forecast.get('daily') or {}).get('river_discharge') or []
+    worst_band, worst_reason, worst_flow = 'normal', "within the gauge's usual range", None
+    for discharge in flows:
+        if discharge is None:
+            continue
+        band, reason = band_for_discharge(float(discharge), gauge)
+        if band_rank(band) > band_rank(worst_band):
+            worst_band, worst_reason, worst_flow = band, reason, round(float(discharge), 1)
+    return {'band': worst_band, 'reason': worst_reason, 'discharge': worst_flow,
+            'gauge': name}, 'ok'
+
+
+@app.route('/api/alerts/subscribe', methods=['POST'])
+@login_required
+def api_alert_subscribe():
+    """Subscribe to flood-band emails for one state."""
+    try:
+        data = json_body()
+    except (TypeError, ValueError) as err:
+        return jsonify({"success": False, "error": f"Invalid JSON body: {err}"}), 400
+    state = str(data.get('state') or '').strip()
+    if state not in STATES:
+        return jsonify({"success": False, "error": "Unknown state."}), 400
+    min_band = str(data.get('min_band') or 'watch').strip().lower()
+    if min_band not in ALERT_BANDS:
+        return jsonify({"success": False, "error": "min_band must be 'watch' or 'warn'."}), 400
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        existing = cursor.execute(
+            'SELECT Alert_ID FROM alert_subscriptions WHERE User_ID = ? AND State = ?',
+            (session['user_id'], state)).fetchone()
+        if existing:
+            cursor.execute('UPDATE alert_subscriptions SET Min_Band = ? WHERE Alert_ID = ?',
+                           (min_band, existing['Alert_ID']))
+        else:
+            cursor.execute(
+                'INSERT INTO alert_subscriptions (User_ID, State, Min_Band) VALUES (?, ?, ?)',
+                (session['user_id'], state, min_band))
+        conn.commit()
+        return jsonify({"success": True, "state": state, "min_band": min_band,
+                        "message": f"You will be emailed when {state} reaches {min_band}."})
+    except Exception as err:
+        return jsonify({"success": False, "error": f"Could not save the subscription: {err}"}), 500
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@app.route('/api/alerts/unsubscribe', methods=['POST'])
+@login_required
+def api_alert_unsubscribe():
+    """Remove one state subscription."""
+    try:
+        data = json_body()
+    except (TypeError, ValueError) as err:
+        return jsonify({"success": False, "error": f"Invalid JSON body: {err}"}), 400
+    state = str(data.get('state') or '').strip()
+    conn = None
+    try:
+        conn = get_db_connection()
+        conn.cursor().execute(
+            'DELETE FROM alert_subscriptions WHERE User_ID = ? AND State = ?',
+            (session['user_id'], state))
+        conn.commit()
+        return jsonify({"success": True, "state": state, "message": f"Subscription for {state} removed."})
+    except Exception as err:
+        return jsonify({"success": False, "error": f"Could not remove the subscription: {err}"}), 500
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@app.route('/api/alerts/mine', methods=['GET'])
+@login_required
+def api_alert_mine():
+    """List the signed-in user's subscriptions."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        rows = conn.cursor().execute(
+            'SELECT State, Min_Band, Last_Sent_On FROM alert_subscriptions '
+            'WHERE User_ID = ? ORDER BY State', (session['user_id'],)).fetchall()
+        return jsonify({"success": True, "subscriptions": [
+            {'state': row['State'], 'min_band': row['Min_Band'],
+             'last_sent_on': row['Last_Sent_On']} for row in rows]})
+    except Exception as err:
+        return jsonify({"success": False, "error": f"Could not read subscriptions: {err}"}), 500
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@app.route('/healthz')
+def healthz():
+    """Cheap liveness probe for uptime monitors and load balancers.
+
+    No authentication and no database touch, so it stays fast and cannot leak
+    anything beyond whether the model is loaded.
+    """
+    return jsonify({
+        "status": "ok",
+        "model_loaded": model is not None,
+        "model_name": ACTIVE_MODEL_NAME,
+    })
+
+
+@app.route('/api/reservoir-status', methods=['GET'])
+@login_required
+def api_reservoir_status():
+    """Reservoir context for the nearest dam to the given coordinates.
+
+    Reads a local snapshot (data/reservoir/reservoir_levels.csv). With no snapshot
+    the response says so plainly instead of inventing a level.
+    """
+    try:
+        lat = float(request.args.get('lat', ''))
+        lon = float(request.args.get('lon', ''))
+        if math.isnan(lat) or math.isinf(lat) or math.isnan(lon) or math.isinf(lon):
+            raise ValueError
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Invalid lat/lon coordinates."}), 400
+    payload = reservoir_feed.status_for(lat, lon)
+    return jsonify(dict(payload, success=True))
+
+
 @app.route('/api/data-status')
 @login_required
 def api_data_status():
@@ -1578,6 +1773,29 @@ FLOOD_DECISION_THRESHOLD = float(os.environ.get('FLOOD_DECISION_THRESHOLD', '0.1
 RISK_WATCH_THRESHOLD = float(os.environ.get('RISK_WATCH_THRESHOLD', '0.06'))
 RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.25'))
 
+# 'global' keeps the cutoff measured on real reported floods; 'state' opts into
+# the per-state cost-weighted cutoffs from calibrate_decision_policy.py.
+DECISION_POLICY_MODE = os.environ.get('DECISION_POLICY', 'global').strip().lower()
+DECISION_POLICY = load_decision_policy()
+
+
+def resolve_decision_policy(state):
+    """Return (threshold, source, conformal_half_width) for this state."""
+    conformal = DECISION_POLICY.get('conformal') or {}
+    try:
+        half_width = float(conformal.get('half_width') or 0.0)
+    except (TypeError, ValueError):
+        half_width = 0.0
+    if DECISION_POLICY_MODE == 'state':
+        entry = (DECISION_POLICY.get('states') or {}).get(state) or {}
+        try:
+            cutoff = float(entry.get('cost_cutoff'))
+        except (TypeError, ValueError):
+            cutoff = None
+        if cutoff is not None and 0.0 < cutoff < 1.0:
+            return cutoff, 'state-cost', half_width
+    return FLOOD_DECISION_THRESHOLD, 'global', half_width
+
 MODEL_FEATURES = [
     'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
     'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow',
@@ -1614,8 +1832,10 @@ def _parse_prediction_inputs(raw):
     return parsed, location
 
 
-def _run_inference_and_log(inputs_dict, location, user_id, log_run=True):
+def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decision_threshold=None):
     """Run model scaling + inference and optionally log the run to SQLite."""
+    if decision_threshold is None:
+        decision_threshold = FLOOD_DECISION_THRESHOLD
     row = [[
         inputs_dict['Annual_Rainfall'],
         inputs_dict['Seasonal_Rainfall'],
@@ -1635,7 +1855,7 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True):
     if hasattr(model, 'predict_proba'):
         probabilities = model.predict_proba(input_scaled_df)[0]
         flood_probability = float(probabilities[1]) * 100.0
-        prediction = 1 if (flood_probability / 100.0) > FLOOD_DECISION_THRESHOLD else 0
+        prediction = 1 if (flood_probability / 100.0) > decision_threshold else 0
     else:
         prediction = int(model.predict(input_scaled_df)[0])
         flood_probability = 100.0 if prediction == 1 else 0.0
@@ -1704,9 +1924,12 @@ def api_predict():
     except (TypeError, ValueError, AttributeError) as e:
         return jsonify({"success": False, "error": f"Invalid input formats: {e}"}), 400
 
+    decision_threshold, threshold_source, conformal_half_width = resolve_decision_policy(location)
+
     try:
         prediction, prob_val, confidence = _run_inference_and_log(
-            inputs_dict, location, session['user_id'], log_run=log_run
+            inputs_dict, location, session['user_id'], log_run=log_run,
+            decision_threshold=decision_threshold
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"Model inference error: {e}"}), 500
@@ -1742,7 +1965,10 @@ def api_predict():
         "prediction": prediction,
         "probability": prob_val,
         "risk_band": risk_band,
-        "decision_threshold": FLOOD_DECISION_THRESHOLD,
+        "decision_threshold": round(decision_threshold, 3),
+        "decision_threshold_source": threshold_source,
+        "conformal_lower": round(max(0.0, prob_val / 100.0 - conformal_half_width) * 100.0, 1),
+        "conformal_upper": round(min(1.0, prob_val / 100.0 + conformal_half_width) * 100.0, 1),
         "explanation": explanation,
         "confidence": confidence,
         "model_name": ACTIVE_MODEL_NAME,

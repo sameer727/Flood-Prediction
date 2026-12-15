@@ -132,6 +132,20 @@ def ensure_schema(connection=None):
         ''')
         connection.execute(
             'CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(User_ID);')
+        connection.execute(f'''
+            CREATE TABLE IF NOT EXISTS alert_subscriptions (
+                Alert_ID {id_column},
+                User_ID INTEGER NOT NULL,
+                State TEXT NOT NULL,
+                Min_Band TEXT NOT NULL DEFAULT 'watch',
+                Last_Sent_On TEXT,
+                Created_At {timestamp},
+                UNIQUE (User_ID, State),
+                FOREIGN KEY (User_ID) REFERENCES users(User_ID) ON DELETE CASCADE
+            )
+        ''')
+        connection.execute(
+            'CREATE INDEX IF NOT EXISTS idx_alert_subscriptions_state ON alert_subscriptions(State);')
         connection.commit()
     finally:
         if own_connection:

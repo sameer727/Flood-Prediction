@@ -361,3 +361,54 @@ What ships anyway (research assets, zero risk):
 The next lever that can actually move alert precision: district-level flood reports for 2019
 onward (extends the labelled window past the GFD 2018 cutoff), or per-district event centroids
 tighter than 150 km.
+
+## 11. Extending the labelled window past 2018 (provisional labels)
+
+The GFD/Dartmouth catalog ends 2018-12-05, which capped every measurement at one
+evaluation year. `data/global/flood_events_curated.csv` adds 15 hand-compiled
+2019-2024 events (Kerala 2019, Assam 2020/2022/2023/2024, Hyderabad 2020, Chamoli
+2021, Bengaluru 2022, Himachal 2023, Sikkim GLOF 2023, Wayanad 2024, Vijayawada
+2024, and others). They are compiled from public reporting and are PROVISIONAL -
+verify the dates before quoting a score as final.
+
+Rebuilding the fixture with `--include-curated` gives 155,489 labelled rows and
+1,183 reported flood days (2015-2024) instead of 59,726 rows and 511 days.
+
+Production model scored on it:
+
+| window | rows | flood days | ROC AUC | PR AUC | precision at 0.12 | recall at 0.12 |
+|---|---|---|---|---|---|---|
+| 2018 (inside the training window) | 16,155 | 66 | 0.884 | 0.440 | 0.569 | 0.439 |
+| 2022-2024 (never seen in training) | 47,808 | 382 | 0.973 | 0.412 | 0.358 | 0.539 |
+
+The model holds up out of time: AUC 0.973 on three years it never saw, with recall
+above the 2018 figure. PR AUC is lower only because the 2022-2024 base rate is
+higher (0.8% vs 0.4% of rows), so read PR against the base rate, not across windows.
+
+This is now the yardstick to judge future model work on, and the reason the next
+lever is label quality: precision at 0.12 is 0.36 on recent years, and part of that
+is any flood event within 150 km of a gauge being counted as that gauge flooding.
+
+## 12. Data adapters added for the missing drivers
+
+- Catchment rainfall (`catchment_rainfall.py`): samples a cross of five points
+  around each gauge and writes the areal mean. Measured on the 6 pilot gauges
+  (21,384 joined station-days, 1,110 flood days), areal rainfall separates flood
+  days slightly better than point rainfall at every window:
+
+  | window | point AUC | areal AUC |
+  |---|---|---|
+  | 1 day | 0.833 | 0.844 |
+  | 3 days | 0.881 | 0.884 |
+  | 7 days | 0.897 | 0.900 |
+
+  A real but modest gain, and a useful independent check on the GloFAS layer. The
+  collector is resumable (`--stations N`), so the full 56 gauges can be filled in
+  over a few runs when the rate limit allows.
+- Reservoir levels (`reservoir_feed.py`, `GET /api/reservoir-status`): reads a
+  local file of dam levels and bands it (below 60% normal, 60-85% watch, 85%+ warn,
+  documented heuristic). There is no free stable India-WRIS API, so the app states
+  plainly that the feed is absent instead of guessing a level.
+- Real gauge stage: still blocked - the CWC flood-forecast site is a JavaScript
+  application with no documented endpoint. River Water Level remains a rating-curve
+  proxy until that changes.
