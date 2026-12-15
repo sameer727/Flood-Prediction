@@ -1,0 +1,11 @@
+# Geographical preprocessing: GADM / HydroBASINS fetchers and the atlas builders.
+# Never installed by the Vercel build - production reads precomputed artifacts, and the one
+# shapefile reader it needs (pyshp) is already a runtime dependency of requirements.txt.
+#
+#   pip install -r requirements-geo.txt
+#
+# Deliberately no GDAL / fiona / geopandas / pyproj: fetch_hydrobasins.py and
+# build_district_atlas.py read shapefiles with pyshp and emit geometry-free JSON, so the
+# runtime never needs a spatial stack (and Vercel never has to fit one).
+-r requirements-dev.txt
+pyshp>=3.2

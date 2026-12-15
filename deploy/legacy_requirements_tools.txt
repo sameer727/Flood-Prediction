@@ -1,0 +1,5 @@
+# The load-testing tail of the old single requirements.txt (commit 05dd7d7). locust and
+# playwright do not co-resolve for a cross-platform download, so the audit measures them apart
+# from the rest and sums the two totals.
+locust
+playwright

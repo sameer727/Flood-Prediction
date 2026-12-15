@@ -1,0 +1,19 @@
+# The single requirements.txt as it existed at commit 05dd7d7 (the failing deployment),
+# minus locust/playwright which are measured separately in legacy_requirements_tools.txt.
+# Kept only so deploy/build_bundle_audit.py can measure before/after with real Linux wheels.
+numpy
+pandas
+scikit-learn
+xgboost
+openpyxl
+joblib
+flask
+matplotlib
+seaborn
+gunicorn
+waitress
+psycopg[binary]
+requests
+psutil
+pyshp>=2.3,<4
+sentry-sdk[flask]==2.19.2

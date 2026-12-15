@@ -1,0 +1,12 @@
+# Development, testing and local serving. Never installed by the Vercel build.
+#
+#   pip install -r requirements-dev.txt
+#
+# `waitress` is the Windows local server used by the README quick start; `gunicorn` is the
+# Linux server used by deploy/Dockerfile and deploy/gunicorn.conf.py.
+-r requirements.txt
+pytest>=8,<9
+pytest-cov>=5
+coverage>=7
+waitress>=3
+gunicorn>=23

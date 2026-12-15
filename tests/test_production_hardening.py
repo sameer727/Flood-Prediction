@@ -270,6 +270,7 @@ def test_hsts_and_secure_cookies_under_production_proxy_config():
         'import json, os\n'
         "os.environ.update(TRUST_PROXY='1', HSTS='1', SESSION_COOKIE_SECURE='1',\n"
         "                  APP_ENV='production',\n"
+        "                  DATABASE_URL='postgresql://u:p@127.0.0.1:5432/test',\n"
         "                  SECRET_KEY='p' * 48)\n"
         'import app as a\n'
         'from werkzeug.middleware.proxy_fix import ProxyFix\n'
@@ -361,8 +362,11 @@ def test_readyz_returns_503_when_an_artifact_is_missing(client, monkeypatch):
 
 
 def test_production_refuses_a_placeholder_secret_key():
+    # production now also demands DATABASE_URL (SQLite cannot persist on a read-only
+    # serverless filesystem), so supply one to reach the assertion this test is about
     script = ("import os\n"
-              "os.environ.update(APP_ENV='production', SECRET_KEY='dev-secret')\n"
+              "os.environ.update(APP_ENV='production', SECRET_KEY='dev-secret',\n"
+              "                  DATABASE_URL='postgresql://u:p@127.0.0.1:5432/test')\n"
               "import app\n"
               "print('STARTED')\n")
     result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True,

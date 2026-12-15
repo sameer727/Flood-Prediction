@@ -15,13 +15,67 @@ Two things that differ subtly between the engines live here rather than in call 
 import os
 import re
 import sqlite3
+import sys
+import tempfile
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_SQLITE_PATH = os.path.join(BASE_DIR, 'data', 'flood_prediction.db')
-DATABASE_PATH = os.environ.get('DATABASE_PATH') or DEFAULT_SQLITE_PATH
 DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip()
 IS_POSTGRES = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
+
+APP_ENV = (os.environ.get('APP_ENV') or os.environ.get('FLASK_ENV') or 'development').lower()
+IS_PRODUCTION = APP_ENV in ('production', 'prod')
+# Serverless platforms (Vercel and friends) mark themselves here and have a read-only
+# filesystem apart from /tmp.
+ON_SERVERLESS = bool(os.environ.get('VERCEL') or os.environ.get('AWS_LAMBDA_FUNCTION_NAME')
+                     or os.environ.get('VERCEL_ENV'))
+
+
+def _writable(path):
+    """True when this process could create the file: the deployment FS may be read-only."""
+    directory = os.path.dirname(path) or '.'
+    try:
+        if os.path.exists(path):
+            return os.access(path, os.W_OK)
+        return os.access(directory, os.W_OK)
+    except OSError:
+        return False
+
+
+def _resolve_sqlite_path():
+    """Pick a SQLite file that can actually be written, or fail loudly.
+
+    Production must use PostgreSQL: a serverless filesystem is read-only and ephemeral, so an
+    SQLite fallback would silently lose every registration, prediction and alert on each cold
+    start. Outside production a read-only checkout falls back to the temp directory so local
+    runs and hermetic tests keep working.
+    """
+    requested = os.environ.get('DATABASE_PATH')
+    if requested:
+        if not _writable(requested):
+            raise RuntimeError(
+                f'DATABASE_PATH={requested!r} is not writable. Point it at a writable file '
+                'or unset it.')
+        return requested
+    if _writable(DEFAULT_SQLITE_PATH):
+        return DEFAULT_SQLITE_PATH
+    if IS_PRODUCTION:
+        raise RuntimeError(
+            'DATABASE_URL is not set but APP_ENV=production. The production filesystem is '
+            'read-only and ephemeral, so SQLite cannot persist users, predictions or alerts. '
+            'Set DATABASE_URL to a PostgreSQL connection string (see deploy/VERCEL_DEPLOYMENT.md).')
+    fallback = os.path.join(tempfile.gettempdir(), 'flood_prediction.db')
+    print(f'WARNING: {DEFAULT_SQLITE_PATH} is not writable; using {fallback} instead. '
+          'Data will not persist.', file=sys.stderr)
+    return fallback
+
+
+if IS_PRODUCTION and not IS_POSTGRES:
+    raise RuntimeError(
+        'APP_ENV=production requires DATABASE_URL (postgresql://...). Silent SQLite fallback '
+        'is disabled because it loses data on every serverless cold start.')
+DATABASE_PATH = _resolve_sqlite_path()
 
 
 _QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"", re.S)
@@ -42,6 +96,11 @@ def _translate(sql):
 
 def backend_name():
     return 'postgresql' if IS_POSTGRES else 'sqlite'
+
+
+def serverless_safe():
+    """True when the configured backend can persist data on a read-only, ephemeral host."""
+    return IS_POSTGRES or not (IS_PRODUCTION or ON_SERVERLESS)
 
 
 def insert_id(connection, sql, params, column='User_ID'):

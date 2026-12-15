@@ -17,7 +17,8 @@ Conflicting task numbering arrived from two briefs (a "Task #8 sequence model" r
 | P6 | Independent model evaluation on the expanded database | BLOCKED on P4/P5 | — |
 | P7 | Atlas interface improvements | PARTIAL: basin association badge + warning shipped; basin/river names and per-gauge multiple-context still open (need HydroRIVERS + P4) | this commit |
 | P8 | Data licensing and provenance | DONE (`DATA_LICENSES.md`, `data_provenance.json`, GADM artifacts de-tracked) | this commit |
-| P9 | Tests and regression protection | CONTINUOUS (234 Python + 4 JS at T14) | — |
+| P9 | Tests and regression protection | CONTINUOUS (281 Python + 4 JS) | — |
+| D1 | Vercel deployment: 919.60 MB -> 280.3 MB measured | DONE pending a hosted build (no credentials here) | this commit |
 
 ## Why T8 is deferred
 
@@ -46,3 +47,15 @@ from degrees. The atlas is the only consumer; the production scorer is untouched
 same-basin gauge hundreds of kilometres away can win over a nearer cross-watershed one —
 Madhya Pradesh's Dhar went from Indore (77 km) to Jabalpur (503 km). Either cap tier 4 at a
 stated distance or require a shared river order, and record the rule in the artifact.
+
+## Deployment notes (D1)
+
+`LAMBDA_SIZE_EXCEEDED` was caused by one requirements.txt serving runtime, training and load
+testing (xgboost GPU wheel 191.8 MB + nvidia-nccl, playwright 170.5 MB, matplotlib) plus 110 MB
+of duplicate model archives tracked in git. Dependencies are now split, the production closure is
+277.9 MB measured on real Linux wheels, and `.vercelignore` cuts the upload from 112.6 MB to
+2.41 MB. Production now refuses to start without `SECRET_KEY` and `DATABASE_URL`.
+
+Not yet done: an actual hosted `vercel build` (no credentials in this environment), and the
+lazy-import refactor of app.py's research module imports (they cost no bundle size, but they are
+why `pandas`/`pyshp` are still runtime dependencies).

@@ -1,0 +1,74 @@
+# Files Vercel must not upload or package into the function bundle.
+#
+# The failing deployment reported 919.60 MB. The causes were uninstalled nothing at all:
+#   * every research/training/load-test dependency was in requirements.txt (xgboost GPU wheel
+#     191.8 MB, playwright 170.5 MB, matplotlib, locust, ...),
+#   * duplicate model archives and download bundles were tracked (models (2)/ 35.7 MB,
+#     colab_candidate/ 35.7 MB, models.zip + flood_colab_bundle.zip 14.5 MB),
+#   * raw shapefiles and gitignored training data sat in the upload tree.
+#
+# models/flood_model.pkl, models/scaler.save, models/model_meta.json and the JSON metadata under
+# data/dated/ and data/processed/ are REQUIRED at runtime: they are deliberately not excluded.
+
+# --- tooling and environments -------------------------------------------------
+.git/
+.github/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# --- tests, docs, deployment tooling not needed at runtime --------------------
+tests/
+deploy/
+requirements-dev.txt
+requirements-training.txt
+requirements-geo.txt
+requirements-loadtest.txt
+locustfile.py
+run_load_test.py
+run_locust_load_test.py
+locust_report.html
+screenshots/
+
+# --- duplicate / historical model archives (not the production model) --------
+models (2)/
+models/runs/
+models/backups/
+models.zip
+colab/
+colab_candidate/
+colab_candidate_tuned/
+flood_colab_bundle.zip
+candidate_models/
+
+# --- raw geodata: licensed, gitignored, and rebuilt offline ------------------
+data/geo/
+data/hydrobasins/*.shp
+data/hydrobasins/*.dbf
+data/hydrobasins/*.shx
+data/hydrobasins/*.prj
+data/hydrobasins/*.cpg
+data/hydrobasins/*.zip
+data/atlas/
+data/dated/parts/
+data/dated/parts_deep/
+data/dated/catchment_parts/
+data/dated/upstream_rain_cells/
+data/dated/upstream_rain_parts/
+data/dated/flood_dated.csv
+data/dated/flood_dated_seq.csv
+data/dated/upstream_features.csv
+data/dated/flood_real_labels*.csv
+data/dated/*.parquet
+
+# --- local state and secrets --------------------------------------------------
+.env
+.secret_key
+*.log
+*.db
+*.sqlite3

@@ -1,0 +1,93 @@
+name: deploy-validation
+
+# Guards the Vercel bundle and the production contract on every push and pull request.
+# No Vercel credentials are needed: the function size is validated against the measured audit
+# numbers, and a hosted build is only attempted when a token is configured.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the production dependency closure only
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Measurement tooling
+        run: python -m pip install pytest
+
+      - name: Production model loads under the CPU-only stack
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-not-a-production-key-0123456789
+        run: |
+          python - <<'PY'
+          import json, joblib, numpy as np, xgboost
+          meta = json.load(open('models/model_meta.json'))
+          model = joblib.load('models/flood_model.pkl')
+          scaler = joblib.load('models/scaler.save')
+          assert 'cpu' in xgboost.__file__.lower() or not any(
+              'nccl' in name.lower() for name in __import__('os').listdir(
+                  __import__('os').path.dirname(xgboost.__file__))), 'GPU build leaked in'
+          x = np.zeros((4, len(meta['features_sequence'])), dtype=float)
+          probs = model.predict_proba(scaler.transform(x))[:, 1]
+          assert probs.shape == (4,) and np.all((probs >= 0) & (probs <= 1))
+          print('model ok:', probs.round(6).tolist())
+          PY
+
+      - name: Application imports (Vercel entrypoint)
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-not-a-production-key-0123456789
+        run: python -c "import app; print('entrypoint ok:', app.app.name)"
+
+      - name: Required runtime artifacts exist
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, sys
+          required = ['models/flood_model.pkl', 'models/scaler.save', 'models/model_meta.json',
+                      'data/dated/decision_policy.json', 'data/dated/state_profiles.json',
+                      'data/hydrobasins/station_upstream_basins.json', 'templates/index.html',
+                      'static/js/main.js', 'static/css/main.css']
+          missing = [p for p in required if not os.path.exists(p)]
+          assert not missing, missing
+          assert hashlib.sha256(open('data/dated/decision_policy.json','rb').read()).hexdigest().startswith('71cda69c')
+          meta = json.load(open('models/model_meta.json'))
+          assert len(meta['features_sequence']) == 10
+          print('artifacts ok')
+          PY
+
+      - name: No restricted geodata or training datasets in the tree
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)(india_admin_hierarchy|admin_registry)\.json|\.shp$|\.dbf$|\.shx$|flood_dated\.csv$|flood_real_labels.*\.csv$' || true)
+          if [ -n "$bad" ]; then echo "restricted artifacts tracked:"; echo "$bad"; exit 1; fi
+          echo "no restricted artifacts tracked"
+
+      - name: No secrets tracked
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)\.secret_key$|\.pem$|\.p12$' || true)
+          if [ -n "$bad" ]; then echo "secret files tracked:"; echo "$bad"; exit 1; fi
+          echo "no secret files tracked"
+
+      - name: Regression suite
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-not-a-production-key-0123456789
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q --ignore=tests/test_provenance.py || python -m pytest -q
+
+      - name: Function bundle budget
+        run: python deploy/build_bundle_audit.py --check

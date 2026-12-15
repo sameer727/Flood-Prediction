@@ -1,0 +1,10 @@
+# Training, evaluation and notebook work. Never installed by the Vercel build.
+#
+#   pip install -r requirements-training.txt
+#
+# matplotlib is imported by train.py / train_improved.py (and the load-test report), seaborn by
+# the plotting helpers, openpyxl by pandas Excel export in research scripts.
+-r requirements-dev.txt
+matplotlib>=3.8
+seaborn>=0.13
+openpyxl>=3.1

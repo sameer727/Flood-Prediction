@@ -1,0 +1,813 @@
+{
+  "generated_at": "2026-12-15T13:39:28Z",
+  "method": "Linux cp312 wheels downloaded with pip and unpacked in memory; sizes are the sum of file sizes inside each wheel. Repository footprint from git ls-files filtered by .vercelignore.",
+  "platforms": [
+    "manylinux_2_28_x86_64",
+    "manylinux2014_x86_64"
+  ],
+  "reported_failure": {
+    "commit": "05dd7d7",
+    "error": "LAMBDA_SIZE_EXCEEDED: 919.60 MB > 500 MB",
+    "reported_bundle_mb": 919.6
+  },
+  "root_cause": [
+    "requirements.txt mixed runtime with research, training and load-test packages, so Vercel installed all of them into the function.",
+    "xgboost (GPU-capable) ships a 191.8 MB Linux wheel and requires nvidia-nccl.",
+    "playwright (170.5 MB) and matplotlib (25 MB + ~15 MB of deps) were installed for a web function that never imports them.",
+    "Git tracked duplicate model archives and download bundles (models (2)/, colab_candidate/, models.zip, flood_colab_bundle.zip): 110 MB of upload that no route reads.",
+    "No vercel.json, .vercelignore or .python-version existed, so nothing constrained the bundle and the Python version was chosen implicitly."
+  ],
+  "package_sizes": {
+    "legacy_requirements": 611.1,
+    "production_requirements": 277.9,
+    "packages": [
+      {
+        "package": "playwright",
+        "uncompressed_mb": 170.52,
+        "runtime_required": false,
+        "reason": "load testing only",
+        "action": "moved to requirements-loadtest.txt",
+        "scope": "Load testing"
+      },
+      {
+        "package": "scipy",
+        "uncompressed_mb": 111.7,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "xgboost",
+        "uncompressed_mb": 87.49,
+        "runtime_required": true,
+        "reason": "GPU-capable wheel: 191.8 MB unpacked on Linux and pulls nvidia-nccl",
+        "action": "replaced by xgboost-cpu==3.3.0 (18.56 MB, no NVIDIA dependency)",
+        "scope": "Production"
+      },
+      {
+        "package": "numpy",
+        "uncompressed_mb": 57.02,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "pandas",
+        "uncompressed_mb": 39.65,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "scikit_learn",
+        "uncompressed_mb": 30.94,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "fonttools",
+        "uncompressed_mb": 28.74,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "matplotlib",
+        "uncompressed_mb": 25.02,
+        "runtime_required": false,
+        "reason": "training/plotting only; not imported by app.py",
+        "action": "moved to requirements-training.txt",
+        "scope": "Research/training"
+      },
+      {
+        "package": "pillow",
+        "uncompressed_mb": 20.41,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "xgboost_cpu",
+        "uncompressed_mb": 18.56,
+        "runtime_required": true,
+        "reason": "measured in the production closure",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "psycopg_binary",
+        "uncompressed_mb": 10.81,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "kiwisolver",
+        "uncompressed_mb": 5.76,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "locust",
+        "uncompressed_mb": 3.39,
+        "runtime_required": false,
+        "reason": "load testing only",
+        "action": "moved to requirements-loadtest.txt",
+        "scope": "Load testing"
+      },
+      {
+        "package": "narwhals",
+        "uncompressed_mb": 2.15,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "contourpy",
+        "uncompressed_mb": 1.13,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "sentry_sdk",
+        "uncompressed_mb": 1.12,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "seaborn",
+        "uncompressed_mb": 1.04,
+        "runtime_required": false,
+        "reason": "training/plotting only; not imported by app.py",
+        "action": "moved to requirements-training.txt",
+        "scope": "Research/training"
+      },
+      {
+        "package": "gunicorn",
+        "uncompressed_mb": 0.95,
+        "runtime_required": false,
+        "reason": "process servers; Vercel provides its own WSGI entrypoint",
+        "action": "moved to requirements-dev.txt (Docker installs gunicorn itself)",
+        "scope": "Dev only"
+      },
+      {
+        "package": "joblib",
+        "uncompressed_mb": 0.93,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "openpyxl",
+        "uncompressed_mb": 0.86,
+        "runtime_required": false,
+        "reason": "training/plotting only; not imported by app.py",
+        "action": "moved to requirements-training.txt",
+        "scope": "Research/training"
+      },
+      {
+        "package": "psycopg",
+        "uncompressed_mb": 0.8,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "werkzeug",
+        "uncompressed_mb": 0.77,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "charset_normalizer",
+        "uncompressed_mb": 0.72,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "tzdata",
+        "uncompressed_mb": 0.58,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "packaging",
+        "uncompressed_mb": 0.53,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "psutil",
+        "uncompressed_mb": 0.52,
+        "runtime_required": false,
+        "reason": "load testing only",
+        "action": "moved to requirements-loadtest.txt",
+        "scope": "Load testing"
+      },
+      {
+        "package": "jinja2",
+        "uncompressed_mb": 0.5,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "pyparsing",
+        "uncompressed_mb": 0.49,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "urllib3",
+        "uncompressed_mb": 0.46,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "click",
+        "uncompressed_mb": 0.45,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "idna",
+        "uncompressed_mb": 0.35,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "flask",
+        "uncompressed_mb": 0.34,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "python_dateutil",
+        "uncompressed_mb": 0.32,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "pyshp",
+        "uncompressed_mb": 0.3,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "certifi",
+        "uncompressed_mb": 0.23,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "requests",
+        "uncompressed_mb": 0.23,
+        "runtime_required": false,
+        "reason": "load testing only",
+        "action": "moved to requirements-loadtest.txt",
+        "scope": "Load testing"
+      },
+      {
+        "package": "waitress",
+        "uncompressed_mb": 0.17,
+        "runtime_required": false,
+        "reason": "process servers; Vercel provides its own WSGI entrypoint",
+        "action": "moved to requirements-dev.txt (Docker installs gunicorn itself)",
+        "scope": "Dev only"
+      },
+      {
+        "package": "threadpoolctl",
+        "uncompressed_mb": 0.11,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "cloudpickle",
+        "uncompressed_mb": 0.07,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "markupsafe",
+        "uncompressed_mb": 0.07,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "et_xmlfile",
+        "uncompressed_mb": 0.06,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      },
+      {
+        "package": "itsdangerous",
+        "uncompressed_mb": 0.05,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "blinker",
+        "uncompressed_mb": 0.02,
+        "runtime_required": true,
+        "reason": "imported (directly or transitively) while serving the app",
+        "action": "kept in requirements.txt",
+        "scope": "Production"
+      },
+      {
+        "package": "cycler",
+        "uncompressed_mb": 0.02,
+        "runtime_required": false,
+        "reason": "not required at runtime",
+        "action": "moved out of requirements.txt",
+        "scope": "Dev only"
+      }
+    ]
+  },
+  "measured_packages": {
+    "old": {
+      "requirements": "deploy/legacy_requirements.txt + _tools.txt",
+      "python": "3.12",
+      "platforms": [
+        "manylinux_2_28_x86_64",
+        "manylinux2014_x86_64"
+      ],
+      "uncompressed_mb": 611.1,
+      "packages": [
+        {
+          "package": "playwright",
+          "uncompressed_mb": 170.52,
+          "compressed_mb": 54.5
+        },
+        {
+          "package": "scipy",
+          "uncompressed_mb": 111.94,
+          "compressed_mb": 35.34
+        },
+        {
+          "package": "xgboost",
+          "uncompressed_mb": 87.49,
+          "compressed_mb": 57.62
+        },
+        {
+          "package": "numpy",
+          "uncompressed_mb": 52.77,
+          "compressed_mb": 15.72
+        },
+        {
+          "package": "pandas",
+          "uncompressed_mb": 43.47,
+          "compressed_mb": 12.03
+        },
+        {
+          "package": "scikit_learn",
+          "uncompressed_mb": 34.48,
+          "compressed_mb": 9.57
+        },
+        {
+          "package": "fonttools",
+          "uncompressed_mb": 28.74,
+          "compressed_mb": 6.74
+        },
+        {
+          "package": "matplotlib",
+          "uncompressed_mb": 25.02,
+          "compressed_mb": 9.86
+        },
+        {
+          "package": "pillow",
+          "uncompressed_mb": 20.41,
+          "compressed_mb": 7.14
+        },
+        {
+          "package": "psycopg_binary",
+          "uncompressed_mb": 10.81,
+          "compressed_mb": 3.92
+        },
+        {
+          "package": "kiwisolver",
+          "uncompressed_mb": 5.76,
+          "compressed_mb": 1.48
+        },
+        {
+          "package": "locust",
+          "uncompressed_mb": 3.39,
+          "compressed_mb": 1.5
+        },
+        {
+          "package": "narwhals",
+          "uncompressed_mb": 2.15,
+          "compressed_mb": 0.51
+        },
+        {
+          "package": "contourpy",
+          "uncompressed_mb": 1.13,
+          "compressed_mb": 0.38
+        },
+        {
+          "package": "sentry_sdk",
+          "uncompressed_mb": 1.12,
+          "compressed_mb": 0.32
+        },
+        {
+          "package": "seaborn",
+          "uncompressed_mb": 1.04,
+          "compressed_mb": 0.29
+        },
+        {
+          "package": "gunicorn",
+          "uncompressed_mb": 0.95,
+          "compressed_mb": 0.26
+        },
+        {
+          "package": "joblib",
+          "uncompressed_mb": 0.92,
+          "compressed_mb": 0.31
+        },
+        {
+          "package": "openpyxl",
+          "uncompressed_mb": 0.86,
+          "compressed_mb": 0.25
+        },
+        {
+          "package": "psycopg",
+          "uncompressed_mb": 0.8,
+          "compressed_mb": 0.23
+        },
+        {
+          "package": "werkzeug",
+          "uncompressed_mb": 0.77,
+          "compressed_mb": 0.23
+        },
+        {
+          "package": "charset_normalizer",
+          "uncompressed_mb": 0.72,
+          "compressed_mb": 0.26
+        },
+        {
+          "package": "tzdata",
+          "uncompressed_mb": 0.58,
+          "compressed_mb": 0.35
+        },
+        {
+          "package": "packaging",
+          "uncompressed_mb": 0.53,
+          "compressed_mb": 0.14
+        },
+        {
+          "package": "psutil",
+          "uncompressed_mb": 0.52,
+          "compressed_mb": 0.16
+        },
+        {
+          "package": "jinja2",
+          "uncompressed_mb": 0.5,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "pyparsing",
+          "uncompressed_mb": 0.49,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "urllib3",
+          "uncompressed_mb": 0.46,
+          "compressed_mb": 0.14
+        },
+        {
+          "package": "click",
+          "uncompressed_mb": 0.45,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "idna",
+          "uncompressed_mb": 0.35,
+          "compressed_mb": 0.07
+        },
+        {
+          "package": "flask",
+          "uncompressed_mb": 0.34,
+          "compressed_mb": 0.1
+        },
+        {
+          "package": "python_dateutil",
+          "uncompressed_mb": 0.32,
+          "compressed_mb": 0.09
+        },
+        {
+          "package": "pyshp",
+          "uncompressed_mb": 0.3,
+          "compressed_mb": 0.08
+        },
+        {
+          "package": "certifi",
+          "uncompressed_mb": 0.23,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "requests",
+          "uncompressed_mb": 0.23,
+          "compressed_mb": 0.07
+        },
+        {
+          "package": "waitress",
+          "uncompressed_mb": 0.17,
+          "compressed_mb": 0.06
+        },
+        {
+          "package": "threadpoolctl",
+          "uncompressed_mb": 0.11,
+          "compressed_mb": 0.03
+        },
+        {
+          "package": "cloudpickle",
+          "uncompressed_mb": 0.07,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "markupsafe",
+          "uncompressed_mb": 0.07,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "et_xmlfile",
+          "uncompressed_mb": 0.06,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "itsdangerous",
+          "uncompressed_mb": 0.05,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "blinker",
+          "uncompressed_mb": 0.02,
+          "compressed_mb": 0.01
+        },
+        {
+          "package": "cycler",
+          "uncompressed_mb": 0.02,
+          "compressed_mb": 0.01
+        }
+      ]
+    },
+    "new": {
+      "requirements": "requirements.txt",
+      "python": "3.12",
+      "platforms": [
+        "manylinux_2_28_x86_64",
+        "manylinux2014_x86_64"
+      ],
+      "transitive_dependencies_included": true,
+      "uncompressed_mb": 277.9,
+      "packages": [
+        {
+          "package": "scipy",
+          "uncompressed_mb": 111.7,
+          "compressed_mb": 35.29
+        },
+        {
+          "package": "numpy",
+          "uncompressed_mb": 57.02,
+          "compressed_mb": 16.66
+        },
+        {
+          "package": "pandas",
+          "uncompressed_mb": 39.65,
+          "compressed_mb": 10.89
+        },
+        {
+          "package": "scikit_learn",
+          "uncompressed_mb": 30.94,
+          "compressed_mb": 9.13
+        },
+        {
+          "package": "xgboost_cpu",
+          "uncompressed_mb": 18.56,
+          "compressed_mb": 5.71
+        },
+        {
+          "package": "psycopg_binary",
+          "uncompressed_mb": 10.81,
+          "compressed_mb": 3.92
+        },
+        {
+          "package": "narwhals",
+          "uncompressed_mb": 2.15,
+          "compressed_mb": 0.51
+        },
+        {
+          "package": "sentry_sdk",
+          "uncompressed_mb": 1.12,
+          "compressed_mb": 0.32
+        },
+        {
+          "package": "joblib",
+          "uncompressed_mb": 0.93,
+          "compressed_mb": 0.31
+        },
+        {
+          "package": "psycopg",
+          "uncompressed_mb": 0.8,
+          "compressed_mb": 0.23
+        },
+        {
+          "package": "werkzeug",
+          "uncompressed_mb": 0.77,
+          "compressed_mb": 0.23
+        },
+        {
+          "package": "tzdata",
+          "uncompressed_mb": 0.58,
+          "compressed_mb": 0.35
+        },
+        {
+          "package": "jinja2",
+          "uncompressed_mb": 0.5,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "urllib3",
+          "uncompressed_mb": 0.46,
+          "compressed_mb": 0.14
+        },
+        {
+          "package": "click",
+          "uncompressed_mb": 0.45,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "flask",
+          "uncompressed_mb": 0.34,
+          "compressed_mb": 0.1
+        },
+        {
+          "package": "python_dateutil",
+          "uncompressed_mb": 0.32,
+          "compressed_mb": 0.09
+        },
+        {
+          "package": "pyshp",
+          "uncompressed_mb": 0.3,
+          "compressed_mb": 0.08
+        },
+        {
+          "package": "certifi",
+          "uncompressed_mb": 0.23,
+          "compressed_mb": 0.13
+        },
+        {
+          "package": "threadpoolctl",
+          "uncompressed_mb": 0.11,
+          "compressed_mb": 0.03
+        },
+        {
+          "package": "markupsafe",
+          "uncompressed_mb": 0.07,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "itsdangerous",
+          "uncompressed_mb": 0.05,
+          "compressed_mb": 0.02
+        },
+        {
+          "package": "blinker",
+          "uncompressed_mb": 0.02,
+          "compressed_mb": 0.01
+        }
+      ]
+    }
+  },
+  "repository_footprint": {
+    "tracked_files": 177,
+    "uploaded_files": 122,
+    "ignored_files": 55,
+    "uploaded_mb": 2.41,
+    "ignored_mb": 110.17,
+    "by_top_level": {
+      "models": 0.8,
+      "(root files)": 0.75,
+      "data": 0.49,
+      "static": 0.21,
+      "templates": 0.15
+    },
+    "largest_uploaded": [
+      {
+        "path": "models/flood_model.pkl",
+        "mb": 0.711
+      },
+      {
+        "path": "data/hydrobasins/station_upstream_basins.json",
+        "mb": 0.159
+      },
+      {
+        "path": "data/global/gfd_events.csv",
+        "mb": 0.148
+      },
+      {
+        "path": "app.py",
+        "mb": 0.119
+      },
+      {
+        "path": "static/js/main.js",
+        "mb": 0.11
+      },
+      {
+        "path": "static/css/main.css",
+        "mb": 0.037
+      },
+      {
+        "path": "templates/index.html",
+        "mb": 0.036
+      },
+      {
+        "path": "models/roc_curve.png",
+        "mb": 0.035
+      },
+      {
+        "path": "static/roc_curve.png",
+        "mb": 0.035
+      },
+      {
+        "path": "models/feature_importance.png",
+        "mb": 0.031
+      },
+      {
+        "path": "static/feature_importance.png",
+        "mb": 0.031
+      },
+      {
+        "path": "regional_calibrator.py",
+        "mb": 0.03
+      },
+      {
+        "path": "MODEL_QUALITY.md",
+        "mb": 0.029
+      },
+      {
+        "path": "ingest_flood_reports.py",
+        "mb": 0.029
+      },
+      {
+        "path": "evaluate_on_real_floods.py",
+        "mb": 0.027
+      }
+    ]
+  },
+  "unmeasurable_without_credentials": [
+    "Python 3.12 runtime image and its stdlib (Vercel adds it to the function)",
+    "platform layer overhead"
+  ]
+}

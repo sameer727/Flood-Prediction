@@ -47,6 +47,13 @@ def _load_secret_key():
     if env_key:
         return env_key
 
+    if IS_PRODUCTION or os.environ.get('VERCEL'):
+        # A generated key on a read-only serverless filesystem cannot be persisted, so every
+        # cold start would silently invalidate all sessions. Require the environment instead.
+        raise RuntimeError(
+            'SECRET_KEY must be set in the environment (APP_ENV=production or a serverless '
+            'host). Generate one with: python -c "import secrets; print(secrets.token_hex(32))"')
+
     key_file = project_path('.secret_key')
     try:
         if os.path.exists(key_file):

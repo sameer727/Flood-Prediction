@@ -1,0 +1,11 @@
+# Load testing only (run_load_test.py, run_locust_load_test.py, locustfile.py).
+#
+#   pip install -r requirements-loadtest.txt
+#
+# playwright alone is 170.5 MB uncompressed and locust pulls gevent: none of this belongs in a
+# production bundle, which is why the single old requirements.txt produced a 919.60 MB function.
+-r requirements-dev.txt
+requests>=2.32
+psutil>=6
+locust>=2.32
+playwright>=1.49

@@ -1,28 +1,35 @@
-numpy
-pandas
-scikit-learn
-xgboost
-openpyxl
-joblib
-flask
-matplotlib
-seaborn
-gunicorn
-# Windows has no gunicorn: use `waitress-serve --port 5001 app:app`
-waitress
+# Runtime dependencies only: exactly what serving the Flask app needs.
+#
+# Everything here is imported (directly or transitively) by app.py. Training, GIS and
+# load-testing packages live in requirements-training.txt / requirements-geo.txt /
+# requirements-dev.txt, because Vercel packages every installed dependency into the function
+# bundle: the previous single file produced a 919.60 MB function and LAMBDA_SIZE_EXCEEDED.
+#
+# Pins are exact for the numerical stack on purpose: the production model is a pickled
+# scikit-learn pipeline, and unpickling it under a different scikit-learn version changes
+# predictions (verified: sklearn 1.10 produced a degenerate result). Package resolution is
+# allowed to drift only for pure-python helpers.
 
-# Optional PostgreSQL driver (only needed when DATABASE_URL is set)
-psycopg[binary]
+flask==3.1.3
+numpy==2.5.0
+pandas==3.0.3
+scipy==1.18.0
+scikit-learn==1.9.0
+joblib==1.5.3
 
-# Tooling used by the scripts in this repository (not required to serve the app)
-requests
-psutil
-locust
-playwright
+# CPU-only XGBoost. The plain `xgboost` wheel on Linux pulls nvidia-nccl (GPU
+# collective-comms) and is 191.8 MB uncompressed; `xgboost-cpu` is 18.6 MB with no NVIDIA
+# dependency and loads this model bit-for-bit identically (see deploy/VERCEL_DEPLOYMENT.md).
+# Never install both.
+xgboost-cpu==3.3.0
 
-# HydroBASINS polygon reading without GDAL/fiona (pure-python shapefile parser)
-pyshp>=2.3,<4
+# PostgreSQL driver. Required in production: Vercel's filesystem is read-only, so SQLite
+# cannot hold persistent data there.
+psycopg[binary]==3.3.10
 
-# Optional error tracking. Inert unless SENTRY_DSN is set (see deploy/README.md).
-# Pinned so an upstream release cannot change what is captured in production.
+# HydroBASINS polygon reading without GDAL/fiona (pure-python shapefile parser).
+# Imported at runtime by hydrobasins_catchment, which app.py imports.
+pyshp==3.2.0
+
+# Optional error tracking, inert unless SENTRY_DSN is set.
 sentry-sdk[flask]==2.19.2
