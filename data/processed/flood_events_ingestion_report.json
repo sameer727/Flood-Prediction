@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-15 05:55:54Z",
+  "min_year": 2019,
+  "states_modelled": 30,
+  "sources": {
+    "emdat": {
+      "files": [],
+      "status": "no files in data/raw/flood_reports/emdat/"
+    },
+    "indofloods": {
+      "files": [],
+      "status": "no events file in data/raw/flood_reports/indofloods/"
+    },
+    "sdma_ndma": {
+      "files": [],
+      "rows": 0,
+      "kept": 0
+    },
+    "curated": {
+      "file": "flood_events_curated.csv",
+      "rows": 15,
+      "kept": 15
+    }
+  },
+  "rows_in": 15,
+  "rows_valid": 15,
+  "rows_rejected": 0,
+  "deduplication": {
+    "pre_dedup": 15,
+    "post_dedup": 15,
+    "merged_away": 0,
+    "pre_by_source": {
+      "curated": 15
+    },
+    "post_by_source": {
+      "curated": 15
+    },
+    "multi_source_events": 0
+  },
+  "events_out": 15,
+  "events_by_source": {
+    "curated": 15
+  },
+  "events_by_state": {
+    "Kerala": 3,
+    "Maharashtra": 1,
+    "Assam": 4,
+    "Bihar": 1,
+    "Telangana": 1,
+    "Uttarakhand": 1,
+    "Karnataka": 1,
+    "Himachal Pradesh": 1,
+    "Sikkim": 1,
+    "Andhra Pradesh": 1
+  },
+  "date_precision": {
+    "exact": 15
+  },
+  "errors": [],
+  "error_count": 0,
+  "unmatched_state_rows": 0
+}

@@ -1,0 +1,2 @@
+report_id,state,districts,river_basin,station_id,start_date,end_date,severity,peak_level_m,peak_discharge_cumecs,fatalities,affected,source_ref,date_precision,notes
+AS-2024-06-18,Assam,Dhemaji|Lakhimpur,Brahmaputra,TEZPUR,2024-06-18,2024-06-24,severe_flood,9.42,41200,4,86000,https://sdma.assam.gov.in/bulletin/2024-06-18,exact,example row - replace with a real bulletin

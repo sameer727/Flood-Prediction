@@ -54,3 +54,30 @@ cache age) is queryable at `/api/data-status`, so a stale feed is visible instea
 | Flood events 2019-2024 | provisional hand-curated, 15 events | `data/global/flood_events_curated.csv`, `--include-curated` |
 | Real gauge stage (CWC) | blocked: JS app, no documented endpoint | River Water Level stays a rating-curve proxy |
 | India-WRIS live reservoir API | blocked: no stable free endpoint | fill the local file by hand or from a scheduled export |
+
+
+## Real flood report ingestion (Task #1, 2026-12-15)
+
+Ground truth past the GFD 2018 cutoff now comes through a validated pipeline rather
+than a hand-edited CSV:
+
+    data/raw/flood_reports/{emdat,indofloods,sdma_ndma}/   drop zones
+    python ingest_flood_reports.py --min-year 2019
+    -> data/processed/flood_events_canonical.csv
+    -> data/processed/flood_events_ingestion_report.json
+
+Contracts: `flood_event_schema.py` (strict validation, alias normalisation, deterministic
+ids), `data/raw/flood_reports/README_SCHEMA.md` (source-by-source column rules),
+`--quarantine-invalid` (rejected rows + exact reasons), and deterministic deduplication
+with precedence `indofloods > sdma_ndma > curated > emdat`.
+
+`evaluate_on_real_floods.py` now prints the unchanged 2018 GFD baseline plus two
+canonical windows (2019+ and the strict 2022-07-25 -> 2024-12-31 holdout). Thresholds are
+read from `decision_policy.json` and never re-fitted, so the two tables stay comparable.
+
+**Finding to fix next:** `state_profiles.json` reference gauges cross state borders -
+Karnataka -> Panaji (203 km, Goa's gauge) and Sikkim -> Bhagalpur (296 km, Bihar's gauge).
+The evaluator refuses to attribute a flood across more than 200 km and reports those two
+events as unmatched rather than scoring the wrong river. Re-deriving the references with
+one-gauge-per-state assignment is the follow-up; it also affects per-state cutoffs, the
+atlas and the alert subscriptions for those two states.
