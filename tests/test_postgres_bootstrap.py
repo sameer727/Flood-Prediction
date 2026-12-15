@@ -212,3 +212,14 @@ def test_row_factory_maps_the_selected_columns():
     assert row['User_ID'] == 11
     assert row['Password'] == 'secret-hash'
     assert dict(row) == {'user_id': 11, 'password': 'secret-hash'}
+
+
+def test_rows_support_positional_access_like_sqlite():
+    """'SELECT COUNT(*) ...'[0] is used for dashboard aggregates."""
+    import db as database
+
+    row = database.CaseInsensitiveRow([('count', 42)])
+    assert row[0] == 42
+    assert row['count'] == 42
+    assert row.get(0) == 42
+    assert row.get(5, 'missing') == 'missing'

@@ -194,6 +194,10 @@ class CaseInsensitiveRow(dict):
         return None
 
     def __getitem__(self, key):
+        # sqlite3.Row also supports positional access ('SELECT COUNT(*) ...')[0], which the app
+        # uses for aggregates; keep that working on PostgreSQL.
+        if isinstance(key, int):
+            return list(dict.values(self))[key]
         try:
             return dict.__getitem__(self, key)
         except KeyError:
@@ -205,7 +209,7 @@ class CaseInsensitiveRow(dict):
     def get(self, key, default=None):
         try:
             return self[key]
-        except KeyError:
+        except (KeyError, IndexError):
             return default
 
     def __contains__(self, key):
