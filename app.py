@@ -2817,6 +2817,8 @@ def legacy_import():
         try:
             users = connection.execute(
                 'SELECT User_ID, Email, Role FROM users ORDER BY User_ID').fetchall()
+            # CaseInsensitiveRow is a mapping: list(row) yields keys, so name the fields
+            users = [[u['User_ID'], u['Email'], u['Role']] for u in users]
             counts = {}
             for table in ('predictions', 'weather_data', 'alert_subscriptions'):
                 counts[table] = connection.execute(
