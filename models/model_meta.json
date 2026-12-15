@@ -12,24 +12,26 @@
     "Reservoir Level",
     "Soil Moisture"
   ],
-  "trained_at_utc": "20261214T184425458060Z",
+  "trained_at_utc": "20261215T054437854203Z",
   "test_metrics": {
-    "Accuracy": 0.9517797017797017,
-    "Precision": 0.7092651757188498,
-    "Recall": 0.3626265926167919,
-    "F1": 0.4798962386511025,
-    "ROC_AUC": 0.9495097321335682,
-    "PR_AUC": 0.5999148419887487,
+    "Accuracy": 0.951278659611993,
+    "Precision": 0.7097203728362184,
+    "Recall": 0.34825220516171185,
+    "F1": 0.4672364672364672,
+    "ROC_AUC": 0.9489236386213676,
+    "PR_AUC": 0.5927160676793303,
     "Confusion_Matrix": [
       [
-        46380,
-        455
+        46399,
+        436
       ],
       [
-        1951,
-        1110
+        1995,
+        1066
       ]
-    ]
+    ],
+    "Brier": 0.0391,
+    "ECE": 0.0184
   },
   "all_models_comparison": {
     "XGBoost baseline": {
@@ -94,7 +96,7 @@
       {
         "path": "data\\dated\\flood_dated.csv",
         "rows": 199584,
-        "sha256": "844ef7d0cda218a4271cd0c2264f57173d7023c8f6c9e483f6797a122df14819"
+        "sha256": "4262e51d328113d418e325bcdefccae1f983d419602e49c4ebde11023086fd62"
       }
     ],
     "input_rows": 199584,

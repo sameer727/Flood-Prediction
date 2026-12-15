@@ -440,3 +440,60 @@ dataset size, GFD-only and curated-inclusive real-flood metrics with cutoff
 tables, decision policy, data freshness). `/model-performance` renders it and
 `/atlas` lists every state's reference gauge with thresholds, cutoff and a
 client-side live outlook fetch (one request every 300 ms, within the rate limit).
+
+## 15. Calibration integrity: two leakage paths closed (2026-12-15)
+
+An audit against the strict time-series guardrails found two places where a number
+shipped to users had been fitted on rows it should not have seen.
+
+**Leak 1 - calibrator fitted on training rows.** The final model was refitted on the
+train+validation window (0-75%) and then sigmoid-calibrated on validation rows it had
+just been trained on. Mid-band probabilities therefore looked better than they were.
+Fixed: the model is fitted on the training window only (0-60%), calibrated on the
+validation window only (60-75%), and the last 25% stays untouched as a test window.
+
+**Leak 2 - thresholds and the conformal width fitted on the whole timeline.** The
+per-state F2/cost cutoffs were derived from every row (including the 25% holdout) and
+the conformal quantile from rows the deployed model had trained on. Fixed: all cutoffs
+and the conformal width are fitted on the validation window only, with the
+finite-sample correction `ceil((n+1)*coverage)/n`, and the holdout window is reported
+afterwards but never used to choose anything.
+
+Verification of the fix (tests/test_decision_policy.py): permuting the holdout labels
+and re-running the policy builder must leave the cutoffs and the conformal width
+byte-identical. It does.
+
+Shipped model promoted to the leak-free variant (backup:
+`models/backups/before-leakfree-calibration-20261215T054457Z/`) because the leak never
+closes while the deployed model has seen the validation window it is calibrated on.
+
+Real-flood yardstick, curated fixture, out-of-time 2022-2024 (1,183 flood days):
+
+| model | ROC AUC | PR AUC | precision at 0.15 | recall at 0.15 |
+|---|---|---|---|---|
+| previous (calibrated in-sample) | 0.975 | 0.416 | 0.339 | 0.567 |
+| leak-free (shipped) | 0.972 | 0.419 | 0.346 | 0.581 |
+
+Ranking is a tie within noise; the leak-free model is better at the operating point.
+GFD-only 2018: AUC 0.877 / PR 0.439 (was 0.881 / 0.441).
+
+Now reported for the first time, on data nothing was fitted to (holdout 2022-07-25 to
+2024-12-31, 47,808 rows):
+
+| metric | value |
+|---|---|
+| F2 at the cost cutoff | 0.644 |
+| missed-flood rate | 16.6% |
+| Brier score | 0.0391 |
+| expected calibration error | 0.0184 |
+| conformal coverage (nominal 90%) | 86.9% |
+
+The gap between validation ECE 0.0039 and holdout ECE 0.0184 is real calibration
+drift, and it is what the leakage had been hiding. Conformal coverage sits at 86.9%
+against the 90% claim: with 0/1 labels the residual distribution is coarse, so the
+achievable width is quantised - the honest number is reported rather than widened
+until it looks right.
+
+23 of 30 states now have their own supported cutoff (at least 60 validation rows and
+8 flood days); the other seven fall back to the global cutoff instead of shipping a
+cutoff fitted on a handful of points.

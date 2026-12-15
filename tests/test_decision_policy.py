@@ -3,6 +3,7 @@ import json
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import app
@@ -36,12 +37,65 @@ def test_policy_file_has_states_and_conformal():
     assert 0.0 <= entry['precision'] <= 1.0 and 0.0 <= entry['recall'] <= 1.0
 
 
+def test_policy_is_fitted_on_validation_only_and_reports_a_holdout():
+    """Guardrail: nothing in the shipped policy may be fitted on the test window."""
+    payload = json.load(open(POLICY_PATH, encoding='utf-8'))
+    assert 'validation window only' in payload['fitted_on']
+    holdout = payload['holdout']
+    assert holdout, 'the held-out test window must be reported'
+    for key in ('f2', 'brier', 'ece', 'missed_flood_rate'):
+        assert key in holdout['at_cutoff'], key
+    coverage = payload['conformal']['empirical_coverage_on_holdout']
+    assert 0.0 < coverage <= 1.0
+
+
+def test_policy_is_invariant_to_the_test_window_labels():
+    """Leakage test: permuting the holdout labels must not change the policy."""
+    rng = np.random.RandomState(11)
+    rows = 1200
+    frame = pd.DataFrame({
+        'Date': pd.date_range('2020-01-01', periods=rows, freq='D'),
+        'Station': ['Gauge A'] * 600 + ['Gauge B'] * 600,
+        'Target': (rng.uniform(size=rows) < 0.10).astype(int),
+    })
+    probabilities = np.clip(frame['Target'].to_numpy() * 0.55
+                            + rng.uniform(0, 0.45, rows), 0, 1)
+    station_for_state = {'State A': 'Gauge A', 'State B': 'Gauge B'}
+    first = policy.build_policy(frame, probabilities, station_for_state)
+
+    tampered = frame.copy()
+    tampered.loc[tampered.index[int(rows * 0.75):], 'Target'] = 1 - \
+        tampered.loc[tampered.index[int(rows * 0.75):], 'Target']
+    second = policy.build_policy(tampered, probabilities, station_for_state)
+
+    assert first[0]['cost_cutoff'] == second[0]['cost_cutoff']
+    assert first[2] == second[2], 'the conformal width must not see holdout labels'
+
+
 def test_thresholds_for_finds_a_separating_cutoff():
-    probabilities = np.array([0.01, 0.02, 0.05, 0.80, 0.90, 0.95])
-    labels = np.array([0, 0, 0, 1, 1, 1])
+    rng = np.random.RandomState(7)
+    negatives = rng.uniform(0.01, 0.10, 300)
+    positives = rng.uniform(0.70, 0.95, 60)
+    probabilities = np.concatenate([negatives, positives])
+    labels = np.concatenate([np.zeros(300, int), np.ones(60, int)])
     stats = policy.thresholds_for(probabilities, labels)
-    assert 0.05 < stats['cost_cutoff'] <= 0.80
-    assert stats['precision'] == 1.0 and stats['recall'] == 1.0
+    assert stats['supported'] is True
+    # cost-optimal lands at the bottom edge of the negative band: all positives
+    # caught, almost no false alarms - that is the correct behaviour here
+    assert 0.05 < stats['cost_cutoff'] <= 0.70
+    # the cost-optimal point sits at the edge of the negative band, so a few
+    # negatives come along with every positive
+    assert stats['precision'] >= 0.9 and stats['recall'] == 1.0
+    assert stats['missed_flood_rate'] == 0.0
+    assert 0.0 <= stats['brier'] <= 1.0 and 0.0 <= stats['ece'] <= 1.0
+
+
+def test_thin_groups_are_reported_as_unsupported():
+    """A state with a handful of rows must not get its own shipped cutoff."""
+    stats = policy.thresholds_for(np.array([0.01, 0.02, 0.05, 0.80, 0.90, 0.95]),
+                                  np.array([0, 0, 0, 1, 1, 1]))
+    assert stats['supported'] is False
+    assert 'cost_cutoff' not in stats
 
 
 def test_predict_reports_policy_and_conformal_interval():

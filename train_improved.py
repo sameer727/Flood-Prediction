@@ -11,6 +11,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.impute import SimpleImputer
+
+import calibration_metrics
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
@@ -150,10 +152,13 @@ def main():
     params = fitted[selected].get_params()
     params.pop('early_stopping_rounds', None)
     params['n_estimators'] = fitted[selected].best_iteration + 1
-    transform.fit(Xdev)
+    # Leakage guard: the production model is fitted on the TRAINING window only and
+    # calibrated on the VALIDATION window only. Fitting on dev (train+val) and then
+    # calibrating on val would fit the calibrator on rows the model already saw,
+    # which makes mid-band probabilities look better than they are.
     final_model = XGBClassifier(**params)
-    print(f'Refitting {selected}: {params["n_estimators"]} rounds on {len(Xdev)} rows', flush=True)
-    final_model.fit(transformed(Xdev), ydev)
+    print(f'Refitting {selected}: {params["n_estimators"]} rounds on {len(Xtrain)} rows', flush=True)
+    final_model.fit(transformed(Xtrain), ytrain)
     calibration = 'none'
     if args.calibrate:
         from sklearn.calibration import CalibratedClassifierCV
@@ -169,6 +174,8 @@ def main():
     test = transformed(Xtest)
     probability = final_model.predict_proba(test)[:, 1]
     test_metrics = metrics(ytest, probability)
+    test_metrics['Brier'] = round(calibration_metrics.brier_score(ytest, probability), 4)
+    test_metrics['ECE'] = round(calibration_metrics.expected_calibration_error(ytest, probability), 4)
     prior = None
     if (output / 'flood_model.pkl').exists() and (output / 'scaler.save').exists():
         old_model = joblib.load(output / 'flood_model.pkl')
