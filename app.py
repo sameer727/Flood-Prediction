@@ -2824,4 +2824,6 @@ def legacy_import():
         totals = legacy_migration.migrate(writable, url, apply=apply, out=lines.append)
     except Exception as err:
         return jsonify({"success": False, "error": f"{type(err).__name__}: {err}", "log": lines}), 500
-    return jsonify({"success": True, "applied": apply, "totals": totals, "log": lines})
+    import migrate_legacy_data as _ml
+    return jsonify({"success": True, "applied": apply, "code": _ml.CODE_VERSION,
+                    "totals": totals, "log": lines})

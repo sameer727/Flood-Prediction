@@ -29,6 +29,8 @@ import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
 # order matters: parents before children (foreign keys)
+CODE_VERSION = 'legacy-import-v7'
+
 TABLES = (
     'users',
     'weather_data',
@@ -60,17 +62,12 @@ def target_columns(connection, is_postgres, table):
             'SELECT column_name FROM information_schema.columns WHERE table_name = %s',
             (table,)).fetchall()
         if not rows:
-            where = connection.execute(
-                'SELECT current_schema(), current_database(),'
-                ' (SELECT count(*) FROM information_schema.tables'
-                '  WHERE table_schema NOT IN (%s, %s))',
-                ('pg_catalog', 'information_schema')).fetchone()
-            tables = connection.execute(
-                'SELECT tablename FROM pg_tables WHERE schemaname NOT IN (%s, %s) LIMIT 8',
-                ('pg_catalog', 'information_schema')).fetchall()
+            listing = connection.execute(
+                "SELECT table_schema, table_name FROM information_schema.tables"
+                " WHERE table_schema NOT IN ('pg_catalog', 'information_schema') LIMIT 12"
+            ).fetchall()
             raise RuntimeError(
-                f'no columns visible for {table}; schema={where[0]} db={where[1]}'
-                f' user_tables={where[2]} t={tables}')
+                f'table {table!r} not visible to information_schema; user tables: {listing}')
         return {r[0] for r in rows}
     return {r[1] for r in connection.execute(f'PRAGMA table_info({table})')}
 
@@ -136,6 +133,9 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     database.IS_POSTGRES, database.DATABASE_READY = is_pg, True
     try:
         database.ensure_schema(target)
+        if is_pg:
+            present = database.base_tables_present(target)
+            out(f'after ensure_schema: base_tables_present={present}')
     finally:
         database.IS_POSTGRES, database.DATABASE_READY = previous
 
