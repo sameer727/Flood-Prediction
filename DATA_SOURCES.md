@@ -237,3 +237,46 @@ Resume with:
 `backfill_upstream.py` reports exact `X/62` progress, treats a batch that stores nothing as
 rate limiting (Open-Meteo returns 429 without `Retry-After`), and never writes a station
 whose cells are incomplete.
+
+
+---
+
+## LGD administrative identifiers (Phase 1 probe, 2026-12-15)
+
+The brief for Phase 1 asks for official Local Government Directory codes. Probe results:
+
+| Endpoint | Result |
+|---|---|
+| `https://lgdirectory.gov.in/` | 200, Liferay/JSF shell page |
+| `https://lgdirectory.gov.in/login.htm` | **HTTP 501** (no anonymous session) |
+| `https://lgdirectory.gov.in/reportVillagewiseSearch.do` | **HTTP 404** |
+| `https://panchayat.gov.in/lgd/` | 200, marketing shell, no data endpoints |
+| `https://data.gov.in/catalog/local-government-directory-lgd` | 200, Nuxt SSR page; bulk resources require an API key |
+| `https://api.data.gov.in/resource/...?format=json` | **HTTP 400** without `api-key` |
+
+**Conclusion:** LGD bulk data is not obtainable anonymously. Nothing was scraped and **no LGD
+code was invented**. What ships instead:
+
+* `import_lgd.py` - validates an LGD export you obtained yourself (column aliases, entity-type
+  normalisation, duplicate handling, rename/merge history, India-bbox coordinate check) and
+  fails loudly on anything it cannot trust;
+* `build_admin_registry.py` - typed registry over GADM with the full required field set, and a
+  matcher that reports `exact_name` / `ambiguous` / `unmatched` / `unavailable` instead of
+  guessing. With no export present, every `lgd_code` is `null` and every status is
+  `unavailable`;
+* `data/atlas/lgd_mapping_report.json` - per-entity match status, cross-state name collisions
+  and the GADM claim-duplicate merges.
+
+### GADM claim duplicates found
+
+GADM stores disputed districts twice: under the India claim (`IND.*`) and an alternate claim
+line (`Z07.*` for Arunachal Pradesh, `Z04.*`/`Z09.*` for Himachal Pradesh, `Z0*` for
+Uttarakhand). Nine name groups, ten extra records. The registry merges them onto the `IND.*`
+record, unions their sub-districts by name, and records `claim_variants` on the surviving
+district, so the administrative total is **654 districts**, not the 664 in the raw GADM layer.
+
+### Licensing consequence
+
+`gadm.org/license.html` states that redistribution and commercial use are not allowed without
+prior permission, so the atlas artifacts are now **gitignored** and rebuilt locally
+(`data/atlas/README.md`). See `DATA_LICENSES.md` and `data_provenance.json`.

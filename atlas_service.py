@@ -38,7 +38,8 @@ def load(force: bool = False) -> Dict[str, Any]:
     path = ARTIFACT
     if not os.path.exists(path):
         return {'available': False, 'reason': 'atlas artifact missing',
-                'note': 'run: python build_district_atlas.py', 'states': []}
+                'note': ('run: python fetch_admin_boundaries.py && python '
+                        'build_district_atlas.py (GADM data is not redistributed)'), 'states': []}
     mtime = os.path.getmtime(path)
     if (not force and _CACHE['payload'] is not None and _CACHE['mtime'] == mtime):
         return _CACHE['payload']

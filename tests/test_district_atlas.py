@@ -23,13 +23,18 @@ import atlas_service
 import build_district_atlas as builder
 
 ARTIFACT = os.path.join(ROOT, 'data', 'atlas', 'india_admin_hierarchy.json.gz')
+
+pytestmark = pytest.mark.skipif(not os.path.exists(ARTIFACT),
+                               reason="atlas artifact not built (GADM terms: build locally)")
+
 STATION_STATES = os.path.join(ROOT, 'data', 'dated', 'station_states.csv')
 PROFILES = os.path.join(ROOT, 'data', 'dated', 'state_profiles.json')
 
 
 @pytest.fixture(scope='module')
 def payload():
-    assert os.path.exists(ARTIFACT), 'run: python build_district_atlas.py'
+    if not os.path.exists(ARTIFACT):
+        pytest.skip('atlas artifact not built; run build_district_atlas.py')
     return atlas_service.load(force=True)
 
 

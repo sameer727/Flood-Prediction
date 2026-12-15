@@ -46,3 +46,12 @@ data/dated/upstream_features.csv
 # derived reservoir features (regenerated; all-NaN until a telemetry feed exists)
 data/dated/reservoir_features.csv
 reservoir_*.txt
+
+# GADM licence: "Redistribution, or commercial use, is not allowed without prior permission."
+# (https://gadm.org/license.html) The atlas and registry artifacts are GADM derivatives, so
+# they are NOT redistributed here: rebuild them locally with
+#   python fetch_admin_boundaries.py && python build_district_atlas.py
+#   python build_admin_registry.py
+data/atlas/*.gz
+data/atlas/*.json
+!data/atlas/README.md

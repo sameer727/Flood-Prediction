@@ -118,6 +118,13 @@ on the validation window, and the holdout is never used for fitting.
    adjusted away.
 5. High probability bins over-predict: the 0.9–1.0 bin predicts 0.954 and observes 0.729.
 6. Glacial lake outbursts, embankment breaches and drainage failures are outside the feature set.
+7. Administrative boundaries come from GADM 4.1, which forbids redistribution: the atlas
+   artifact is **not** in this repository. Build it locally with
+   `python fetch_admin_boundaries.py && python build_district_atlas.py && python build_admin_registry.py`
+   (see `data/atlas/README.md`). Without it the app runs and the atlas page shows an empty state.
+8. LGD (Local Government Directory) codes are not bundled either - `import_lgd.py` consumes an
+   export you obtain yourself, and until then every `lgd_code` is `null` with an explicit
+   `unavailable` status.
 
 ---
 
@@ -130,11 +137,17 @@ model_transparency.py  the dashboard payload (single source of truth)
 live_features.py       inference-time upstream features (parity with training)
 templates/, static/    UI (dark mode, responsive)
 models/                shipped model artifacts + backups/
-data/                  committed artifacts; heavy training data is gitignored
+build_admin_registry.py  typed state/district/sub-district registry + LGD matcher
+import_lgd.py          validated importer for a user-supplied LGD export
+build_provenance.py    regenerates data_provenance.json (licences + artifact hashes)
+data/                  committed artifacts; GADM derivatives and heavy data are gitignored
 deploy/, .github/      Docker, compose, docs, CI workflows
 tests/                 hermetic test suite
 ```
 
-More detail: `DATA_SOURCES.md` (every data source and its probe status), `MODEL_QUALITY.md`
+More detail: `DATA_SOURCES.md` (every data source and its probe status), `DATA_LICENSES.md`
+(licence terms per dataset and what is therefore not redistributed), `data_provenance.json`
+(machine-readable, hash-checked with `python build_provenance.py --check`), `TASKS.md`
+(the task/phase register), `MODEL_QUALITY.md`
 (ablation history and rejected candidates), `SECURITY_AUDIT.md`, `TRAINING_REPORT.md`,
 `deploy/README.md`.

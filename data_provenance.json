@@ -1,0 +1,299 @@
+{
+  "generated_at": "2026-12-15T11:58:04Z",
+  "git_commit": "99d475cc1f1675d14a9ba74797656d482bbc32ad",
+  "note": "Artifacts marked present:false are intentionally not redistributed; see DATA_LICENSES.md and the build_scripts column.",
+  "sources": [
+    {
+      "dataset": "GADM 4.1 administrative boundaries",
+      "organization": "GADM (University of California, Davis)",
+      "url": "https://gadm.org/download_country.html",
+      "version": "4.1",
+      "retrieved": "2026-12-15",
+      "license": "Free for academic and non-commercial use; redistribution and commercial use not allowed without prior permission",
+      "license_url": "https://gadm.org/license.html",
+      "license_verified": true,
+      "redistribution": "prohibited_without_permission",
+      "commercial_use": "prohibited_without_permission",
+      "attribution": "Administrative boundaries: GADM 4.1",
+      "bundled": false,
+      "build_scripts": [
+        "fetch_admin_boundaries.py",
+        "build_district_atlas.py",
+        "build_admin_registry.py"
+      ],
+      "derivatives": [
+        "data/atlas/india_admin_hierarchy.json.gz",
+        "data/atlas/district_atlas_report.json",
+        "data/atlas/admin_registry.json.gz",
+        "data/atlas/lgd_mapping_report.json"
+      ]
+    },
+    {
+      "dataset": "Local Government Directory (LGD) administrative codes",
+      "organization": "Ministry of Panchayati Raj, Government of India",
+      "url": "https://lgdirectory.gov.in/",
+      "version": "user-supplied export",
+      "retrieved": null,
+      "license": "No explicit open licence found on the published portal pages; bulk download requires an interactive session",
+      "license_url": "https://lgdirectory.gov.in/",
+      "license_verified": false,
+      "redistribution": "unverified",
+      "commercial_use": "unverified",
+      "attribution": "Local Government Directory, Ministry of Panchayati Raj",
+      "bundled": false,
+      "build_scripts": [
+        "import_lgd.py",
+        "build_admin_registry.py"
+      ],
+      "derivatives": [
+        "data/atlas/lgd_entities.json.gz",
+        "data/atlas/lgd_import_manifest.json"
+      ]
+    },
+    {
+      "dataset": "Open-Meteo historical and forecast weather",
+      "organization": "Open-Meteo",
+      "url": "https://open-meteo.com/",
+      "version": "ERA5 archive / forecast API as of fetch date",
+      "retrieved": "2026-12-15",
+      "license": "Free tier for non-commercial use; data under CC BY 4.0 with attribution",
+      "license_url": "https://open-meteo.com/en/license",
+      "license_verified": false,
+      "redistribution": "attribution_required",
+      "commercial_use": "restricted_on_free_tier",
+      "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "bundled": false,
+      "build_scripts": [
+        "build_dated_dataset.py",
+        "catchment_rainfall.py",
+        "backfill_upstream.py",
+        "live_features.py"
+      ],
+      "derivatives": [
+        "data/dated/flood_dated.csv",
+        "data/dated/parts*",
+        "data/dated/upstream_rain_cells"
+      ]
+    },
+    {
+      "dataset": "GloFAS river discharge (reforecast)",
+      "organization": "Copernicus Emergency Management Service (JRC)",
+      "url": "https://ewds.climate.copernicus.eu/",
+      "version": "as of fetch date",
+      "retrieved": "2026-12-15",
+      "license": "Copernicus licence: free use with attribution",
+      "license_url": "https://www.copernicus.eu/en/access-data/copyright-and-licences",
+      "license_verified": false,
+      "redistribution": "attribution_required",
+      "commercial_use": "allowed_with_attribution",
+      "attribution": "Contains modified Copernicus Emergency Management Service information",
+      "bundled": false,
+      "build_scripts": [
+        "build_dated_dataset.py"
+      ],
+      "derivatives": [
+        "data/dated/flood_dated.csv"
+      ]
+    },
+    {
+      "dataset": "HydroBASINS / HydroRIVERS catchment boundaries",
+      "organization": "HydroSHEDS (WWF)",
+      "url": "https://www.hydrosheds.org/products/hydrobasins",
+      "version": "as of fetch date",
+      "retrieved": "2026-12-15",
+      "license": "Free for scientific and non-commercial use with attribution; vector redistribution restricted",
+      "license_url": "https://www.hydrosheds.org/about",
+      "license_verified": false,
+      "redistribution": "restricted",
+      "commercial_use": "unverified",
+      "attribution": "Catchment boundaries derived from HydroSHEDS/HydroBASINS",
+      "bundled": false,
+      "build_scripts": [
+        "fetch_hydrobasins.py",
+        "hydrobasins_catchment.py"
+      ],
+      "derivatives": [
+        "data/hydrobasins/reservoir_gauge_links.json"
+      ]
+    },
+    {
+      "dataset": "India-WRIS gauge observations",
+      "organization": "Central Water Commission / National Water Informatics Centre",
+      "url": "https://indiawris.gov.in/",
+      "version": "as of fetch date",
+      "retrieved": "2026-12-15",
+      "license": "Government of India publication; no explicit open licence located",
+      "license_url": "https://indiawris.gov.in/",
+      "license_verified": false,
+      "redistribution": "unverified",
+      "commercial_use": "unverified",
+      "attribution": "Gauge observations: India-WRIS, Central Water Commission",
+      "bundled": false,
+      "build_scripts": [
+        "build_dated_dataset.py",
+        "derive_station_states.py",
+        "derive_station_thresholds.py"
+      ],
+      "derivatives": [
+        "data/dated/flood_dated.csv",
+        "data/dated/station_states.csv",
+        "data/dated/station_thresholds.json"
+      ]
+    },
+    {
+      "dataset": "Global Flood Database 2018 reference labels",
+      "organization": "Cloud to Street / GFDL (Tellman et al. 2021)",
+      "url": "https://global-flood-database.cloudtostreet.info/",
+      "version": "2018 India subset",
+      "retrieved": "2026-12-15",
+      "license": "CC BY 4.0 per the dataset descriptor",
+      "license_url": "https://global-flood-database.cloudtostreet.info/",
+      "license_verified": false,
+      "redistribution": "attribution_required",
+      "commercial_use": "allowed_with_attribution",
+      "attribution": "Flood labels: Global Flood Database (Tellman et al., 2021)",
+      "bundled": false,
+      "build_scripts": [
+        "evaluate_on_real_floods.py --rebuild-labels"
+      ],
+      "derivatives": [
+        "data/processed/real_flood_eval.json"
+      ]
+    },
+    {
+      "dataset": "Canonical flood events 2019-2024",
+      "organization": "Assembled in this repository from public reporting (SDMA/NDMA reports, CWC flood reports, news)",
+      "url": "per-row source_url in the CSV",
+      "version": "15 events",
+      "retrieved": "2026-12-15",
+      "license": "Factual event records with per-row attribution",
+      "license_url": null,
+      "license_verified": true,
+      "redistribution": "allowed_with_attribution",
+      "commercial_use": "allowed",
+      "attribution": "See source_url column",
+      "bundled": true,
+      "build_scripts": [
+        "ingest_flood_reports.py"
+      ],
+      "derivatives": [
+        "data/processed/flood_events_canonical.csv",
+        "data/processed/flood_events.parquet"
+      ]
+    },
+    {
+      "dataset": "Reservoir registry (static dam facts)",
+      "organization": "Assembled in this repository from public dam records (CWC/NWIC listings, state irrigation departments)",
+      "url": "per-row provenance column",
+      "version": "13 dams",
+      "retrieved": "2026-12-15",
+      "license": "Factual records with provenance",
+      "license_url": null,
+      "license_verified": true,
+      "redistribution": "allowed_with_attribution",
+      "commercial_use": "allowed",
+      "attribution": "See provenance column",
+      "bundled": true,
+      "build_scripts": [
+        "reservoir_basin_link.py"
+      ],
+      "derivatives": [
+        "data/reservoir/reservoir_registry.csv"
+      ]
+    }
+  ],
+  "generated_artifacts": [
+    {
+      "path": "models/flood_model.pkl",
+      "present": true,
+      "bytes": 710776,
+      "sha256": "6991177d99951df414510542a8a407edf1716021d50523a1f9a7ffb5ac2fca82",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "models/scaler.save",
+      "present": true,
+      "bytes": 1729,
+      "sha256": "4df415cc5188a5d38c8b448d06b8494ef2544896bb90d6b256dee892a1639361",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "models/model_meta.json",
+      "present": true,
+      "bytes": 5176,
+      "sha256": "dd5ee4c5c1404ef68afe881643c2ec17f721eddee0293549ad8eb6c9353aca31",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "data/dated/decision_policy.json",
+      "present": true,
+      "bytes": 8876,
+      "sha256": "71cda69c4174e4622dd353bd01158b350846fa075c46fb6168e841bf6ef8ad83",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "data/dated/state_profiles.json",
+      "present": true,
+      "bytes": 16956,
+      "sha256": "43dd21ce349f81446a2458c739f0102202242f6c2d853f2fc75b0651a79ccf49",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "data/dated/calibration_reliability.json",
+      "present": true,
+      "bytes": 3214,
+      "sha256": "ca40c9de175d7c0cbca91e4c9a99cae633121d167f515d0436ef7589b20264dc",
+      "derived_from": [
+        "generated in-repo"
+      ]
+    },
+    {
+      "path": "data/processed/real_flood_eval.json",
+      "present": true,
+      "bytes": 7623,
+      "sha256": "00edef2871cb159d10d2990a4d4d981da26f36b231911f91ad083a1dfffe29a6",
+      "derived_from": [
+        "Global Flood Database 2018 reference labels"
+      ]
+    },
+    {
+      "path": "data/processed/flood_events_canonical.csv",
+      "present": true,
+      "bytes": 2968,
+      "sha256": "7e7c41afab40908eb648699336bf207c4ac5d07c2b5d06c0749d1dc0190e5d55",
+      "derived_from": [
+        "Canonical flood events 2019-2024"
+      ]
+    },
+    {
+      "path": "data/dated/station_states.csv",
+      "present": true,
+      "bytes": 5136,
+      "sha256": "e3ef8772da26d1b696996a2f42fbe8a595c7b2e7e8a3f26497dfb43cf582cc97",
+      "derived_from": [
+        "India-WRIS gauge observations"
+      ]
+    }
+  ],
+  "summary": {
+    "sources": 9,
+    "bundled_sources": 2,
+    "licence_verified": 3,
+    "redistribution_blocked": [
+      "GADM 4.1 administrative boundaries",
+      "Local Government Directory (LGD) administrative codes",
+      "HydroBASINS / HydroRIVERS catchment boundaries",
+      "India-WRIS gauge observations"
+    ]
+  }
+}
