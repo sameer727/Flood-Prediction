@@ -75,8 +75,8 @@ for path in ('/dashboard', '/Predict', '/history'):
 payload = {
     'Annual_Rainfall': 2400, 'Seasonal_Rainfall': 1800, 'Cloud_Cover': 80,
     'Humidity': 88, 'Temperature': 27, 'River_Water_Level': 7.5,
-    'Drainage_Capacity': 1200, 'Water_Flow': 950, 'Reservoir_Level': 82,
-    'Soil_Moisture': 0.42, 'State': 'Assam', 'log_run': True,
+    'Drainage_Capacity': 62, 'Water_Flow': 950, 'Reservoir_Level': 82,
+    'Soil_Moisture': 42, 'State': 'Assam', 'log_run': True,
 }
 status, body, ms = call('/api/predict', json_body=payload)
 prediction = {}

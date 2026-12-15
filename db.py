@@ -219,8 +219,18 @@ class CaseInsensitiveRow(dict):
 
 
 def _case_insensitive_row_factory(cursor):
-    """psycopg row factory: same mapping type, tolerant of identifier folding."""
-    names = [column.name for column in cursor.description]
+    """psycopg row factory: same mapping type, tolerant of identifier folding.
+
+    psycopg calls this for every statement, including INSERT/UPDATE where there is no result
+    set and ``cursor.description`` is None. Iterating that None raised
+    "'NoneType' object is not iterable" on every write in production (registration tokens, alert
+    subscriptions). With no columns, the raw tuple is returned unchanged.
+    """
+    description = getattr(cursor, 'description', None)
+    if not description:
+        return lambda values: values
+
+    names = [column.name for column in description]
 
     def make_row(values):
         return CaseInsensitiveRow(zip(names, values))

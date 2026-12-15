@@ -223,3 +223,14 @@ def test_rows_support_positional_access_like_sqlite():
     assert row['count'] == 42
     assert row.get(0) == 42
     assert row.get(5, 'missing') == 'missing'
+
+
+def test_row_factory_tolerates_statements_without_a_result_set():
+    """psycopg calls the factory for INSERT/UPDATE too, where description is None."""
+    import db as database
+
+    class _Cursor:
+        description = None
+
+    make_row = database._case_insensitive_row_factory(_Cursor())
+    assert make_row((1, 2)) == (1, 2), 'no columns: the raw tuple must pass through'
