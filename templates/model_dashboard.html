@@ -37,7 +37,7 @@
     <div class="container animate-fade-in">
       <div class="hero-content">
         <h1 class="hero-title">Model <span>Training Dashboard</span></h1>
-        <p class="hero-subtitle">Comprehensive metrics, comparisons, and features evaluation of the classifiers trained on the 1,000,000-row historical flood dataset.</p>
+        <p class="hero-subtitle">Metrics, model comparison and feature evaluation, trained on the audited flood dataset. Every number below states the data split it was measured on.</p>
       </div>
 
       <div class="hero-features">
@@ -49,8 +49,12 @@
         </div>
         <div class="feature-box" style="text-align: center;">
           <div class="feature-icon">🎯</div>
-          <h3 class="feature-title">Overall Accuracy</h3>
+          <h3 class="feature-title">Overall Accuracy &mdash; out-of-time test split</h3>
           <h2 style="font-size: 2.2rem; margin: 0.5rem 0; color: var(--accent-neon-green);">{{ (meta['test_metrics']['Accuracy'] * 100) | round(2) }}%</h2>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+            {{ '{:,}'.format(meta['split']['test']) }} unseen days, strictly after the training
+            window ({{ meta['split']['kind'] }}). This is the honest number.
+          </p>
           <p class="feature-desc">High fidelity classification performance on stratified out-of-sample testing records.</p>
         </div>
         <div class="feature-box" style="text-align: center;">
@@ -71,7 +75,9 @@
             <thead>
               <tr style="border-bottom: 2px solid var(--glass-border); color: var(--text-primary);">
                 <th style="padding: 1rem; font-weight: 700;">Classifier Model</th>
-                <th style="padding: 1rem; font-weight: 700; text-align: center;">Test Accuracy</th>
+                <th style="padding: 1rem; font-weight: 700; text-align: center;">
+                  Accuracy ({{ meta['comparison_split'] }} split)
+                </th>
                 <th style="padding: 1rem; font-weight: 700; text-align: center;">Status</th>
               </tr>
             </thead>

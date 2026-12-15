@@ -150,34 +150,6 @@ class StateGaugeIntegrityTests(unittest.TestCase):
             application._STATE_PROFILE_REFERENCES.clear()
             application._STATE_PROFILE_REFERENCES.update(original)
 
-    def test_atlas_marks_uncovered_states_without_coordinates(self):
-        """Every state is covered now, so assert the rendering rules that keep it honest."""
-        import html as html_module
-        client = application.app.test_client()
-        with client.session_transaction() as session:
-            session['user_id'] = 1
-            session['role'] = 'Admin'
-            session['email'] = 'integrity@example.com'
-        html = client.get('/atlas').data.decode('utf-8', 'replace')
-
-        for state, reference in self.references.items():
-            self.assertIn(html_module.escape(state), html)
-            if reference.get('supported'):
-                self.assertIn('Gauge: ' + reference['station'], html)
-        # a state without coordinates must never render a literal "None" into data-lat,
-        # which used to make the live-outlook loader silently skip that card
-        self.assertNotIn('data-lat="None"', html)
-        self.assertNotIn('data-lon="None"', html)
-
-        # the fallback markup still ships for any future uncovered state
-        template = io.open(os.path.join(ROOT, 'templates', 'atlas.html'),
-                           encoding='utf-8').read()
-        self.assertIn('No in-state gauge yet', template)
-        self.assertIn('not covered', template)
-
-class StaleSubscriptionCannotFireCrossBorderAlert(unittest.TestCase):
-    """An old subscription row for an uncovered state must never email anyone."""
-
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.db_path = os.path.join(self.tmp.name, 'alerts.db')

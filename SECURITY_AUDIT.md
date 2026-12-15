@@ -92,3 +92,45 @@ Date: 2026-12-14 · Scope: `app.py`, `db_setup.py`, `train.py`, `train_improved.
 - Training pipeline exercised end to end on a 40,000-row sample with `--calibrate` into a
   temporary output folder: monotone constraints and isotonic calibration both applied, and
   the diagnostics showed 0 of 10 features flagged non-monotone (was 9 of 10).
+
+## Pass 3 - 2026-12-15 (source-first review, disprove pass on every candidate)
+
+Method: every candidate was hunted in source, then an attempt was made to refute it before it
+was accepted. Rejections below survived as rejections only after that pass.
+
+### Confirmed and fixed
+
+| Finding | Boundary / result | Fix |
+|---|---|---|
+| POST /api/predict and /predict_submit had no rate limit, unlike every peer endpoint (login, register, geolocate, river-outlook, alerts) | An authenticated user could drive unbounded model inference on a shared runtime - a per-user CPU/quota attack on the owner's bill | 60 runs / 300 s per IP, answered 429, using the existing bucket mechanism |
+| model_dashboard rendered invented fallback metrics (Accuracy 0.9773, "Random Forest" 0.9770) when models/model_meta.json was missing | Fabricated numbers presented as measurements to an admin - a data-integrity violation of the project's own honesty standard | Missing or unreadable metadata now answers 503 with the real reason; nothing is invented |
+| The model dashboard showed "Overall Accuracy 95.13%" and, in the comparison table, "97.02%" with no explanation | Two real numbers measured on different splits read as a contradiction, training the operator to distrust the page | Headline is now labelled "out-of-time test split (49,896 unseen days)"; the table names its validation split; the "1,000,000-row dataset" subtitle was replaced with the audited dataset description |
+
+### Hardened (defence in depth over an existing control)
+
+mailer.send_email now rejects any recipient containing CR/LF at the last decision point.
+Registration already blocks this (EMAIL_RE = ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$ - verified against
+"a@b.com
+Bcc: victim@x" and CRLF variants), but the stored address is read back from the
+database on every send, so the invariant is now enforced where the header is written.
+
+### Rejected after the disprove pass
+
+| Candidate | Why it is not a finding |
+|---|---|
+| SQL injection | Every user-supplied value is parameterised; dynamic identifiers appear only with constant table/column names (db.py helpers) |
+| Stored / reflected XSS | Jinja autoescape is on, zero safe-filters, the chat endpoint answers JSON and main.js writes it through textContent |
+| SSRF via elevation / river forecast / IP geolocation | All outbound URLs use fixed hosts; coordinates are numerically bounded and %.4f-formatted; the geolocation providers are a fixed constant list |
+| CSV formula injection in /history/export | _csv_safe neutralises leading = + - @ TAB CR on the user-controlled fields (Location, User_Name) |
+| Session fixation | session.clear() runs before the new identity is assigned on login |
+| IDOR on history | Non-privileged queries are scoped WHERE p.User_ID = ? from the session; Admin/DMO access to all rows is the documented role design |
+| CSRF | block_cross_site_writes rejects cross-origin POST/PUT/PATCH/DELETE for every route; origin-less requests cannot carry a victim's ambient cookies |
+| SMTP header injection at registration | Blocked by EMAIL_RE at the source (tested above) |
+| Open redirect on verify-email | Redirect targets are url_for endpoints only, never user input |
+
+### Deferred (documented, not fixed)
+
+POST /api/dispatch-alert duplicate-dispatch check is check-then-insert; two concurrent requests
+could both pass. The alert is simulated and the impact is a duplicate bookkeeping row, not a real
+dispatch. The clean fix is UNIQUE (Prediction_ID) on alert_dispatches, which is a schema change on
+the live database - scheduled for the next schema revision, not improvised here.

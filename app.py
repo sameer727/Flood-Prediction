@@ -18,13 +18,12 @@ import joblib
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import (Flask, request, redirect, render_template, url_for, jsonify, session,
-                   flash, Response, make_response, g)
+                   flash, Response, make_response, g, abort)
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import db as database
 from db import DATABASE_PATH, IS_POSTGRES
 from mailer import send_email, EMAIL_ENABLED
-import atlas_service
 import live_features
 import model_transparency
 import upstream_features
@@ -203,6 +202,9 @@ HSTS_ENABLED = os.environ.get('HSTS', '0') == '1'
 
 # Limits are configurable so load tests and deployments can tune them.
 RATE_LIMIT_DISABLED = os.environ.get('RATE_LIMIT_DISABLED', '0') == '1'
+PREDICT_RATE_LIMIT = 60   # model runs per window per IP
+PREDICT_RATE_WINDOW = 300
+
 LOGIN_RATE_LIMIT = int(os.environ.get('LOGIN_RATE_LIMIT', '10'))
 LOGIN_RATE_WINDOW = int(os.environ.get('LOGIN_RATE_WINDOW', '300'))
 REGISTER_RATE_LIMIT = int(os.environ.get('REGISTER_RATE_LIMIT', '10'))
@@ -1259,20 +1261,17 @@ def manage_users():
 @role_required(['Admin'])
 def model_dashboard():
     """Admin-only access to classifier comparisons and performance plots"""
-    meta_path = 'models/model_meta.json'
-    if os.path.exists(meta_path):
-        with open(meta_path, 'r') as f:
+    meta_path = project_path('models', 'model_meta.json')
+    if not os.path.exists(meta_path):
+        # A missing artifact must render as a missing artifact - never as invented numbers
+        # dressed up as measurements.
+        abort(503, description="Model metadata is unavailable; the dashboard has no real "
+                               "numbers to show.")
+    try:
+        with open(meta_path, 'r', encoding='utf-8') as f:
             meta = json.load(f)
-    else:
-        meta = {
-            "best_model": "XGBoost",
-            "test_metrics": {"Accuracy": 0.9773},
-            "all_models_comparison": {
-                "XGBoost": {"Accuracy": 0.9773},
-                "Random Forest": {"Accuracy": 0.9770},
-                "Decision Tree": {"Accuracy": 0.9481}
-            }
-        }
+    except (OSError, ValueError) as err:
+        abort(503, description=f"Model metadata could not be read: {err}")
     return render_template('model_dashboard.html', meta=meta)
 
 @app.route('/api/state-profiles')
@@ -1473,7 +1472,8 @@ def api_chat():
             reply = "If a critical warning is active: 1. Immediately evacuate to designated community shelters. 2. Cut off main electrical breakers and gas valves. 3. Carry dry food, clean water, flashlights, and vital medical supplies. 4. Stay away from flooded streams and electrical poles."
         elif "reservoir" in message or "dam" in message:
             reply = "Reservoirs act as hydrological buffers. If reservoir levels are below 60%, they can store heavy monsoonal rain. However, if they reach 90-100% capacity, dams must execute controlled spillway water releases, raising river water flow downstream."
-        elif "model" in message or "prediction" in message or "random forest" in message:
+        elif ("model" in message or "prediction" in message
+        or "random forest" in message or "xgboost" in message):
             accuracy = MODEL_METADATA.get('test_metrics', {}).get('Accuracy')
             score = f'{accuracy:.2%}' if accuracy is not None else 'unavailable'
             reply = (f"Our current model is **{ACTIVE_MODEL_NAME}**, with **{score} test accuracy** "
@@ -2138,147 +2138,6 @@ def api_model_transparency():
     return jsonify(payload)
 
 
-@app.route('/model-performance')
-@login_required
-def model_performance():
-    """Honest model dashboard: real-flood yardsticks, calibration and coverage."""
-    try:
-        payload = model_transparency.build_payload()
-    except Exception as error:
-        payload = {'success': False, 'error': str(error), 'states': [],
-                   'yardsticks': {}, 'calibration': {}, 'freshness': {}, 'caveats': []}
-    return render_template('model_performance.html', data=payload)
-
-
-@app.route('/atlas')
-@login_required
-def atlas():
-    """State-by-state atlas: reference gauge, thresholds, live outlook on demand."""
-    entries = []
-    for state in STATES:
-        reference = (_STATE_PROFILE_REFERENCES or {}).get(state) or {}
-        gauge_name = reference.get('station')
-        gauge = STATION_THRESHOLDS.get(gauge_name) if gauge_name else None
-        entry = {'state': state, 'gauge': gauge_name or 'no monitored gauge',
-                 'distance_km': reference.get('distance_km', '-'),
-                 'lat': gauge['lat'] if gauge else None,
-                 'lon': gauge['lon'] if gauge else None,
-                 'p80': gauge['discharge_p80'] if gauge else 0,
-                 'p95': gauge['discharge_p95'] if gauge else 0,
-                 'cost_cutoff': None, 'helpline': STATE_EMERGENCY_CONTACTS.get(
-                     state, STATE_EMERGENCY_CONTACTS['Default'])['helpline']}
-        state_policy = (DECISION_POLICY.get('states') or {}).get(state) or {}
-        entry['cost_cutoff'] = state_policy.get('cost_cutoff', '-')
-        entry['supported'] = bool(state_gauge(state))
-        entry['support_reason'] = state_support_reason(state)
-        entries.append(entry)
-    atlas_meta = atlas_service.load()
-    summary = {'available': bool(atlas_meta.get('available')),
-               'states': len(atlas_meta.get('states') or []),
-               'districts': sum(len(item.get('districts') or [])
-                                for item in atlas_meta.get('states') or []),
-               'blocks': sum(len(district.get('blocks') or [])
-                             for item in atlas_meta.get('states') or []
-                             for district in (item.get('districts') or [])),
-               'villages': sum(len(block.get('villages') or [])
-                               for item in atlas_meta.get('states') or []
-                               for district in (item.get('districts') or [])
-                               for block in (district.get('blocks') or [])),
-               'village_layer': atlas_meta.get('village_layer'),
-               'source': atlas_meta.get('source')}
-    return render_template('atlas.html', states=entries, atlas=summary)
-
-
-@app.route('/api/atlas/hierarchy', methods=['GET'])
-@login_required
-def api_atlas_hierarchy():
-    """Cascading administrative children: states -> districts -> blocks -> villages."""
-    state = (request.args.get('state') or '').strip() or None
-    district = (request.args.get('district') or '').strip() or None
-    block = (request.args.get('block') or '').strip() or None
-    payload, error = atlas_service.hierarchy(state, district, block)
-    if payload is None:
-        return jsonify({"success": False, "error": error}), 404
-    return jsonify({"success": True, **payload})
-
-
-@app.route('/api/atlas/search', methods=['GET'])
-@login_required
-def api_atlas_search():
-    """Case-insensitive prefix/substring search across every administrative level."""
-    query = (request.args.get('q') or '').strip()
-    if len(query) < atlas_service.MIN_QUERY:
-        return jsonify({"success": False,
-                        "error": f'Type at least {atlas_service.MIN_QUERY} characters.'}), 400
-    wait = rate_limit_exceeded('atlas-search', 60, 60)
-    if wait:
-        return jsonify({"success": False,
-                        "error": f"Too many searches. Try again in {wait} seconds."}), 429
-    try:
-        limit = int(request.args.get('limit') or atlas_service.SEARCH_LIMIT_DEFAULT)
-    except ValueError:
-        limit = atlas_service.SEARCH_LIMIT_DEFAULT
-    return jsonify({"success": True, **atlas_service.search(query, limit)})
-
-
-@app.route('/api/atlas/hydrology', methods=['GET'])
-@login_required
-def api_atlas_hydrology():
-    """Per-state hydrological association coverage, read from the built atlas artifact.
-
-    No gauge, no weather and no forecast request is made here: this is a provenance summary
-    of how each state's districts relate to the gauges that exist.
-    """
-    state = (request.args.get('state') or '').strip() or None
-    wait = rate_limit_exceeded('atlas-hydrology', 60, 60)
-    if wait:
-        return jsonify({"success": False,
-                        "error": f"Too many requests. Try again in {wait} seconds."}), 429
-    payload, error = atlas_service.hydrology(state)
-    if payload is None:
-        return jsonify({"success": False, "error": error}), 404
-    return jsonify({"success": True, **payload})
-
-
-@app.route('/api/atlas/detail', methods=['GET'])
-@login_required
-def api_atlas_detail():
-    """Full profile for one locality, including the cached outlook for its gauge.
-
-    The outlook is read from the existing per-gauge cache only: opening a place must never
-    fan out into fresh Open-Meteo requests.
-    """
-    state = (request.args.get('state') or '').strip()
-    district = (request.args.get('district') or '').strip() or None
-    block = (request.args.get('block') or '').strip() or None
-    village = (request.args.get('village') or '').strip() or None
-    if not state:
-        return jsonify({"success": False, "error": "state is required."}), 400
-    detail, error = atlas_service.detail(state, district, block, village)
-    if detail is None:
-        return jsonify({"success": False, "error": error}), 404
-
-    gauge = detail.get('nearest_gauge')
-    outlook = {'available': False,
-               'reason': 'No gauge is linked to this place yet.'}
-    if gauge:
-        cached = _RIVER_CACHE.get(gauge)
-        age = None
-        if cached:
-            age = (datetime.now(timezone.utc) - cached['fetched_at']).total_seconds()
-        if cached and age is not None and age < RIVER_OUTLOOK_CACHE_TTL:
-            outlook = {'available': True, 'cached': True,
-                       'age_seconds': int(age), 'gauge': gauge,
-                       'days': cached['payload'].get('days') or [],
-                       'fetched_at': cached['payload'].get('fetched_at')}
-        else:
-            outlook = {'available': False, 'gauge': gauge,
-                       'reason': 'The 7-day outlook for this gauge has not been loaded in '
-                                 'this session yet. Open the outlook loader to fetch it.'}
-    detail['outlook'] = outlook
-    return jsonify({"success": True, **detail})
-
-
 @app.route('/api/reservoir-status', methods=['GET'])
 @login_required
 def api_reservoir_status():
@@ -2678,6 +2537,10 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decisio
 @role_required(['Admin', 'Meteorologist', 'Local Authority', 'Normal User'])
 def api_predict():
     """Asynchronous AJAX endpoint for model run and optional DB persistent logging"""
+    wait = rate_limit_exceeded('predict', PREDICT_RATE_LIMIT, PREDICT_RATE_WINDOW)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many predictions. Try again in {wait} seconds."}), 429
     if model is None or scaler is None:
         return jsonify({"success": False, "error": "Machine learning pipeline is not loaded."}), 500
 
@@ -2793,4 +2656,3 @@ if __name__ == '__main__':
     bind_port = int(os.environ.get('PORT', '5001'))
     print(f" * Starting on http://{bind_host}:{bind_port} (debug={debug_enabled})")
     app.run(host=bind_host, port=bind_port, debug=debug_enabled)
-

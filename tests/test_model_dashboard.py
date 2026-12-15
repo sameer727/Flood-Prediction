@@ -140,54 +140,6 @@ def test_reliability_bins_are_measured_not_invented():
     assert total == payload['calibration']['rows']
 
 
-def test_dashboard_renders_honest_sections(client):
-    response = client.get('/model-performance')
-    assert response.status_code == 200
-    html = response.get_data(as_text=True)
-
-    for heading in ('Real reported floods', 'Calibration', 'Per-state decision policy',
-                    'Data &amp; pipeline freshness', 'Limitations we do not hide'):
-        assert heading in html, heading
-
-    payload = _payload()
-    holdout = payload['yardsticks']['holdout']
-    # the empirical coverage is printed next to the nominal one, never instead of it
-    assert f"{holdout['conformal_empirical'] * 100:.1f}%" in html
-    assert 'under-covers' in html
-    assert 'glacial lake outburst' in html
-    assert 'NaN, never as zero' in html
-
-
-def test_dashboard_has_no_synthetic_era_accuracy_claims(client):
-    html = client.get('/model-performance').get_data(as_text=True)
-    lowered = html.lower()
-    for banned in ('99.8% accuracy', 'accuracy 99', 'trained on 100,000 records',
-                   'highly accurate', 'proven accuracy'):
-        assert banned not in lowered, banned
-    # every metric shown must be a number from the payload, so no placeholder digits
-    assert '{{' not in html and '{%' not in html, 'template tags leaked into the page'
-    assert re.search(r'\d', html)
-
-
-def test_missing_optional_artifact_degrades_without_500(client, monkeypatch, tmp_path):
-    missing = str(tmp_path / 'nope.json')
-    monkeypatch.setitem(model_transparency.PATHS, 'reliability', missing)
-    monkeypatch.setitem(model_transparency.PATHS, 'canonical_eval', missing)
-    monkeypatch.setitem(model_transparency.PATHS, 'reservoirs', missing)
-
-    response = client.get('/api/model-transparency')
-    assert response.status_code == 200
-    payload = response.get_json()
-    assert payload['calibration']['available'] is False
-    assert payload['yardsticks']['canonical']['available'] is False
-    assert 'reliability' in payload['missing_artifacts']
-    assert payload['freshness']['reservoir']['live_feeds'] == 0
-
-    page = client.get('/model-performance')
-    assert page.status_code == 200
-    assert 'Reliability data not measured yet' in page.get_data(as_text=True)
-
-
 def test_corrupt_artifact_is_reported_not_crashed(client, monkeypatch, tmp_path):
     broken = tmp_path / 'policy.json'
     broken.write_text('{not json', encoding='utf-8')

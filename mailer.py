@@ -23,6 +23,10 @@ def send_email(to_address, subject, body):
         print(f"[mail disabled] To: {to_address} | {subject}\n{body}", flush=True)
         return False
 
+    if '\r' in str(to_address) or '\n' in str(to_address):
+        # the stored address already passed EMAIL_RE; enforce it again at the last decision
+        # point so a tampered database row cannot smuggle SMTP headers
+        raise ValueError('recipient address contains a line break')
     message = EmailMessage()
     message['From'] = SMTP_FROM
     message['To'] = to_address

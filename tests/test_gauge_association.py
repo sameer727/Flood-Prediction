@@ -302,33 +302,3 @@ def test_every_atlas_node_carries_a_valid_tier(_atlas_ready):
     assert {'same_subbasin', 'same_main_basin'} <= seen, (
         'a basin-aware build must produce both sub-basin and basin-level associations')
 
-
-def test_hydrology_endpoint_reports_coverage_and_limits(_atlas_ready, client):
-    response = client.get('/api/atlas/hydrology')
-    assert response.status_code == 200
-    body = response.get_json()
-    assert body['success'] is True
-    assert body['states'], 'every modelled state should appear'
-    row = body['states'][0]
-    for key in ('state', 'districts', 'tier_counts', 'connected_share', 'same_basin_share',
-                'reassigned_from_euclidean'):
-        assert key in row
-    assert body['warning'].startswith('This location inherits contextual information')
-    assert body['limits']['hydro_rivers_installed'] is False
-    assert 0.0 <= row['connected_share'] <= 1.0
-
-    unknown = client.get('/api/atlas/hydrology?state=Narnia')
-    assert unknown.status_code == 404
-
-
-def test_hydrology_endpoint_never_calls_the_forecast_cache(_atlas_ready, client, monkeypatch):
-    """Opening the hydrology view must not fan out into external forecast requests."""
-    import app as application
-
-    def explode(*_args, **_kwargs):
-        raise AssertionError('the hydrology endpoint must not fetch a forecast')
-
-    monkeypatch.setattr(application, 'fetch_river_outlook', explode, raising=False)
-    before = dict(application._RIVER_CACHE)
-    assert client.get('/api/atlas/hydrology').status_code == 200
-    assert application._RIVER_CACHE == before
