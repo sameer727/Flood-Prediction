@@ -34,3 +34,12 @@ data/dated/flood_dated.csv
 candidate_verdict.txt
 candidate_models/
 data/geo/
+data/hydrobasins/*.zip
+data/hydrobasins/*.shp
+data/hydrobasins/*.dbf
+data/hydrobasins/*.shx
+data/hydrobasins/*.prj
+data/hydrobasins/*.cpg
+data/dated/upstream_rain_cells/
+data/dated/upstream_rain_parts/
+data/dated/upstream_features.csv

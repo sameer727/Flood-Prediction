@@ -121,3 +121,48 @@ Bengaluru, its own gauge, instead of being refused); Sikkim remains unmatched fo
 correct reason - it has no gauge. Supported-state cutoffs are 17 of 30 (24 supported, 7
 of those lack enough validation rows for their own cutoff and fall back to the global
 one). 116 tests pass, including the new integrity suite.
+
+
+## Upstream catchment rainfall via HydroBASINS (Task #4, 2026-12-15)
+
+The 5-point radial sampling around a gauge mixed in rain from other watersheds and missed
+the monsoon 200 km upstream that actually produces the flood wave. Replaced with a
+watershed-aware pipeline:
+
+| step | command | output |
+|---|---|---|
+| layer download (21 MB, gitignored) | `python fetch_hydrobasins.py` | `data/hydrobasins/hybas_as_lev07_v1c.*` |
+| watershed graph per gauge | `python hydrobasins_catchment.py` | `data/hydrobasins/station_upstream_basins.json` (committed) |
+| rainfall collection (resumable) | `python catchment_rainfall.py --mode basins` | per-gauge parts + `upstream_rain_summary.json` |
+| causal features | `python upstream_features.py` | `upstream_features.csv` |
+| ablation + promotion gate | `python ablation_upstream.py` | `upstream_ablation_report.json` |
+
+Resolved coverage: 61 of 61 Indian gauges mapped from 8,811 HydroBASINS level-07 polygons,
+0 failures, 5 boundary snaps (max 5.4 km), 16 sliver anchors escalated one step downstream
+(level 07 draws river main stems as separate polygons: Patna sat in a 111 km2 sliver with
+no upstream children, while its outlet polygon carries 776,000 km2). Upstream area: min
+544 km2, median 18,129 km2, max 827,324 km2 (Brahmaputra at Tezpur). 31 gauges are
+headwater/coastal with no far band; their three up_far features stay NaN by design, never
+zero, and the model pipeline imputes them.
+
+Rainfall collected: 12 of 56 gauges (75 grid cells, 43,836 station-days) in this session;
+the rest hit the free-tier 429 limit. The collector is resumable and idempotent (per-cell
+cache), so re-running picks up the remaining gauges when quota allows.
+
+### Ablation (identical station-days, cutoffs read from decision_policy.json)
+
+| model | AUC | PR | F2 | P | R | missed | Brier | ECE | event recall |
+|---|---|---|---|---|---|---|---|---|---|
+| locked (56 gauges, 10 inputs) | 0.953 | 0.413 | 0.500 | 0.168 | 0.985 | 0.015 | 0.0418 | 0.0355 | 1.000 |
+| subset baseline (12 gauges, 10 inputs) | 0.955 | 0.464 | 0.500 | 0.168 | 0.985 | 0.015 | 0.0414 | 0.0422 | 1.000 |
+| subset + upstream (18 inputs) | 0.965 | 0.520 | 0.580 | 0.216 | 1.000 | 0.000 | 0.0401 | 0.0404 | 1.000 |
+
+Holdout window 2022-07-25 to 2024-12-31. 2018 GFD reference on the locked model is
+unchanged at 0.877 / 0.439; on the subset rows the three models score 0.993/0.794,
+0.989/0.613 and 0.976/0.503 (AUC/PR).
+
+Reading: the upstream features genuinely help - against the same-rows baseline they add
++0.010 AUC, +0.056 PR, better Brier, F2 0.500 to 0.580, and remove the missed flood day.
+The promotion gate refuses them for two honest reasons: ECE is 13.8% worse than the locked
+model (0.0404 vs 0.0355) and this is a partial backfill (12 of 56 gauges), so no
+full-station model can be trained yet. Nothing was promoted; the locked model stands.

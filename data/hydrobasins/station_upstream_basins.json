@@ -1,0 +1,4040 @@
+{
+  "generated_from": "hybas_as_lev07_v1c.shp",
+  "params": {
+    "max_snap_km": 15.0,
+    "near_km": 150.0,
+    "far_km": 400.0,
+    "top_k": 5
+  },
+  "summary": {
+    "stations_resolved": 61,
+    "stations_failed": 0,
+    "failures": [],
+    "snapped": {
+      "Cuttack": 0.029,
+      "Surat": 1.302,
+      "Mumbai": 5.378,
+      "Kochi": 2.347,
+      "Shillong": 2.971
+    },
+    "resolved_via_snap": 5,
+    "headwater_stations": [
+      "Aluva",
+      "Bengaluru",
+      "Bhopal",
+      "Bhubaneswar",
+      "Chandigarh",
+      "Chennai",
+      "Gangtok",
+      "Hyderabad",
+      "Imphal",
+      "Indore",
+      "Jabalpur",
+      "Jamshedpur",
+      "Jorhat",
+      "Kochi",
+      "Kohima",
+      "Mumbai",
+      "Mysuru",
+      "Nagpur",
+      "Nashik",
+      "Panaji",
+      "Puducherry",
+      "Pune",
+      "Raipur",
+      "Ranchi",
+      "Shillong",
+      "Shimla",
+      "Silchar",
+      "Srinagar",
+      "Surat",
+      "Thrissur",
+      "Vadodara"
+    ],
+    "anchor_escalated": [
+      "Amritsar",
+      "Bengaluru",
+      "Chandigarh",
+      "Hyderabad",
+      "Imphal",
+      "Jabalpur",
+      "Jammu",
+      "Jorhat",
+      "Kohima",
+      "Ludhiana",
+      "Nashik",
+      "Patna",
+      "Pune",
+      "Raipur",
+      "Ranchi",
+      "Shimla"
+    ],
+    "upstream_area_km2": {
+      "min": 543.9,
+      "median": 18129.0,
+      "max": 827323.5
+    }
+  },
+  "stations": {
+    "Dibrugarh": {
+      "hybas_id": 4070855790,
+      "total_up_area_km2": 304735.7,
+      "subbasin_count": 134,
+      "near_area_km2": 28632.1,
+      "far_area_km2": 117311.7,
+      "beyond_band_km": 74,
+      "near_points": [
+        {
+          "hybas_id": 4070822890,
+          "lat": 28.52093,
+          "lon": 94.4193,
+          "area_km2": 5818.4,
+          "distance_km": 126.2,
+          "weight": 0.28566
+        },
+        {
+          "hybas_id": 4070822610,
+          "lat": 28.77952,
+          "lon": 94.77444,
+          "area_km2": 4456.0,
+          "distance_km": 145.9,
+          "weight": 0.218771
+        },
+        {
+          "hybas_id": 4070836060,
+          "lat": 27.9362,
+          "lon": 96.25585,
+          "area_km2": 4398.5,
+          "distance_km": 142.0,
+          "weight": 0.215948
+        },
+        {
+          "hybas_id": 4070855790,
+          "lat": 27.64219,
+          "lon": 94.8264,
+          "area_km2": 4014.2,
+          "distance_km": 20.6,
+          "weight": 0.197081
+        },
+        {
+          "hybas_id": 4070839030,
+          "lat": 28.11855,
+          "lon": 95.48164,
+          "area_km2": 1681.2,
+          "distance_km": 91.1,
+          "weight": 0.08254
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070762290,
+          "lat": 29.91123,
+          "lon": 96.02622,
+          "area_km2": 12207.1,
+          "distance_km": 292.1,
+          "weight": 0.338563
+        },
+        {
+          "hybas_id": 4070793810,
+          "lat": 29.07876,
+          "lon": 93.28869,
+          "area_km2": 6826.7,
+          "distance_km": 239.1,
+          "weight": 0.189338
+        },
+        {
+          "hybas_id": 4070815410,
+          "lat": 28.95004,
+          "lon": 97.2991,
+          "area_km2": 6819.8,
+          "distance_km": 285.8,
+          "weight": 0.189147
+        },
+        {
+          "hybas_id": 4070827660,
+          "lat": 28.05635,
+          "lon": 96.98389,
+          "area_km2": 5364.7,
+          "distance_km": 213.9,
+          "weight": 0.14879
+        },
+        {
+          "hybas_id": 4070762100,
+          "lat": 30.35028,
+          "lon": 94.70027,
+          "area_km2": 4837.3,
+          "distance_km": 320.6,
+          "weight": 0.134162
+        }
+      ],
+      "headwater": false,
+      "station": "Dibrugarh",
+      "lat": 27.473,
+      "lon": 94.912,
+      "snap_km": 0.0,
+      "state": "Assam",
+      "anchor_escalated": null
+    },
+    "Guwahati": {
+      "hybas_id": 4070886350,
+      "total_up_area_km2": 421239.0,
+      "subbasin_count": 184,
+      "near_area_km2": 30365.4,
+      "far_area_km2": 148181.8,
+      "beyond_band_km": 105,
+      "near_points": [
+        {
+          "hybas_id": 4070886350,
+          "lat": 26.32045,
+          "lon": 91.52496,
+          "area_km2": 8890.8,
+          "distance_km": 23.3,
+          "weight": 0.425014
+        },
+        {
+          "hybas_id": 4070886040,
+          "lat": 25.79731,
+          "lon": 92.20978,
+          "area_km2": 3743.2,
+          "distance_km": 66.7,
+          "weight": 0.17894
+        },
+        {
+          "hybas_id": 4070899860,
+          "lat": 25.50147,
+          "lon": 92.58781,
+          "area_km2": 3261.9,
+          "distance_km": 116.9,
+          "weight": 0.155932
+        },
+        {
+          "hybas_id": 4070876190,
+          "lat": 26.73253,
+          "lon": 92.55583,
+          "area_km2": 2538.6,
+          "distance_km": 107.5,
+          "weight": 0.121355
+        },
+        {
+          "hybas_id": 4070876180,
+          "lat": 26.93601,
+          "lon": 92.13334,
+          "area_km2": 2484.3,
+          "distance_km": 96.8,
+          "weight": 0.118759
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070836210,
+          "lat": 28.32648,
+          "lon": 93.79692,
+          "area_km2": 8236.2,
+          "distance_km": 318.5,
+          "weight": 0.238394
+        },
+        {
+          "hybas_id": 4070836200,
+          "lat": 27.95879,
+          "lon": 93.48714,
+          "area_km2": 8101.0,
+          "distance_km": 267.8,
+          "weight": 0.234482
+        },
+        {
+          "hybas_id": 4070793810,
+          "lat": 29.07876,
+          "lon": 93.28869,
+          "area_km2": 6826.7,
+          "distance_km": 360.6,
+          "weight": 0.197598
+        },
+        {
+          "hybas_id": 4070822890,
+          "lat": 28.52093,
+          "lon": 94.4193,
+          "area_km2": 5818.4,
+          "distance_km": 376.4,
+          "weight": 0.168413
+        },
+        {
+          "hybas_id": 4070797480,
+          "lat": 28.61046,
+          "lon": 90.62671,
+          "area_km2": 5566.2,
+          "distance_km": 291.2,
+          "weight": 0.161113
+        }
+      ],
+      "headwater": false,
+      "station": "Guwahati",
+      "lat": 26.165,
+      "lon": 91.682,
+      "snap_km": 0.0,
+      "state": "Assam",
+      "anchor_escalated": null
+    },
+    "Tezpur": {
+      "hybas_id": 4070876190,
+      "total_up_area_km2": 387236.3,
+      "subbasin_count": 170,
+      "near_area_km2": 33080.0,
+      "far_area_km2": 159386.0,
+      "beyond_band_km": 78,
+      "near_points": [
+        {
+          "hybas_id": 4070872360,
+          "lat": 26.83388,
+          "lon": 93.36876,
+          "area_km2": 5140.0,
+          "distance_km": 60.7,
+          "weight": 0.289544
+        },
+        {
+          "hybas_id": 4070853090,
+          "lat": 27.38237,
+          "lon": 92.43166,
+          "area_km2": 3925.3,
+          "distance_km": 91.0,
+          "weight": 0.221119
+        },
+        {
+          "hybas_id": 4070878320,
+          "lat": 25.88791,
+          "lon": 93.68562,
+          "area_km2": 3595.3,
+          "distance_km": 121.1,
+          "weight": 0.202529
+        },
+        {
+          "hybas_id": 4070870970,
+          "lat": 26.57757,
+          "lon": 94.12304,
+          "area_km2": 2552.8,
+          "distance_km": 131.7,
+          "weight": 0.143804
+        },
+        {
+          "hybas_id": 4070876190,
+          "lat": 26.73253,
+          "lon": 92.55583,
+          "area_km2": 2538.6,
+          "distance_km": 26.7,
+          "weight": 0.143004
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070836210,
+          "lat": 28.32648,
+          "lon": 93.79692,
+          "area_km2": 8236.2,
+          "distance_km": 212.4,
+          "weight": 0.235604
+        },
+        {
+          "hybas_id": 4070836200,
+          "lat": 27.95879,
+          "lon": 93.48714,
+          "area_km2": 8101.0,
+          "distance_km": 162.3,
+          "weight": 0.231736
+        },
+        {
+          "hybas_id": 4070793810,
+          "lat": 29.07876,
+          "lon": 93.28869,
+          "area_km2": 6826.7,
+          "distance_km": 276.2,
+          "weight": 0.195283
+        },
+        {
+          "hybas_id": 4070855990,
+          "lat": 27.25211,
+          "lon": 95.53735,
+          "area_km2": 5975.6,
+          "distance_km": 279.9,
+          "weight": 0.170937
+        },
+        {
+          "hybas_id": 4070822890,
+          "lat": 28.52093,
+          "lon": 94.4193,
+          "area_km2": 5818.4,
+          "distance_km": 263.7,
+          "weight": 0.16644
+        }
+      ],
+      "headwater": false,
+      "station": "Tezpur",
+      "lat": 26.633,
+      "lon": 92.8,
+      "snap_km": 0.0,
+      "state": "Assam",
+      "anchor_escalated": null
+    },
+    "Jorhat": {
+      "hybas_id": 4070870190,
+      "total_up_area_km2": 12779.5,
+      "subbasin_count": 9,
+      "near_area_km2": 12779.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070878320,
+          "lat": 25.88791,
+          "lon": 93.68562,
+          "area_km2": 3595.3,
+          "distance_km": 108.8,
+          "weight": 0.308615
+        },
+        {
+          "hybas_id": 4070886690,
+          "lat": 25.96459,
+          "lon": 94.25834,
+          "area_km2": 3504.4,
+          "distance_km": 87.5,
+          "weight": 0.300812
+        },
+        {
+          "hybas_id": 4070870970,
+          "lat": 26.57757,
+          "lon": 94.12304,
+          "area_km2": 2552.8,
+          "distance_km": 20.8,
+          "weight": 0.219128
+        },
+        {
+          "hybas_id": 4070872620,
+          "lat": 26.41111,
+          "lon": 93.52406,
+          "area_km2": 1277.1,
+          "distance_km": 77.3,
+          "weight": 0.109624
+        },
+        {
+          "hybas_id": 4070886680,
+          "lat": 25.89934,
+          "lon": 93.98215,
+          "area_km2": 720.2,
+          "distance_km": 97.1,
+          "weight": 0.061821
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Jorhat",
+      "lat": 26.75,
+      "lon": 94.203,
+      "snap_km": 0.0,
+      "state": "Assam",
+      "anchor_escalated": {
+        "from_hybas_id": 4070870970,
+        "from_area_km2": 2552.8,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Silchar": {
+      "hybas_id": 4070929440,
+      "total_up_area_km2": 20260.8,
+      "subbasin_count": 3,
+      "near_area_km2": 20260.8,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070947390,
+          "lat": 24.92643,
+          "lon": 93.59618,
+          "area_km2": 8107.1,
+          "distance_km": 83.2,
+          "weight": 0.400137
+        },
+        {
+          "hybas_id": 4070929440,
+          "lat": 24.48292,
+          "lon": 92.94717,
+          "area_km2": 7257.9,
+          "distance_km": 42.5,
+          "weight": 0.358224
+        },
+        {
+          "hybas_id": 4070947550,
+          "lat": 23.94557,
+          "lon": 93.28362,
+          "area_km2": 4895.8,
+          "distance_km": 111.2,
+          "weight": 0.241639
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Silchar",
+      "lat": 24.833,
+      "lon": 92.778,
+      "snap_km": 0.0,
+      "state": "Assam",
+      "anchor_escalated": null
+    },
+    "Patna": {
+      "hybas_id": 4070909030,
+      "total_up_area_km2": 775970.7,
+      "subbasin_count": 288,
+      "near_area_km2": 18647.6,
+      "far_area_km2": 181208.3,
+      "beyond_band_km": 217,
+      "near_points": [
+        {
+          "hybas_id": 4070903120,
+          "lat": 25.06423,
+          "lon": 84.40309,
+          "area_km2": 2805.5,
+          "distance_km": 94.5,
+          "weight": 0.236443
+        },
+        {
+          "hybas_id": 4070901960,
+          "lat": 25.59291,
+          "lon": 84.34804,
+          "area_km2": 2667.0,
+          "distance_km": 79.2,
+          "weight": 0.224771
+        },
+        {
+          "hybas_id": 4070905060,
+          "lat": 26.24983,
+          "lon": 84.8245,
+          "area_km2": 2644.9,
+          "distance_km": 79.4,
+          "weight": 0.222909
+        },
+        {
+          "hybas_id": 4070905050,
+          "lat": 26.05747,
+          "lon": 84.7758,
+          "area_km2": 1917.4,
+          "distance_km": 63.0,
+          "weight": 0.161596
+        },
+        {
+          "hybas_id": 4070896550,
+          "lat": 26.27657,
+          "lon": 84.36326,
+          "area_km2": 1830.6,
+          "distance_km": 108.5,
+          "weight": 0.154281
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070837900,
+          "lat": 28.35543,
+          "lon": 84.78321,
+          "area_km2": 19917.8,
+          "distance_km": 309.1,
+          "weight": 0.319207
+        },
+        {
+          "hybas_id": 4070938340,
+          "lat": 23.59043,
+          "lon": 83.02529,
+          "area_km2": 13438.2,
+          "distance_km": 308.6,
+          "weight": 0.215364
+        },
+        {
+          "hybas_id": 4070938240,
+          "lat": 23.86596,
+          "lon": 84.18574,
+          "area_km2": 11215.9,
+          "distance_km": 214.9,
+          "weight": 0.179749
+        },
+        {
+          "hybas_id": 4070856800,
+          "lat": 27.80086,
+          "lon": 82.40307,
+          "area_km2": 9710.4,
+          "distance_km": 366.1,
+          "weight": 0.155621
+        },
+        {
+          "hybas_id": 4070908910,
+          "lat": 25.03986,
+          "lon": 83.58782,
+          "area_km2": 8115.4,
+          "distance_km": 167.6,
+          "weight": 0.130059
+        }
+      ],
+      "headwater": false,
+      "station": "Patna",
+      "lat": 25.594,
+      "lon": 85.138,
+      "snap_km": 0.0,
+      "state": "Bihar",
+      "anchor_escalated": {
+        "from_hybas_id": 4070905570,
+        "from_area_km2": 110.6,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Bhagalpur": {
+      "hybas_id": 4070911950,
+      "total_up_area_km2": 827323.5,
+      "subbasin_count": 312,
+      "near_area_km2": 18775.1,
+      "far_area_km2": 103631.6,
+      "beyond_band_km": 254,
+      "near_points": [
+        {
+          "hybas_id": 4070911950,
+          "lat": 25.01015,
+          "lon": 86.94731,
+          "area_km2": 8772.4,
+          "distance_km": 26.2,
+          "weight": 0.536663
+        },
+        {
+          "hybas_id": 4070917560,
+          "lat": 24.84894,
+          "lon": 86.25693,
+          "area_km2": 2627.8,
+          "distance_km": 85.3,
+          "weight": 0.160759
+        },
+        {
+          "hybas_id": 4070917940,
+          "lat": 24.79488,
+          "lon": 85.8214,
+          "area_km2": 2238.5,
+          "distance_km": 127.3,
+          "weight": 0.136943
+        },
+        {
+          "hybas_id": 4070917220,
+          "lat": 24.97647,
+          "lon": 85.95806,
+          "area_km2": 1637.6,
+          "distance_km": 107.5,
+          "weight": 0.100182
+        },
+        {
+          "hybas_id": 4070909770,
+          "lat": 25.5375,
+          "lon": 86.30045,
+          "area_km2": 1069.9,
+          "distance_km": 76.1,
+          "weight": 0.065453
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070938240,
+          "lat": 23.86596,
+          "lon": 84.18574,
+          "area_km2": 11215.9,
+          "distance_km": 321.8,
+          "weight": 0.27487
+        },
+        {
+          "hybas_id": 4070909120,
+          "lat": 24.92843,
+          "lon": 84.79264,
+          "area_km2": 9201.8,
+          "distance_km": 223.4,
+          "weight": 0.22551
+        },
+        {
+          "hybas_id": 4070908910,
+          "lat": 25.03986,
+          "lon": 83.58782,
+          "area_km2": 8115.4,
+          "distance_km": 342.6,
+          "weight": 0.198885
+        },
+        {
+          "hybas_id": 4070938070,
+          "lat": 23.89529,
+          "lon": 83.55202,
+          "area_km2": 7885.2,
+          "distance_km": 378.0,
+          "weight": 0.193244
+        },
+        {
+          "hybas_id": 4070911280,
+          "lat": 24.63666,
+          "lon": 85.07732,
+          "area_km2": 4386.1,
+          "distance_km": 203.7,
+          "weight": 0.107491
+        }
+      ],
+      "headwater": false,
+      "station": "Bhagalpur",
+      "lat": 25.243,
+      "lon": 86.984,
+      "snap_km": 0.0,
+      "state": "Bihar",
+      "anchor_escalated": null
+    },
+    "Munger": {
+      "hybas_id": 4070909900,
+      "total_up_area_km2": 805566.4,
+      "subbasin_count": 302,
+      "near_area_km2": 16635.1,
+      "far_area_km2": 127338.1,
+      "beyond_band_km": 241,
+      "near_points": [
+        {
+          "hybas_id": 4070914580,
+          "lat": 24.87193,
+          "lon": 85.50387,
+          "area_km2": 3627.4,
+          "distance_km": 112.6,
+          "weight": 0.303769
+        },
+        {
+          "hybas_id": 4070917560,
+          "lat": 24.84894,
+          "lon": 86.25693,
+          "area_km2": 2627.8,
+          "distance_km": 62.5,
+          "weight": 0.22006
+        },
+        {
+          "hybas_id": 4070917940,
+          "lat": 24.79488,
+          "lon": 85.8214,
+          "area_km2": 2238.5,
+          "distance_km": 92.2,
+          "weight": 0.187459
+        },
+        {
+          "hybas_id": 4070911480,
+          "lat": 24.95235,
+          "lon": 85.26937,
+          "area_km2": 1751.0,
+          "distance_km": 130.1,
+          "weight": 0.146634
+        },
+        {
+          "hybas_id": 4070909130,
+          "lat": 25.98143,
+          "lon": 85.26976,
+          "area_km2": 1696.6,
+          "distance_km": 138.2,
+          "weight": 0.142078
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070837900,
+          "lat": 28.35543,
+          "lon": 84.78321,
+          "area_km2": 19917.8,
+          "distance_km": 371.3,
+          "weight": 0.353553
+        },
+        {
+          "hybas_id": 4070938240,
+          "lat": 23.86596,
+          "lon": 84.18574,
+          "area_km2": 11215.9,
+          "distance_km": 285.8,
+          "weight": 0.199089
+        },
+        {
+          "hybas_id": 4070909120,
+          "lat": 24.92843,
+          "lon": 84.79264,
+          "area_km2": 9201.8,
+          "distance_km": 176.4,
+          "weight": 0.163338
+        },
+        {
+          "hybas_id": 4070908910,
+          "lat": 25.03986,
+          "lon": 83.58782,
+          "area_km2": 8115.4,
+          "distance_km": 292.8,
+          "weight": 0.144053
+        },
+        {
+          "hybas_id": 4070938070,
+          "lat": 23.89529,
+          "lon": 83.55202,
+          "area_km2": 7885.2,
+          "distance_km": 338.1,
+          "weight": 0.139967
+        }
+      ],
+      "headwater": false,
+      "station": "Munger",
+      "lat": 25.376,
+      "lon": 86.474,
+      "snap_km": 0.0,
+      "state": "Bihar",
+      "anchor_escalated": null
+    },
+    "Varanasi": {
+      "hybas_id": 4070909110,
+      "total_up_area_km2": 471884.8,
+      "subbasin_count": 184,
+      "near_area_km2": 15292.0,
+      "far_area_km2": 73204.7,
+      "beyond_band_km": 139,
+      "near_points": [
+        {
+          "hybas_id": 4070909110,
+          "lat": 25.37316,
+          "lon": 82.52379,
+          "area_km2": 7440.3,
+          "distance_km": 45.7,
+          "weight": 0.486549
+        },
+        {
+          "hybas_id": 4070923150,
+          "lat": 24.77067,
+          "lon": 82.39788,
+          "area_km2": 5558.6,
+          "distance_km": 84.1,
+          "weight": 0.363497
+        },
+        {
+          "hybas_id": 4070915780,
+          "lat": 25.11962,
+          "lon": 81.94745,
+          "area_km2": 1229.1,
+          "distance_km": 105.6,
+          "weight": 0.080375
+        },
+        {
+          "hybas_id": 4070915590,
+          "lat": 25.36678,
+          "lon": 81.99568,
+          "area_km2": 570.7,
+          "distance_km": 98.5,
+          "weight": 0.03732
+        },
+        {
+          "hybas_id": 4070911450,
+          "lat": 25.32498,
+          "lon": 81.75289,
+          "area_km2": 493.3,
+          "distance_km": 122.7,
+          "weight": 0.032259
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070901490,
+          "lat": 24.91147,
+          "lon": 79.96894,
+          "area_km2": 9136.9,
+          "distance_km": 305.9,
+          "weight": 0.303058
+        },
+        {
+          "hybas_id": 4070900650,
+          "lat": 26.83961,
+          "lon": 79.43785,
+          "area_km2": 6694.1,
+          "distance_km": 391.6,
+          "weight": 0.222035
+        },
+        {
+          "hybas_id": 4070945320,
+          "lat": 23.66532,
+          "lon": 79.49868,
+          "area_km2": 5934.9,
+          "distance_km": 396.8,
+          "weight": 0.196853
+        },
+        {
+          "hybas_id": 4070942740,
+          "lat": 24.12145,
+          "lon": 80.19573,
+          "area_km2": 4250.8,
+          "distance_km": 310.6,
+          "weight": 0.140994
+        },
+        {
+          "hybas_id": 4070888130,
+          "lat": 26.12705,
+          "lon": 79.42816,
+          "area_km2": 4132.2,
+          "distance_km": 366.4,
+          "weight": 0.13706
+        }
+      ],
+      "headwater": false,
+      "station": "Varanasi",
+      "lat": 25.318,
+      "lon": 82.974,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Prayagraj": {
+      "hybas_id": 4070911450,
+      "total_up_area_km2": 352645.2,
+      "subbasin_count": 124,
+      "near_area_km2": 12521.7,
+      "far_area_km2": 101800.4,
+      "beyond_band_km": 85,
+      "near_points": [
+        {
+          "hybas_id": 4070907820,
+          "lat": 25.0789,
+          "lon": 80.60193,
+          "area_km2": 2976.8,
+          "distance_km": 131.3,
+          "weight": 0.325035
+        },
+        {
+          "hybas_id": 4070911430,
+          "lat": 25.14298,
+          "lon": 80.90631,
+          "area_km2": 1619.9,
+          "distance_km": 99.9,
+          "weight": 0.176876
+        },
+        {
+          "hybas_id": 4070913390,
+          "lat": 25.28159,
+          "lon": 81.33663,
+          "area_km2": 1570.0,
+          "distance_km": 54.0,
+          "weight": 0.171427
+        },
+        {
+          "hybas_id": 4070913290,
+          "lat": 25.65287,
+          "lon": 81.27688,
+          "area_km2": 1564.4,
+          "distance_km": 62.0,
+          "weight": 0.170816
+        },
+        {
+          "hybas_id": 4070903850,
+          "lat": 25.47487,
+          "lon": 80.52718,
+          "area_km2": 1427.3,
+          "distance_km": 132.5,
+          "weight": 0.155846
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070900140,
+          "lat": 24.62898,
+          "lon": 79.01248,
+          "area_km2": 11112.4,
+          "distance_km": 299.2,
+          "weight": 0.264001
+        },
+        {
+          "hybas_id": 4070901490,
+          "lat": 24.91147,
+          "lon": 79.96894,
+          "area_km2": 9136.9,
+          "distance_km": 197.7,
+          "weight": 0.217068
+        },
+        {
+          "hybas_id": 4070917790,
+          "lat": 24.53626,
+          "lon": 78.15426,
+          "area_km2": 8408.9,
+          "distance_km": 385.3,
+          "weight": 0.199772
+        },
+        {
+          "hybas_id": 4070878690,
+          "lat": 26.33741,
+          "lon": 78.11981,
+          "area_km2": 6740.1,
+          "distance_km": 386.0,
+          "weight": 0.160126
+        },
+        {
+          "hybas_id": 4070900650,
+          "lat": 26.83961,
+          "lon": 79.43785,
+          "area_km2": 6694.1,
+          "distance_km": 286.6,
+          "weight": 0.159033
+        }
+      ],
+      "headwater": false,
+      "station": "Prayagraj",
+      "lat": 25.436,
+      "lon": 81.846,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Kanpur": {
+      "hybas_id": 4070884830,
+      "total_up_area_km2": 87281.5,
+      "subbasin_count": 45,
+      "near_area_km2": 7378.0,
+      "far_area_km2": 53602.3,
+      "beyond_band_km": 14,
+      "near_points": [
+        {
+          "hybas_id": 4070866190,
+          "lat": 27.10168,
+          "lon": 79.44756,
+          "area_km2": 1914.7,
+          "distance_km": 113.8,
+          "weight": 0.306078
+        },
+        {
+          "hybas_id": 4070884830,
+          "lat": 26.61187,
+          "lon": 80.34239,
+          "area_km2": 1782.6,
+          "distance_km": 18.0,
+          "weight": 0.284961
+        },
+        {
+          "hybas_id": 4070854010,
+          "lat": 27.47589,
+          "lon": 79.45507,
+          "area_km2": 1149.3,
+          "distance_km": 143.4,
+          "weight": 0.183723
+        },
+        {
+          "hybas_id": 4070870580,
+          "lat": 27.04106,
+          "lon": 80.13139,
+          "area_km2": 713.2,
+          "distance_km": 68.7,
+          "weight": 0.11401
+        },
+        {
+          "hybas_id": 4070855780,
+          "lat": 27.49416,
+          "lon": 79.72202,
+          "area_km2": 695.8,
+          "distance_km": 130.9,
+          "weight": 0.111228
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070808810,
+          "lat": 29.47153,
+          "lon": 78.90679,
+          "area_km2": 8873.1,
+          "distance_km": 364.0,
+          "weight": 0.310935
+        },
+        {
+          "hybas_id": 4070856670,
+          "lat": 28.19155,
+          "lon": 79.88639,
+          "area_km2": 7038.4,
+          "distance_km": 198.6,
+          "weight": 0.246643
+        },
+        {
+          "hybas_id": 4070816920,
+          "lat": 29.01554,
+          "lon": 79.4163,
+          "area_km2": 5103.2,
+          "distance_km": 299.2,
+          "weight": 0.178829
+        },
+        {
+          "hybas_id": 4070831810,
+          "lat": 28.83068,
+          "lon": 78.30735,
+          "area_km2": 4318.1,
+          "distance_km": 331.4,
+          "weight": 0.151317
+        },
+        {
+          "hybas_id": 4070844000,
+          "lat": 28.35224,
+          "lon": 78.86114,
+          "area_km2": 3204.0,
+          "distance_km": 256.6,
+          "weight": 0.112276
+        }
+      ],
+      "headwater": false,
+      "station": "Kanpur",
+      "lat": 26.45,
+      "lon": 80.332,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Farrukhabad": {
+      "hybas_id": 4070854010,
+      "total_up_area_km2": 40045.1,
+      "subbasin_count": 19,
+      "near_area_km2": 6842.4,
+      "far_area_km2": 33202.7,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070844000,
+          "lat": 28.35224,
+          "lon": 78.86114,
+          "area_km2": 3204.0,
+          "distance_km": 129.0,
+          "weight": 0.468257
+        },
+        {
+          "hybas_id": 4070844080,
+          "lat": 27.85135,
+          "lon": 79.02616,
+          "area_km2": 2489.1,
+          "distance_km": 75.6,
+          "weight": 0.363776
+        },
+        {
+          "hybas_id": 4070854010,
+          "lat": 27.47589,
+          "lon": 79.45507,
+          "area_km2": 1149.3,
+          "distance_km": 16.3,
+          "weight": 0.167967
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070760950,
+          "lat": 30.81795,
+          "lon": 78.7829,
+          "area_km2": 7646.8,
+          "distance_km": 389.8,
+          "weight": 0.38298
+        },
+        {
+          "hybas_id": 4070831810,
+          "lat": 28.83068,
+          "lon": 78.30735,
+          "area_km2": 4318.1,
+          "distance_km": 203.9,
+          "weight": 0.216266
+        },
+        {
+          "hybas_id": 4070782410,
+          "lat": 29.98951,
+          "lon": 78.24706,
+          "area_km2": 3409.0,
+          "distance_km": 317.8,
+          "weight": 0.170735
+        },
+        {
+          "hybas_id": 4070831710,
+          "lat": 28.46101,
+          "lon": 78.48732,
+          "area_km2": 2583.4,
+          "distance_km": 161.1,
+          "weight": 0.129386
+        },
+        {
+          "hybas_id": 4070782560,
+          "lat": 29.86719,
+          "lon": 77.95361,
+          "area_km2": 2009.3,
+          "distance_km": 318.7,
+          "weight": 0.100633
+        }
+      ],
+      "headwater": false,
+      "station": "Farrukhabad",
+      "lat": 27.383,
+      "lon": 79.583,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Haridwar": {
+      "hybas_id": 4070782410,
+      "total_up_area_km2": 24291.9,
+      "subbasin_count": 13,
+      "near_area_km2": 19677.5,
+      "far_area_km2": 4614.4,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070760950,
+          "lat": 30.81795,
+          "lon": 78.7829,
+          "area_km2": 7646.8,
+          "distance_km": 113.7,
+          "weight": 0.457815
+        },
+        {
+          "hybas_id": 4070782410,
+          "lat": 29.98951,
+          "lon": 78.24706,
+          "area_km2": 3409.0,
+          "distance_km": 9.3,
+          "weight": 0.204098
+        },
+        {
+          "hybas_id": 4070763250,
+          "lat": 29.98018,
+          "lon": 78.89956,
+          "area_km2": 1927.4,
+          "distance_km": 71.0,
+          "weight": 0.115394
+        },
+        {
+          "hybas_id": 4070757540,
+          "lat": 30.15885,
+          "lon": 79.60766,
+          "area_km2": 1899.2,
+          "distance_km": 140.9,
+          "weight": 0.113705
+        },
+        {
+          "hybas_id": 4070757300,
+          "lat": 30.37551,
+          "lon": 79.45929,
+          "area_km2": 1820.4,
+          "distance_km": 133.4,
+          "weight": 0.108988
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070748000,
+          "lat": 30.81545,
+          "lon": 79.47361,
+          "area_km2": 1569.8,
+          "distance_km": 158.5,
+          "weight": 0.340196
+        },
+        {
+          "hybas_id": 4070748120,
+          "lat": 30.50115,
+          "lon": 79.7951,
+          "area_km2": 1522.3,
+          "distance_km": 168.4,
+          "weight": 0.329902
+        },
+        {
+          "hybas_id": 4070744070,
+          "lat": 30.72248,
+          "lon": 80.04663,
+          "area_km2": 785.9,
+          "distance_km": 200.2,
+          "weight": 0.170315
+        },
+        {
+          "hybas_id": 4070744060,
+          "lat": 30.84816,
+          "lon": 79.78111,
+          "area_km2": 736.4,
+          "distance_km": 184.7,
+          "weight": 0.159587
+        }
+      ],
+      "headwater": false,
+      "station": "Haridwar",
+      "lat": 29.946,
+      "lon": 78.164,
+      "snap_km": 0.0,
+      "state": "Uttarakhand",
+      "anchor_escalated": null
+    },
+    "Rishikesh": {
+      "hybas_id": 4070782410,
+      "total_up_area_km2": 24291.9,
+      "subbasin_count": 13,
+      "near_area_km2": 21247.3,
+      "far_area_km2": 3044.6,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070760950,
+          "lat": 30.81795,
+          "lon": 78.7829,
+          "area_km2": 7646.8,
+          "distance_km": 95.1,
+          "weight": 0.457815
+        },
+        {
+          "hybas_id": 4070782410,
+          "lat": 29.98951,
+          "lon": 78.24706,
+          "area_km2": 3409.0,
+          "distance_km": 11.0,
+          "weight": 0.204098
+        },
+        {
+          "hybas_id": 4070763250,
+          "lat": 29.98018,
+          "lon": 78.89956,
+          "area_km2": 1927.4,
+          "distance_km": 62.0,
+          "weight": 0.115394
+        },
+        {
+          "hybas_id": 4070757540,
+          "lat": 30.15885,
+          "lon": 79.60766,
+          "area_km2": 1899.2,
+          "distance_km": 129.2,
+          "weight": 0.113705
+        },
+        {
+          "hybas_id": 4070757300,
+          "lat": 30.37551,
+          "lon": 79.45929,
+          "area_km2": 1820.4,
+          "distance_km": 119.0,
+          "weight": 0.108988
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070748120,
+          "lat": 30.50115,
+          "lon": 79.7951,
+          "area_km2": 1522.3,
+          "distance_km": 153.8,
+          "weight": 0.5
+        },
+        {
+          "hybas_id": 4070744070,
+          "lat": 30.72248,
+          "lon": 80.04663,
+          "area_km2": 785.9,
+          "distance_km": 184.7,
+          "weight": 0.258129
+        },
+        {
+          "hybas_id": 4070744060,
+          "lat": 30.84816,
+          "lon": 79.78111,
+          "area_km2": 736.4,
+          "distance_km": 168.0,
+          "weight": 0.241871
+        }
+      ],
+      "headwater": false,
+      "station": "Rishikesh",
+      "lat": 30.087,
+      "lon": 78.267,
+      "snap_km": 0.0,
+      "state": "Uttarakhand",
+      "anchor_escalated": null
+    },
+    "Dehradun": {
+      "hybas_id": 4070782410,
+      "total_up_area_km2": 24291.9,
+      "subbasin_count": 13,
+      "near_area_km2": 19348.1,
+      "far_area_km2": 4943.8,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070760950,
+          "lat": 30.81795,
+          "lon": 78.7829,
+          "area_km2": 7646.8,
+          "distance_km": 90.9,
+          "weight": 0.464397
+        },
+        {
+          "hybas_id": 4070782410,
+          "lat": 29.98951,
+          "lon": 78.24706,
+          "area_km2": 3409.0,
+          "distance_km": 41.9,
+          "weight": 0.207031
+        },
+        {
+          "hybas_id": 4070763250,
+          "lat": 29.98018,
+          "lon": 78.89956,
+          "area_km2": 1927.4,
+          "distance_km": 91.4,
+          "weight": 0.117053
+        },
+        {
+          "hybas_id": 4070757300,
+          "lat": 30.37551,
+          "lon": 79.45929,
+          "area_km2": 1820.4,
+          "distance_km": 137.1,
+          "weight": 0.110554
+        },
+        {
+          "hybas_id": 4070756600,
+          "lat": 30.56702,
+          "lon": 79.07178,
+          "area_km2": 1662.5,
+          "distance_km": 103.5,
+          "weight": 0.100965
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070757540,
+          "lat": 30.15885,
+          "lon": 79.60766,
+          "area_km2": 1899.2,
+          "distance_km": 152.4,
+          "weight": 0.384158
+        },
+        {
+          "hybas_id": 4070748120,
+          "lat": 30.50115,
+          "lon": 79.7951,
+          "area_km2": 1522.3,
+          "distance_km": 170.3,
+          "weight": 0.307921
+        },
+        {
+          "hybas_id": 4070744070,
+          "lat": 30.72248,
+          "lon": 80.04663,
+          "area_km2": 785.9,
+          "distance_km": 198.2,
+          "weight": 0.158967
+        },
+        {
+          "hybas_id": 4070744060,
+          "lat": 30.84816,
+          "lon": 79.78111,
+          "area_km2": 736.4,
+          "distance_km": 177.5,
+          "weight": 0.148954
+        }
+      ],
+      "headwater": false,
+      "station": "Dehradun",
+      "lat": 30.317,
+      "lon": 78.032,
+      "snap_km": 0.0,
+      "state": "Uttarakhand",
+      "anchor_escalated": null
+    },
+    "Delhi": {
+      "hybas_id": 4070816480,
+      "total_up_area_km2": 37587.3,
+      "subbasin_count": 19,
+      "near_area_km2": 20343.3,
+      "far_area_km2": 17244.0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070814810,
+          "lat": 28.65798,
+          "lon": 76.43722,
+          "area_km2": 9887.6,
+          "distance_km": 75.5,
+          "weight": 0.56828
+        },
+        {
+          "hybas_id": 4070806680,
+          "lat": 29.3729,
+          "lon": 77.19482,
+          "area_km2": 3377.4,
+          "distance_km": 84.5,
+          "weight": 0.194112
+        },
+        {
+          "hybas_id": 4070810560,
+          "lat": 28.58563,
+          "lon": 76.8876,
+          "area_km2": 1833.1,
+          "distance_km": 31.5,
+          "weight": 0.105355
+        },
+        {
+          "hybas_id": 4070810330,
+          "lat": 28.87229,
+          "lon": 76.88332,
+          "area_km2": 1153.1,
+          "distance_km": 42.9,
+          "weight": 0.066273
+        },
+        {
+          "hybas_id": 4070814960,
+          "lat": 28.24993,
+          "lon": 76.8072,
+          "area_km2": 1148.0,
+          "distance_km": 56.3,
+          "weight": 0.06598
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070779070,
+          "lat": 30.14837,
+          "lon": 77.49754,
+          "area_km2": 3454.6,
+          "distance_km": 173.0,
+          "weight": 0.285203
+        },
+        {
+          "hybas_id": 4070751460,
+          "lat": 30.86686,
+          "lon": 77.41119,
+          "area_km2": 2616.5,
+          "distance_km": 251.4,
+          "weight": 0.216011
+        },
+        {
+          "hybas_id": 4070749670,
+          "lat": 30.72781,
+          "lon": 78.16516,
+          "area_km2": 2350.9,
+          "distance_km": 252.6,
+          "weight": 0.194084
+        },
+        {
+          "hybas_id": 4070736390,
+          "lat": 31.12637,
+          "lon": 78.233,
+          "area_km2": 1979.9,
+          "distance_km": 296.4,
+          "weight": 0.163455
+        },
+        {
+          "hybas_id": 4070749550,
+          "lat": 30.81509,
+          "lon": 77.71594,
+          "area_km2": 1710.9,
+          "distance_km": 249.7,
+          "weight": 0.141247
+        }
+      ],
+      "headwater": false,
+      "station": "Delhi",
+      "lat": 28.613,
+      "lon": 77.209,
+      "snap_km": 0.0,
+      "state": "Delhi",
+      "anchor_escalated": null
+    },
+    "Agra": {
+      "hybas_id": 4070855310,
+      "total_up_area_km2": 47636.5,
+      "subbasin_count": 21,
+      "near_area_km2": 4153.6,
+      "far_area_km2": 35739.0,
+      "beyond_band_km": 4,
+      "near_points": [
+        {
+          "hybas_id": 4070855310,
+          "lat": 27.74026,
+          "lon": 77.69045,
+          "area_km2": 4153.6,
+          "distance_km": 70.6,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070814810,
+          "lat": 28.65798,
+          "lon": 76.43722,
+          "area_km2": 9887.6,
+          "distance_km": 226.6,
+          "weight": 0.396041
+        },
+        {
+          "hybas_id": 4070816250,
+          "lat": 29.37143,
+          "lon": 77.54052,
+          "area_km2": 5895.6,
+          "distance_km": 248.5,
+          "weight": 0.236144
+        },
+        {
+          "hybas_id": 4070779070,
+          "lat": 30.14837,
+          "lon": 77.49754,
+          "area_km2": 3454.6,
+          "distance_km": 334.3,
+          "weight": 0.138372
+        },
+        {
+          "hybas_id": 4070806680,
+          "lat": 29.3729,
+          "lon": 77.19482,
+          "area_km2": 3377.4,
+          "distance_km": 257.2,
+          "weight": 0.135279
+        },
+        {
+          "hybas_id": 4070749670,
+          "lat": 30.72781,
+          "lon": 78.16516,
+          "area_km2": 2350.9,
+          "distance_km": 395.1,
+          "weight": 0.094164
+        }
+      ],
+      "headwater": false,
+      "station": "Agra",
+      "lat": 27.177,
+      "lon": 78.021,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Mathura": {
+      "hybas_id": 4070855310,
+      "total_up_area_km2": 47636.5,
+      "subbasin_count": 21,
+      "near_area_km2": 10078.8,
+      "far_area_km2": 34141.2,
+      "beyond_band_km": 2,
+      "near_points": [
+        {
+          "hybas_id": 4070855310,
+          "lat": 27.74026,
+          "lon": 77.69045,
+          "area_km2": 4153.6,
+          "distance_km": 27.7,
+          "weight": 0.461547
+        },
+        {
+          "hybas_id": 4070810560,
+          "lat": 28.58563,
+          "lon": 76.8876,
+          "area_km2": 1833.1,
+          "distance_km": 144.0,
+          "weight": 0.203694
+        },
+        {
+          "hybas_id": 4070814960,
+          "lat": 28.24993,
+          "lon": 76.8072,
+          "area_km2": 1148.0,
+          "distance_km": 119.8,
+          "weight": 0.127565
+        },
+        {
+          "hybas_id": 4070816480,
+          "lat": 28.6744,
+          "lon": 77.27628,
+          "area_km2": 971.6,
+          "distance_km": 137.1,
+          "weight": 0.107964
+        },
+        {
+          "hybas_id": 4070828340,
+          "lat": 27.86662,
+          "lon": 76.68547,
+          "area_km2": 893.0,
+          "distance_km": 105.8,
+          "weight": 0.09923
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070814810,
+          "lat": 28.65798,
+          "lon": 76.43722,
+          "area_km2": 9887.6,
+          "distance_km": 177.5,
+          "weight": 0.391873
+        },
+        {
+          "hybas_id": 4070816250,
+          "lat": 29.37143,
+          "lon": 77.54052,
+          "area_km2": 5895.6,
+          "distance_km": 209.4,
+          "weight": 0.233658
+        },
+        {
+          "hybas_id": 4070779070,
+          "lat": 30.14837,
+          "lon": 77.49754,
+          "area_km2": 3454.6,
+          "distance_km": 295.9,
+          "weight": 0.136915
+        },
+        {
+          "hybas_id": 4070806680,
+          "lat": 29.3729,
+          "lon": 77.19482,
+          "area_km2": 3377.4,
+          "distance_km": 214.3,
+          "weight": 0.133855
+        },
+        {
+          "hybas_id": 4070751460,
+          "lat": 30.86686,
+          "lon": 77.41119,
+          "area_km2": 2616.5,
+          "distance_km": 376.1,
+          "weight": 0.103699
+        }
+      ],
+      "headwater": false,
+      "station": "Mathura",
+      "lat": 27.492,
+      "lon": 77.673,
+      "snap_km": 0.0,
+      "state": "Uttar Pradesh",
+      "anchor_escalated": null
+    },
+    "Cuttack": {
+      "hybas_id": 4070027100,
+      "total_up_area_km2": 135525.0,
+      "subbasin_count": 81,
+      "near_area_km2": 11681.4,
+      "far_area_km2": 79280.1,
+      "beyond_band_km": 30,
+      "near_points": [
+        {
+          "hybas_id": 4070027100,
+          "lat": 20.41858,
+          "lon": 85.79461,
+          "area_km2": 4439.6,
+          "distance_km": 10.4,
+          "weight": 0.380057
+        },
+        {
+          "hybas_id": 4071037620,
+          "lat": 20.70357,
+          "lon": 84.61424,
+          "area_km2": 3496.6,
+          "distance_km": 134.8,
+          "weight": 0.299331
+        },
+        {
+          "hybas_id": 4071039290,
+          "lat": 20.17389,
+          "lon": 84.99947,
+          "area_km2": 2105.6,
+          "distance_km": 97.5,
+          "weight": 0.180252
+        },
+        {
+          "hybas_id": 4071037740,
+          "lat": 20.35416,
+          "lon": 84.61765,
+          "area_km2": 1026.9,
+          "distance_km": 132.4,
+          "weight": 0.087909
+        },
+        {
+          "hybas_id": 4071039160,
+          "lat": 20.4864,
+          "lon": 85.05257,
+          "area_km2": 612.7,
+          "distance_km": 86.5,
+          "weight": 0.052451
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071042580,
+          "lat": 19.75971,
+          "lon": 82.70026,
+          "area_km2": 5947.2,
+          "distance_km": 341.4,
+          "weight": 0.223545
+        },
+        {
+          "hybas_id": 4071037410,
+          "lat": 20.26809,
+          "lon": 83.41249,
+          "area_km2": 5710.7,
+          "distance_km": 258.4,
+          "weight": 0.214656
+        },
+        {
+          "hybas_id": 4071014250,
+          "lat": 22.40822,
+          "lon": 83.24639,
+          "area_km2": 5324.1,
+          "distance_km": 348.3,
+          "weight": 0.200124
+        },
+        {
+          "hybas_id": 4071030130,
+          "lat": 21.04152,
+          "lon": 83.11143,
+          "area_km2": 5170.3,
+          "distance_km": 295.3,
+          "weight": 0.194343
+        },
+        {
+          "hybas_id": 4071013760,
+          "lat": 21.30266,
+          "lon": 82.53953,
+          "area_km2": 4451.7,
+          "distance_km": 359.7,
+          "weight": 0.167332
+        }
+      ],
+      "headwater": false,
+      "station": "Cuttack",
+      "lat": 20.462,
+      "lon": 85.883,
+      "snap_km": 0.029,
+      "state": "Odisha",
+      "anchor_escalated": null
+    },
+    "Sambalpur": {
+      "hybas_id": 4071020130,
+      "total_up_area_km2": 85649.0,
+      "subbasin_count": 55,
+      "near_area_km2": 25372.3,
+      "far_area_km2": 60276.7,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071014250,
+          "lat": 22.40822,
+          "lon": 83.24639,
+          "area_km2": 5324.1,
+          "distance_km": 129.2,
+          "weight": 0.395241
+        },
+        {
+          "hybas_id": 4071011640,
+          "lat": 21.75097,
+          "lon": 84.37828,
+          "area_km2": 3218.6,
+          "distance_km": 51.8,
+          "weight": 0.238937
+        },
+        {
+          "hybas_id": 4071013370,
+          "lat": 22.0048,
+          "lon": 82.88857,
+          "area_km2": 1841.2,
+          "distance_km": 127.7,
+          "weight": 0.136684
+        },
+        {
+          "hybas_id": 4071008150,
+          "lat": 22.22323,
+          "lon": 83.9834,
+          "area_km2": 1555.4,
+          "distance_km": 84.1,
+          "weight": 0.115467
+        },
+        {
+          "hybas_id": 4071017990,
+          "lat": 21.77096,
+          "lon": 83.66776,
+          "area_km2": 1531.2,
+          "distance_km": 46.8,
+          "weight": 0.113671
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071013760,
+          "lat": 21.30266,
+          "lon": 82.53953,
+          "area_km2": 4451.7,
+          "distance_km": 150.4,
+          "weight": 0.2329
+        },
+        {
+          "hybas_id": 4071017010,
+          "lat": 21.08027,
+          "lon": 81.56384,
+          "area_km2": 4108.1,
+          "distance_km": 254.1,
+          "weight": 0.214923
+        },
+        {
+          "hybas_id": 4071010040,
+          "lat": 22.25873,
+          "lon": 81.69497,
+          "area_km2": 3964.6,
+          "distance_km": 251.8,
+          "weight": 0.207415
+        },
+        {
+          "hybas_id": 4071010920,
+          "lat": 22.3693,
+          "lon": 82.0905,
+          "area_km2": 3340.9,
+          "distance_km": 219.3,
+          "weight": 0.174785
+        },
+        {
+          "hybas_id": 4071028830,
+          "lat": 20.42429,
+          "lon": 82.09609,
+          "area_km2": 3249.0,
+          "distance_km": 227.5,
+          "weight": 0.169977
+        }
+      ],
+      "headwater": false,
+      "station": "Sambalpur",
+      "lat": 21.467,
+      "lon": 83.981,
+      "snap_km": 0.0,
+      "state": "Odisha",
+      "anchor_escalated": null
+    },
+    "Bhubaneswar": {
+      "hybas_id": 4070027280,
+      "total_up_area_km2": 5296.9,
+      "subbasin_count": 1,
+      "near_area_km2": 5296.9,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070027280,
+          "lat": 19.94162,
+          "lon": 85.46421,
+          "area_km2": 5296.9,
+          "distance_km": 54.5,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Bhubaneswar",
+      "lat": 20.296,
+      "lon": 85.825,
+      "snap_km": 0.0,
+      "state": "Odisha",
+      "anchor_escalated": null
+    },
+    "Raipur": {
+      "hybas_id": 4071012880,
+      "total_up_area_km2": 17263.0,
+      "subbasin_count": 11,
+      "near_area_km2": 17263.0,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071017010,
+          "lat": 21.08027,
+          "lon": 81.56384,
+          "area_km2": 4108.1,
+          "distance_km": 20.2,
+          "weight": 0.348111
+        },
+        {
+          "hybas_id": 4071026320,
+          "lat": 20.96746,
+          "lon": 80.94054,
+          "area_km2": 2272.7,
+          "distance_km": 78.1,
+          "weight": 0.192584
+        },
+        {
+          "hybas_id": 4071026420,
+          "lat": 20.71189,
+          "lon": 81.1883,
+          "area_km2": 2053.4,
+          "distance_km": 75.4,
+          "weight": 0.174001
+        },
+        {
+          "hybas_id": 4071016930,
+          "lat": 21.75906,
+          "lon": 81.33433,
+          "area_km2": 1717.0,
+          "distance_km": 64.2,
+          "weight": 0.145495
+        },
+        {
+          "hybas_id": 4071021030,
+          "lat": 21.45144,
+          "lon": 80.97727,
+          "area_km2": 1649.9,
+          "distance_km": 71.1,
+          "weight": 0.139809
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Raipur",
+      "lat": 21.251,
+      "lon": 81.629,
+      "snap_km": 0.0,
+      "state": "Chhattisgarh",
+      "anchor_escalated": {
+        "from_hybas_id": 4071017010,
+        "from_area_km2": 4108.1,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Vijayawada": {
+      "hybas_id": 4070027940,
+      "total_up_area_km2": 258783.9,
+      "subbasin_count": 121,
+      "near_area_km2": 25510.0,
+      "far_area_km2": 59827.7,
+      "beyond_band_km": 75,
+      "near_points": [
+        {
+          "hybas_id": 4071093770,
+          "lat": 17.43676,
+          "lon": 80.09425,
+          "area_km2": 10670.8,
+          "distance_km": 119.0,
+          "weight": 0.576781
+        },
+        {
+          "hybas_id": 4071090660,
+          "lat": 17.29312,
+          "lon": 79.75969,
+          "area_km2": 2817.5,
+          "distance_km": 128.7,
+          "weight": 0.152292
+        },
+        {
+          "hybas_id": 4071092490,
+          "lat": 17.09593,
+          "lon": 79.47339,
+          "area_km2": 2076.1,
+          "distance_km": 141.1,
+          "weight": 0.112218
+        },
+        {
+          "hybas_id": 4071092530,
+          "lat": 16.78526,
+          "lon": 79.4543,
+          "area_km2": 1500.3,
+          "distance_km": 130.9,
+          "weight": 0.081095
+        },
+        {
+          "hybas_id": 4070027940,
+          "lat": 16.22764,
+          "lon": 80.70079,
+          "area_km2": 1435.9,
+          "distance_km": 31.6,
+          "weight": 0.077614
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071088210,
+          "lat": 17.44393,
+          "lon": 77.16352,
+          "area_km2": 9678.2,
+          "distance_km": 384.9,
+          "weight": 0.36159
+        },
+        {
+          "hybas_id": 4071096860,
+          "lat": 16.63289,
+          "lon": 78.51186,
+          "area_km2": 4961.8,
+          "distance_km": 228.1,
+          "weight": 0.185379
+        },
+        {
+          "hybas_id": 4071099060,
+          "lat": 16.6675,
+          "lon": 77.8527,
+          "area_km2": 4450.4,
+          "distance_km": 298.4,
+          "weight": 0.166273
+        },
+        {
+          "hybas_id": 4071093430,
+          "lat": 16.94653,
+          "lon": 79.03472,
+          "area_km2": 3932.4,
+          "distance_km": 178.6,
+          "weight": 0.146919
+        },
+        {
+          "hybas_id": 4071096870,
+          "lat": 16.22618,
+          "lon": 78.80148,
+          "area_km2": 3742.9,
+          "distance_km": 199.5,
+          "weight": 0.139839
+        }
+      ],
+      "headwater": false,
+      "station": "Vijayawada",
+      "lat": 16.507,
+      "lon": 80.648,
+      "snap_km": 0.0,
+      "state": "Andhra Pradesh",
+      "anchor_escalated": null
+    },
+    "Hyderabad": {
+      "hybas_id": 4071083900,
+      "total_up_area_km2": 4631.6,
+      "subbasin_count": 5,
+      "near_area_km2": 4631.6,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071084130,
+          "lat": 17.1994,
+          "lon": 78.2133,
+          "area_km2": 1406.2,
+          "distance_km": 35.6,
+          "weight": 0.30361
+        },
+        {
+          "hybas_id": 4071084050,
+          "lat": 17.18195,
+          "lon": 78.62065,
+          "area_km2": 1212.6,
+          "distance_km": 26.7,
+          "weight": 0.26181
+        },
+        {
+          "hybas_id": 4071083970,
+          "lat": 17.42398,
+          "lon": 78.58686,
+          "area_km2": 1160.3,
+          "distance_km": 11.5,
+          "weight": 0.250518
+        },
+        {
+          "hybas_id": 4071084040,
+          "lat": 17.37585,
+          "lon": 78.13,
+          "area_km2": 836.1,
+          "distance_km": 37.8,
+          "weight": 0.180521
+        },
+        {
+          "hybas_id": 4071083900,
+          "lat": 17.36831,
+          "lon": 78.90143,
+          "area_km2": 16.4,
+          "distance_km": 44.1,
+          "weight": 0.003541
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Hyderabad",
+      "lat": 17.385,
+      "lon": 78.486,
+      "snap_km": 0.0,
+      "state": "Telangana",
+      "anchor_escalated": {
+        "from_hybas_id": 4071083970,
+        "from_area_km2": 3402.6,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Nashik": {
+      "hybas_id": 4071044290,
+      "total_up_area_km2": 2618.2,
+      "subbasin_count": 3,
+      "near_area_km2": 2618.2,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071044860,
+          "lat": 19.79427,
+          "lon": 73.7258,
+          "area_km2": 1313.9,
+          "distance_km": 23.5,
+          "weight": 0.501833
+        },
+        {
+          "hybas_id": 4071044780,
+          "lat": 20.02313,
+          "lon": 73.70284,
+          "area_km2": 843.0,
+          "distance_km": 9.5,
+          "weight": 0.321977
+        },
+        {
+          "hybas_id": 4071044290,
+          "lat": 20.04596,
+          "lon": 73.94544,
+          "area_km2": 461.3,
+          "distance_km": 17.2,
+          "weight": 0.17619
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Nashik",
+      "lat": 19.997,
+      "lon": 73.789,
+      "snap_km": 0.0,
+      "state": "Maharashtra",
+      "anchor_escalated": {
+        "from_hybas_id": 4071044780,
+        "from_area_km2": 843.0,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Nanded": {
+      "hybas_id": 4071063670,
+      "total_up_area_km2": 55542.2,
+      "subbasin_count": 25,
+      "near_area_km2": 21388.4,
+      "far_area_km2": 34153.8,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071055620,
+          "lat": 19.64912,
+          "lon": 76.12952,
+          "area_km2": 5703.3,
+          "distance_km": 136.6,
+          "weight": 0.279748
+        },
+        {
+          "hybas_id": 4071059140,
+          "lat": 19.00826,
+          "lon": 76.56627,
+          "area_km2": 4661.9,
+          "distance_km": 80.9,
+          "weight": 0.228667
+        },
+        {
+          "hybas_id": 4071063670,
+          "lat": 19.08222,
+          "lon": 77.42379,
+          "area_km2": 4544.4,
+          "distance_km": 13.4,
+          "weight": 0.222903
+        },
+        {
+          "hybas_id": 4071054400,
+          "lat": 19.94673,
+          "lon": 76.42572,
+          "area_km2": 4490.8,
+          "distance_km": 128.8,
+          "weight": 0.220274
+        },
+        {
+          "hybas_id": 4071059070,
+          "lat": 19.27841,
+          "lon": 76.89324,
+          "area_km2": 986.9,
+          "distance_km": 47.0,
+          "weight": 0.048408
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071056630,
+          "lat": 19.47472,
+          "lon": 75.52514,
+          "area_km2": 7460.9,
+          "distance_km": 191.8,
+          "weight": 0.335454
+        },
+        {
+          "hybas_id": 4071050830,
+          "lat": 19.44485,
+          "lon": 74.33132,
+          "area_km2": 6355.6,
+          "distance_km": 315.4,
+          "weight": 0.285758
+        },
+        {
+          "hybas_id": 4071056740,
+          "lat": 19.03147,
+          "lon": 75.76756,
+          "area_km2": 4029.7,
+          "distance_km": 163.8,
+          "weight": 0.181182
+        },
+        {
+          "hybas_id": 4071051090,
+          "lat": 20.00569,
+          "lon": 75.04432,
+          "area_km2": 2642.7,
+          "distance_km": 256.7,
+          "weight": 0.11882
+        },
+        {
+          "hybas_id": 4071048280,
+          "lat": 19.90825,
+          "lon": 74.36318,
+          "area_km2": 1752.3,
+          "distance_km": 321.1,
+          "weight": 0.078786
+        }
+      ],
+      "headwater": false,
+      "station": "Nanded",
+      "lat": 19.153,
+      "lon": 77.321,
+      "snap_km": 0.0,
+      "state": "Maharashtra",
+      "anchor_escalated": null
+    },
+    "Rajahmundry": {
+      "hybas_id": 4070027780,
+      "total_up_area_km2": 310377.3,
+      "subbasin_count": 129,
+      "near_area_km2": 21404.9,
+      "far_area_km2": 97741.0,
+      "beyond_band_km": 72,
+      "near_points": [
+        {
+          "hybas_id": 4071078040,
+          "lat": 18.09567,
+          "lon": 82.25299,
+          "area_km2": 6548.9,
+          "distance_km": 131.4,
+          "weight": 0.373618
+        },
+        {
+          "hybas_id": 4070027780,
+          "lat": 17.21571,
+          "lon": 81.73318,
+          "area_km2": 5961.9,
+          "distance_km": 23.9,
+          "weight": 0.34013
+        },
+        {
+          "hybas_id": 4071076010,
+          "lat": 18.18547,
+          "lon": 81.83223,
+          "area_km2": 2140.6,
+          "distance_km": 131.4,
+          "weight": 0.122123
+        },
+        {
+          "hybas_id": 4071081310,
+          "lat": 17.57049,
+          "lon": 81.02449,
+          "area_km2": 1664.4,
+          "distance_km": 101.7,
+          "weight": 0.094955
+        },
+        {
+          "hybas_id": 4071081260,
+          "lat": 17.74508,
+          "lon": 81.36355,
+          "area_km2": 1212.5,
+          "distance_km": 93.3,
+          "weight": 0.069174
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071057570,
+          "lat": 19.25372,
+          "lon": 82.5123,
+          "area_km2": 8096.0,
+          "distance_km": 261.8,
+          "weight": 0.275428
+        },
+        {
+          "hybas_id": 4071053980,
+          "lat": 19.99376,
+          "lon": 80.88186,
+          "area_km2": 6624.8,
+          "distance_km": 345.5,
+          "weight": 0.225377
+        },
+        {
+          "hybas_id": 4071067230,
+          "lat": 18.77821,
+          "lon": 82.40756,
+          "area_km2": 5222.7,
+          "distance_km": 208.2,
+          "weight": 0.177677
+        },
+        {
+          "hybas_id": 4071065520,
+          "lat": 18.90838,
+          "lon": 79.21901,
+          "area_km2": 4985.1,
+          "distance_km": 343.5,
+          "weight": 0.169594
+        },
+        {
+          "hybas_id": 4071057220,
+          "lat": 19.35084,
+          "lon": 79.30076,
+          "area_km2": 4465.7,
+          "distance_km": 369.4,
+          "weight": 0.151924
+        }
+      ],
+      "headwater": false,
+      "station": "Rajahmundry",
+      "lat": 17.005,
+      "lon": 81.777,
+      "snap_km": 0.0,
+      "state": "Andhra Pradesh",
+      "anchor_escalated": null
+    },
+    "Nagpur": {
+      "hybas_id": 4071026750,
+      "total_up_area_km2": 12846.2,
+      "subbasin_count": 1,
+      "near_area_km2": 12846.2,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071026750,
+          "lat": 21.71737,
+          "lon": 78.90944,
+          "area_km2": 12846.2,
+          "distance_km": 66.2,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Nagpur",
+      "lat": 21.146,
+      "lon": 79.088,
+      "snap_km": 0.0,
+      "state": "Maharashtra",
+      "anchor_escalated": null
+    },
+    "Chennai": {
+      "hybas_id": 4070028440,
+      "total_up_area_km2": 2216.3,
+      "subbasin_count": 1,
+      "near_area_km2": 2216.3,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070028440,
+          "lat": 12.90471,
+          "lon": 80.00624,
+          "area_km2": 2216.3,
+          "distance_km": 34.8,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Chennai",
+      "lat": 13.083,
+      "lon": 80.27,
+      "snap_km": 0.0,
+      "state": "Tamil Nadu",
+      "anchor_escalated": null
+    },
+    "Puducherry": {
+      "hybas_id": 4070028560,
+      "total_up_area_km2": 4844.5,
+      "subbasin_count": 1,
+      "near_area_km2": 4844.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070028560,
+          "lat": 12.21742,
+          "lon": 79.64304,
+          "area_km2": 4844.5,
+          "distance_km": 38.6,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Puducherry",
+      "lat": 11.913,
+      "lon": 79.814,
+      "snap_km": 0.0,
+      "state": "Puducherry",
+      "anchor_escalated": null
+    },
+    "Surat": {
+      "hybas_id": 4070031460,
+      "total_up_area_km2": 1536.7,
+      "subbasin_count": 1,
+      "near_area_km2": 1536.7,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070031460,
+          "lat": 21.061,
+          "lon": 72.79434,
+          "area_km2": 1536.7,
+          "distance_km": 12.7,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Surat",
+      "lat": 21.17,
+      "lon": 72.831,
+      "snap_km": 1.302,
+      "state": "Gujarat",
+      "anchor_escalated": null
+    },
+    "Ahmedabad": {
+      "hybas_id": 4070991430,
+      "total_up_area_km2": 9428.9,
+      "subbasin_count": 5,
+      "near_area_km2": 5308.3,
+      "far_area_km2": 4120.6,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070991430,
+          "lat": 23.11958,
+          "lon": 72.65678,
+          "area_km2": 1528.1,
+          "distance_km": 13.9,
+          "weight": 0.28787
+        },
+        {
+          "hybas_id": 4070968660,
+          "lat": 23.78004,
+          "lon": 73.15173,
+          "area_km2": 1492.7,
+          "distance_km": 102.9,
+          "weight": 0.281201
+        },
+        {
+          "hybas_id": 4070968650,
+          "lat": 23.86369,
+          "lon": 72.83859,
+          "area_km2": 1368.9,
+          "distance_km": 97.4,
+          "weight": 0.257879
+        },
+        {
+          "hybas_id": 4070953770,
+          "lat": 24.03171,
+          "lon": 73.15602,
+          "area_km2": 918.6,
+          "distance_km": 127.0,
+          "weight": 0.17305
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070953560,
+          "lat": 24.43826,
+          "lon": 73.21762,
+          "area_km2": 4120.6,
+          "distance_km": 170.6,
+          "weight": 1.0
+        }
+      ],
+      "headwater": false,
+      "station": "Ahmedabad",
+      "lat": 23.023,
+      "lon": 72.571,
+      "snap_km": 0.0,
+      "state": "Gujarat",
+      "anchor_escalated": null
+    },
+    "Vadodara": {
+      "hybas_id": 4070031620,
+      "total_up_area_km2": 6081.0,
+      "subbasin_count": 1,
+      "near_area_km2": 6081.0,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070031620,
+          "lat": 22.11199,
+          "lon": 73.07358,
+          "area_km2": 6081.0,
+          "distance_km": 24.3,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Vadodara",
+      "lat": 22.307,
+      "lon": 73.181,
+      "snap_km": 0.0,
+      "state": "Gujarat",
+      "anchor_escalated": null
+    },
+    "Mumbai": {
+      "hybas_id": 4070031010,
+      "total_up_area_km2": 5115.3,
+      "subbasin_count": 1,
+      "near_area_km2": 5115.3,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070031010,
+          "lat": 18.70413,
+          "lon": 72.81375,
+          "area_km2": 5115.3,
+          "distance_km": 41.9,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Mumbai",
+      "lat": 19.076,
+      "lon": 72.877,
+      "snap_km": 5.378,
+      "state": "Maharashtra",
+      "anchor_escalated": null
+    },
+    "Pune": {
+      "hybas_id": 4071068510,
+      "total_up_area_km2": 6741.3,
+      "subbasin_count": 3,
+      "near_area_km2": 6741.3,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071067500,
+          "lat": 18.79894,
+          "lon": 73.89125,
+          "area_km2": 3157.6,
+          "distance_km": 31.2,
+          "weight": 0.468397
+        },
+        {
+          "hybas_id": 4071067580,
+          "lat": 18.51212,
+          "lon": 73.80408,
+          "area_km2": 2948.1,
+          "distance_km": 5.6,
+          "weight": 0.437319
+        },
+        {
+          "hybas_id": 4071068510,
+          "lat": 18.51121,
+          "lon": 74.40559,
+          "area_km2": 635.6,
+          "distance_km": 57.9,
+          "weight": 0.094284
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Pune",
+      "lat": 18.52,
+      "lon": 73.857,
+      "snap_km": 0.0,
+      "state": "Maharashtra",
+      "anchor_escalated": {
+        "from_hybas_id": 4071067580,
+        "from_area_km2": 2948.1,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Panaji": {
+      "hybas_id": 4070030660,
+      "total_up_area_km2": 1961.6,
+      "subbasin_count": 1,
+      "near_area_km2": 1961.6,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070030660,
+          "lat": 15.49867,
+          "lon": 74.13861,
+          "area_km2": 1961.6,
+          "distance_km": 33.4,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Panaji",
+      "lat": 15.491,
+      "lon": 73.827,
+      "snap_km": 0.0,
+      "state": "Goa",
+      "anchor_escalated": null
+    },
+    "Kochi": {
+      "hybas_id": 4070029730,
+      "total_up_area_km2": 543.9,
+      "subbasin_count": 1,
+      "near_area_km2": 543.9,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070029730,
+          "lat": 9.88913,
+          "lon": 76.29398,
+          "area_km2": 543.9,
+          "distance_km": 5.5,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Kochi",
+      "lat": 9.931,
+      "lon": 76.267,
+      "snap_km": 2.347,
+      "state": "Kerala",
+      "anchor_escalated": null
+    },
+    "Aluva": {
+      "hybas_id": 4070029810,
+      "total_up_area_km2": 6376.7,
+      "subbasin_count": 1,
+      "near_area_km2": 6376.7,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070029810,
+          "lat": 10.01603,
+          "lon": 76.85246,
+          "area_km2": 6376.7,
+          "distance_km": 55.0,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Aluva",
+      "lat": 10.1,
+      "lon": 76.357,
+      "snap_km": 0.0,
+      "state": "Kerala",
+      "anchor_escalated": null
+    },
+    "Thrissur": {
+      "hybas_id": 4070029820,
+      "total_up_area_km2": 1806.7,
+      "subbasin_count": 1,
+      "near_area_km2": 1806.7,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070029820,
+          "lat": 10.4946,
+          "lon": 76.18269,
+          "area_km2": 1806.7,
+          "distance_km": 5.0,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Thrissur",
+      "lat": 10.527,
+      "lon": 76.214,
+      "snap_km": 0.0,
+      "state": "Kerala",
+      "anchor_escalated": null
+    },
+    "Coimbatore": {
+      "hybas_id": 4071148790,
+      "total_up_area_km2": 59079.8,
+      "subbasin_count": 23,
+      "near_area_km2": 32409.0,
+      "far_area_km2": 26670.8,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071148790,
+          "lat": 11.23501,
+          "lon": 77.63272,
+          "area_km2": 7674.9,
+          "distance_km": 77.7,
+          "weight": 0.287639
+        },
+        {
+          "hybas_id": 4071140230,
+          "lat": 11.90444,
+          "lon": 76.37001,
+          "area_km2": 7074.5,
+          "distance_km": 117.5,
+          "weight": 0.265137
+        },
+        {
+          "hybas_id": 4071145720,
+          "lat": 11.41621,
+          "lon": 77.01775,
+          "area_km2": 6489.6,
+          "distance_km": 44.9,
+          "weight": 0.243217
+        },
+        {
+          "hybas_id": 4071139430,
+          "lat": 11.95924,
+          "lon": 77.03047,
+          "area_km2": 2963.5,
+          "distance_km": 105.1,
+          "weight": 0.111066
+        },
+        {
+          "hybas_id": 4071145190,
+          "lat": 11.89053,
+          "lon": 77.92405,
+          "area_km2": 2479.9,
+          "distance_km": 143.4,
+          "weight": 0.092941
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071139400,
+          "lat": 12.94778,
+          "lon": 76.92242,
+          "area_km2": 8720.7,
+          "distance_km": 214.7,
+          "weight": 0.445157
+        },
+        {
+          "hybas_id": 4071139640,
+          "lat": 12.85799,
+          "lon": 77.44716,
+          "area_km2": 4178.0,
+          "distance_km": 211.6,
+          "weight": 0.21327
+        },
+        {
+          "hybas_id": 4071138080,
+          "lat": 12.45699,
+          "lon": 75.94982,
+          "area_km2": 3213.3,
+          "distance_km": 194.0,
+          "weight": 0.164026
+        },
+        {
+          "hybas_id": 4071138610,
+          "lat": 12.25917,
+          "lon": 76.14301,
+          "area_km2": 1905.0,
+          "distance_km": 164.1,
+          "weight": 0.097242
+        },
+        {
+          "hybas_id": 4071141050,
+          "lat": 12.3923,
+          "lon": 77.85851,
+          "area_km2": 1573.2,
+          "distance_km": 181.8,
+          "weight": 0.080305
+        }
+      ],
+      "headwater": false,
+      "station": "Coimbatore",
+      "lat": 11.017,
+      "lon": 76.956,
+      "snap_km": 0.0,
+      "state": "Tamil Nadu",
+      "anchor_escalated": null
+    },
+    "Bengaluru": {
+      "hybas_id": 4071140210,
+      "total_up_area_km2": 5859.0,
+      "subbasin_count": 3,
+      "near_area_km2": 5859.0,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071137320,
+          "lat": 12.99966,
+          "lon": 77.82344,
+          "area_km2": 3671.2,
+          "distance_km": 25.0,
+          "weight": 0.626592
+        },
+        {
+          "hybas_id": 4071137260,
+          "lat": 12.85927,
+          "lon": 78.11921,
+          "area_km2": 1429.2,
+          "distance_km": 58.3,
+          "weight": 0.243932
+        },
+        {
+          "hybas_id": 4071140210,
+          "lat": 12.4722,
+          "lon": 78.22243,
+          "area_km2": 758.6,
+          "distance_km": 87.9,
+          "weight": 0.129476
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Bengaluru",
+      "lat": 12.972,
+      "lon": 77.594,
+      "snap_km": 0.0,
+      "state": "Karnataka",
+      "anchor_escalated": {
+        "from_hybas_id": 4071137320,
+        "from_area_km2": 3671.2,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Mysuru": {
+      "hybas_id": 4071140230,
+      "total_up_area_km2": 7074.5,
+      "subbasin_count": 1,
+      "near_area_km2": 7074.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071140230,
+          "lat": 11.90444,
+          "lon": 76.37001,
+          "area_km2": 7074.5,
+          "distance_km": 52.4,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Mysuru",
+      "lat": 12.295,
+      "lon": 76.639,
+      "snap_km": 0.0,
+      "state": "Karnataka",
+      "anchor_escalated": null
+    },
+    "Hogenakkal": {
+      "hybas_id": 4071145190,
+      "total_up_area_km2": 43653.8,
+      "subbasin_count": 19,
+      "near_area_km2": 17039.7,
+      "far_area_km2": 26614.1,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4071139640,
+          "lat": 12.85799,
+          "lon": 77.44716,
+          "area_km2": 4178.0,
+          "distance_km": 113.9,
+          "weight": 0.310641
+        },
+        {
+          "hybas_id": 4071139430,
+          "lat": 11.95924,
+          "lon": 77.03047,
+          "area_km2": 2963.5,
+          "distance_km": 94.6,
+          "weight": 0.220341
+        },
+        {
+          "hybas_id": 4071145190,
+          "lat": 11.89053,
+          "lon": 77.92405,
+          "area_km2": 2479.9,
+          "distance_km": 5.5,
+          "weight": 0.184385
+        },
+        {
+          "hybas_id": 4071141040,
+          "lat": 12.15601,
+          "lon": 77.50349,
+          "area_km2": 2110.0,
+          "distance_km": 49.7,
+          "weight": 0.156882
+        },
+        {
+          "hybas_id": 4071142370,
+          "lat": 11.83705,
+          "lon": 77.45487,
+          "area_km2": 1718.2,
+          "distance_km": 49.6,
+          "weight": 0.127751
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4071139400,
+          "lat": 12.94778,
+          "lon": 76.92242,
+          "area_km2": 8720.7,
+          "distance_km": 154.8,
+          "weight": 0.388835
+        },
+        {
+          "hybas_id": 4071140230,
+          "lat": 11.90444,
+          "lon": 76.37001,
+          "area_km2": 7074.5,
+          "distance_km": 166.5,
+          "weight": 0.315436
+        },
+        {
+          "hybas_id": 4071138080,
+          "lat": 12.45699,
+          "lon": 75.94982,
+          "area_km2": 3213.3,
+          "distance_km": 219.8,
+          "weight": 0.143274
+        },
+        {
+          "hybas_id": 4071138610,
+          "lat": 12.25917,
+          "lon": 76.14301,
+          "area_km2": 1905.0,
+          "distance_km": 194.4,
+          "weight": 0.08494
+        },
+        {
+          "hybas_id": 4071135170,
+          "lat": 13.09829,
+          "lon": 75.91056,
+          "area_km2": 1514.2,
+          "distance_km": 251.8,
+          "weight": 0.067515
+        }
+      ],
+      "headwater": false,
+      "station": "Hogenakkal",
+      "lat": 11.934,
+      "lon": 77.9,
+      "snap_km": 0.0,
+      "state": "Tamil Nadu",
+      "anchor_escalated": null
+    },
+    "Srinagar": {
+      "hybas_id": 4070634760,
+      "total_up_area_km2": 14411.2,
+      "subbasin_count": 3,
+      "near_area_km2": 14411.2,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070634760,
+          "lat": 34.18402,
+          "lon": 74.57029,
+          "area_km2": 11112.8,
+          "distance_km": 23.6,
+          "weight": 0.771123
+        },
+        {
+          "hybas_id": 4070652490,
+          "lat": 33.5891,
+          "lon": 75.15188,
+          "area_km2": 2152.3,
+          "distance_km": 64.1,
+          "weight": 0.149349
+        },
+        {
+          "hybas_id": 4070652280,
+          "lat": 34.02234,
+          "lon": 75.29453,
+          "area_km2": 1146.1,
+          "distance_km": 46.3,
+          "weight": 0.079528
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Srinagar",
+      "lat": 34.084,
+      "lon": 74.797,
+      "snap_km": 0.0,
+      "state": "Jammu & Kashmir",
+      "anchor_escalated": null
+    },
+    "Jammu": {
+      "hybas_id": 4070716870,
+      "total_up_area_km2": 39450.8,
+      "subbasin_count": 7,
+      "near_area_km2": 28683.0,
+      "far_area_km2": 10767.8,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070716870,
+          "lat": 32.29434,
+          "lon": 73.71646,
+          "area_km2": 10588.9,
+          "distance_km": 117.3,
+          "weight": 0.369351
+        },
+        {
+          "hybas_id": 4070683270,
+          "lat": 33.13986,
+          "lon": 75.22175,
+          "area_km2": 7536.8,
+          "distance_km": 57.2,
+          "weight": 0.262891
+        },
+        {
+          "hybas_id": 4070663480,
+          "lat": 33.73419,
+          "lon": 75.79244,
+          "area_km2": 4835.9,
+          "distance_km": 141.8,
+          "weight": 0.168681
+        },
+        {
+          "hybas_id": 4070683700,
+          "lat": 32.83249,
+          "lon": 75.10427,
+          "area_km2": 2911.6,
+          "distance_km": 25.9,
+          "weight": 0.10156
+        },
+        {
+          "hybas_id": 4070683260,
+          "lat": 33.17699,
+          "lon": 74.39535,
+          "area_km2": 2795.7,
+          "distance_km": 66.0,
+          "weight": 0.097517
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070663490,
+          "lat": 32.86112,
+          "lon": 76.85075,
+          "area_km2": 10767.8,
+          "distance_km": 187.0,
+          "weight": 1.0
+        }
+      ],
+      "headwater": false,
+      "station": "Jammu",
+      "lat": 32.727,
+      "lon": 74.857,
+      "snap_km": 0.0,
+      "state": "Jammu & Kashmir",
+      "anchor_escalated": {
+        "from_hybas_id": 4070683700,
+        "from_area_km2": 2911.6,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Ludhiana": {
+      "hybas_id": 4070730900,
+      "total_up_area_km2": 60019.0,
+      "subbasin_count": 23,
+      "near_area_km2": 7211.1,
+      "far_area_km2": 40496.9,
+      "beyond_band_km": 4,
+      "near_points": [
+        {
+          "hybas_id": 4070735710,
+          "lat": 31.04647,
+          "lon": 76.3115,
+          "area_km2": 2655.7,
+          "distance_km": 46.3,
+          "weight": 0.368279
+        },
+        {
+          "hybas_id": 4070735820,
+          "lat": 30.85772,
+          "lon": 76.16931,
+          "area_km2": 2430.5,
+          "distance_km": 30.2,
+          "weight": 0.33705
+        },
+        {
+          "hybas_id": 4070726630,
+          "lat": 31.53275,
+          "lon": 76.20336,
+          "area_km2": 1315.6,
+          "distance_km": 77.6,
+          "weight": 0.182441
+        },
+        {
+          "hybas_id": 4070730900,
+          "lat": 30.97574,
+          "lon": 75.41,
+          "area_km2": 809.3,
+          "distance_km": 43.4,
+          "weight": 0.11223
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070726490,
+          "lat": 31.44672,
+          "lon": 77.58966,
+          "area_km2": 11680.1,
+          "distance_km": 175.7,
+          "weight": 0.354904
+        },
+        {
+          "hybas_id": 4070716480,
+          "lat": 31.21293,
+          "lon": 80.00169,
+          "area_km2": 8768.0,
+          "distance_km": 396.3,
+          "weight": 0.26642
+        },
+        {
+          "hybas_id": 4070702110,
+          "lat": 32.20999,
+          "lon": 78.07938,
+          "area_km2": 5288.0,
+          "distance_km": 256.0,
+          "weight": 0.160678
+        },
+        {
+          "hybas_id": 4070714700,
+          "lat": 32.1114,
+          "lon": 79.26236,
+          "area_km2": 4513.7,
+          "distance_km": 349.7,
+          "weight": 0.137151
+        },
+        {
+          "hybas_id": 4070709990,
+          "lat": 31.63986,
+          "lon": 78.96206,
+          "area_km2": 2660.7,
+          "distance_km": 306.3,
+          "weight": 0.080847
+        }
+      ],
+      "headwater": false,
+      "station": "Ludhiana",
+      "lat": 30.901,
+      "lon": 75.857,
+      "snap_km": 0.0,
+      "state": "Punjab",
+      "anchor_escalated": {
+        "from_hybas_id": 4070735820,
+        "from_area_km2": 2430.5,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Amritsar": {
+      "hybas_id": 4070727410,
+      "total_up_area_km2": 17983.8,
+      "subbasin_count": 5,
+      "near_area_km2": 13068.7,
+      "far_area_km2": 4915.1,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070721290,
+          "lat": 31.52772,
+          "lon": 74.38064,
+          "area_km2": 9281.3,
+          "distance_km": 48.0,
+          "weight": 0.710193
+        },
+        {
+          "hybas_id": 4070721400,
+          "lat": 31.59215,
+          "lon": 74.79998,
+          "area_km2": 3117.3,
+          "distance_km": 8.3,
+          "weight": 0.238532
+        },
+        {
+          "hybas_id": 4070727410,
+          "lat": 31.36636,
+          "lon": 73.99673,
+          "area_km2": 670.1,
+          "distance_km": 88.2,
+          "weight": 0.051275
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070685940,
+          "lat": 32.43431,
+          "lon": 76.56457,
+          "area_km2": 3243.3,
+          "distance_km": 182.7,
+          "weight": 0.659864
+        },
+        {
+          "hybas_id": 4070685860,
+          "lat": 32.80238,
+          "lon": 76.14207,
+          "area_km2": 1671.8,
+          "distance_km": 176.5,
+          "weight": 0.340136
+        }
+      ],
+      "headwater": false,
+      "station": "Amritsar",
+      "lat": 31.634,
+      "lon": 74.872,
+      "snap_km": 0.0,
+      "state": "Punjab",
+      "anchor_escalated": {
+        "from_hybas_id": 4070721400,
+        "from_area_km2": 3117.3,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Chandigarh": {
+      "hybas_id": 4070768840,
+      "total_up_area_km2": 6748.8,
+      "subbasin_count": 5,
+      "near_area_km2": 6748.8,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070763030,
+          "lat": 30.3396,
+          "lon": 76.91385,
+          "area_km2": 2436.3,
+          "distance_km": 45.6,
+          "weight": 0.360997
+        },
+        {
+          "hybas_id": 4070762860,
+          "lat": 30.48743,
+          "lon": 76.77529,
+          "area_km2": 2117.9,
+          "distance_km": 27.3,
+          "weight": 0.313819
+        },
+        {
+          "hybas_id": 4070763130,
+          "lat": 30.49077,
+          "lon": 76.50311,
+          "area_km2": 1846.8,
+          "distance_km": 37.7,
+          "weight": 0.273649
+        },
+        {
+          "hybas_id": 4070768840,
+          "lat": 29.99902,
+          "lon": 76.20547,
+          "area_km2": 192.1,
+          "distance_km": 98.4,
+          "weight": 0.028464
+        },
+        {
+          "hybas_id": 4070763240,
+          "lat": 30.09274,
+          "lon": 76.33786,
+          "area_km2": 155.7,
+          "distance_km": 82.8,
+          "weight": 0.023071
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Chandigarh",
+      "lat": 30.733,
+      "lon": 76.779,
+      "snap_km": 0.0,
+      "state": "Chandigarh",
+      "anchor_escalated": {
+        "from_hybas_id": 4070763130,
+        "from_area_km2": 1846.8,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Shimla": {
+      "hybas_id": 4070779070,
+      "total_up_area_km2": 13681.0,
+      "subbasin_count": 7,
+      "near_area_km2": 13681.0,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070779070,
+          "lat": 30.14837,
+          "lon": 77.49754,
+          "area_km2": 3454.6,
+          "distance_km": 110.7,
+          "weight": 0.285203
+        },
+        {
+          "hybas_id": 4070751460,
+          "lat": 30.86686,
+          "lon": 77.41119,
+          "area_km2": 2616.5,
+          "distance_km": 34.8,
+          "weight": 0.216011
+        },
+        {
+          "hybas_id": 4070749670,
+          "lat": 30.72781,
+          "lon": 78.16516,
+          "area_km2": 2350.9,
+          "distance_km": 103.5,
+          "weight": 0.194084
+        },
+        {
+          "hybas_id": 4070736390,
+          "lat": 31.12637,
+          "lon": 78.233,
+          "area_km2": 1979.9,
+          "distance_km": 100.9,
+          "weight": 0.163455
+        },
+        {
+          "hybas_id": 4070749550,
+          "lat": 30.81509,
+          "lon": 77.71594,
+          "area_km2": 1710.9,
+          "distance_km": 60.9,
+          "weight": 0.141247
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Shimla",
+      "lat": 31.104,
+      "lon": 77.173,
+      "snap_km": 0.0,
+      "state": "Himachal Pradesh",
+      "anchor_escalated": {
+        "from_hybas_id": 4070751460,
+        "from_area_km2": 2616.5,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Bhopal": {
+      "hybas_id": 4070949400,
+      "total_up_area_km2": 9556.5,
+      "subbasin_count": 1,
+      "near_area_km2": 9556.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070949400,
+          "lat": 23.52287,
+          "lon": 77.69018,
+          "area_km2": 9556.5,
+          "distance_km": 40.8,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Bhopal",
+      "lat": 23.259,
+      "lon": 77.413,
+      "snap_km": 0.0,
+      "state": "Madhya Pradesh",
+      "anchor_escalated": null
+    },
+    "Indore": {
+      "hybas_id": 4070957200,
+      "total_up_area_km2": 5623.7,
+      "subbasin_count": 1,
+      "near_area_km2": 5623.7,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070957200,
+          "lat": 23.16151,
+          "lon": 75.75047,
+          "area_km2": 5623.7,
+          "distance_km": 50.4,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Indore",
+      "lat": 22.719,
+      "lon": 75.857,
+      "snap_km": 0.0,
+      "state": "Madhya Pradesh",
+      "anchor_escalated": null
+    },
+    "Jabalpur": {
+      "hybas_id": 4070982460,
+      "total_up_area_km2": 23252.6,
+      "subbasin_count": 13,
+      "near_area_km2": 23252.6,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070989720,
+          "lat": 22.85645,
+          "lon": 81.06354,
+          "area_km2": 4903.2,
+          "distance_km": 116.0,
+          "weight": 0.257061
+        },
+        {
+          "hybas_id": 4070979760,
+          "lat": 23.36833,
+          "lon": 79.95314,
+          "area_km2": 4614.8,
+          "distance_km": 21.1,
+          "weight": 0.241941
+        },
+        {
+          "hybas_id": 4070989860,
+          "lat": 22.48172,
+          "lon": 80.93753,
+          "area_km2": 4214.2,
+          "distance_km": 124.7,
+          "weight": 0.220938
+        },
+        {
+          "hybas_id": 4070993270,
+          "lat": 22.14978,
+          "lon": 80.618,
+          "area_km2": 3194.0,
+          "distance_km": 131.7,
+          "weight": 0.167452
+        },
+        {
+          "hybas_id": 4070983390,
+          "lat": 22.81442,
+          "lon": 80.20107,
+          "area_km2": 2147.9,
+          "distance_km": 46.3,
+          "weight": 0.112608
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Jabalpur",
+      "lat": 23.181,
+      "lon": 79.986,
+      "snap_km": 0.0,
+      "state": "Madhya Pradesh",
+      "anchor_escalated": {
+        "from_hybas_id": 4070979760,
+        "from_area_km2": 4614.8,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Ranchi": {
+      "hybas_id": 4070981800,
+      "total_up_area_km2": 4016.5,
+      "subbasin_count": 3,
+      "near_area_km2": 4016.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070975860,
+          "lat": 23.38312,
+          "lon": 85.58998,
+          "area_km2": 2260.3,
+          "distance_km": 29.0,
+          "weight": 0.562754
+        },
+        {
+          "hybas_id": 4070976120,
+          "lat": 23.19161,
+          "lon": 85.5191,
+          "area_km2": 1031.8,
+          "distance_km": 27.3,
+          "weight": 0.25689
+        },
+        {
+          "hybas_id": 4070981800,
+          "lat": 23.16944,
+          "lon": 85.93185,
+          "area_km2": 724.4,
+          "distance_km": 66.5,
+          "weight": 0.180356
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Ranchi",
+      "lat": 23.344,
+      "lon": 85.309,
+      "snap_km": 0.0,
+      "state": "Jharkhand",
+      "anchor_escalated": {
+        "from_hybas_id": 4070975860,
+        "from_area_km2": 2260.3,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Jamshedpur": {
+      "hybas_id": 4071003280,
+      "total_up_area_km2": 16552.5,
+      "subbasin_count": 7,
+      "near_area_km2": 16552.5,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070987130,
+          "lat": 22.44232,
+          "lon": 85.91372,
+          "area_km2": 6320.1,
+          "distance_km": 50.0,
+          "weight": 0.423018
+        },
+        {
+          "hybas_id": 4071003280,
+          "lat": 22.48138,
+          "lon": 86.52089,
+          "area_km2": 3868.4,
+          "distance_km": 48.5,
+          "weight": 0.25892
+        },
+        {
+          "hybas_id": 4070975860,
+          "lat": 23.38312,
+          "lon": 85.58998,
+          "area_km2": 2260.3,
+          "distance_km": 89.9,
+          "weight": 0.151287
+        },
+        {
+          "hybas_id": 4070981940,
+          "lat": 23.01576,
+          "lon": 85.5362,
+          "area_km2": 1459.9,
+          "distance_km": 72.2,
+          "weight": 0.097714
+        },
+        {
+          "hybas_id": 4070976120,
+          "lat": 23.19161,
+          "lon": 85.5191,
+          "area_km2": 1031.8,
+          "distance_km": 82.2,
+          "weight": 0.069061
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Jamshedpur",
+      "lat": 22.804,
+      "lon": 86.203,
+      "snap_km": 0.0,
+      "state": "Jharkhand",
+      "anchor_escalated": null
+    },
+    "Imphal": {
+      "hybas_id": 4070987270,
+      "total_up_area_km2": 10330.6,
+      "subbasin_count": 3,
+      "near_area_km2": 10330.6,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070987270,
+          "lat": 23.77937,
+          "lon": 93.76585,
+          "area_km2": 6223.4,
+          "distance_km": 116.7,
+          "weight": 0.602424
+        },
+        {
+          "hybas_id": 4070940290,
+          "lat": 24.97496,
+          "lon": 93.99906,
+          "area_km2": 2377.7,
+          "distance_km": 18.6,
+          "weight": 0.230161
+        },
+        {
+          "hybas_id": 4070940300,
+          "lat": 24.77676,
+          "lon": 94.16731,
+          "area_km2": 1729.5,
+          "distance_km": 23.7,
+          "weight": 0.167415
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Imphal",
+      "lat": 24.817,
+      "lon": 93.937,
+      "snap_km": 0.0,
+      "state": "Manipur",
+      "anchor_escalated": {
+        "from_hybas_id": 4070940290,
+        "from_area_km2": 2377.7,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Shillong": {
+      "hybas_id": 4070886040,
+      "total_up_area_km2": 18129.0,
+      "subbasin_count": 7,
+      "near_area_km2": 18129.0,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070889910,
+          "lat": 26.08412,
+          "lon": 93.22862,
+          "area_km2": 3997.6,
+          "distance_km": 145.0,
+          "weight": 0.237876
+        },
+        {
+          "hybas_id": 4070899730,
+          "lat": 25.48905,
+          "lon": 93.0999,
+          "area_km2": 3920.1,
+          "distance_km": 121.5,
+          "weight": 0.233264
+        },
+        {
+          "hybas_id": 4070886040,
+          "lat": 25.79731,
+          "lon": 92.20978,
+          "area_km2": 3743.2,
+          "distance_km": 40.0,
+          "weight": 0.222738
+        },
+        {
+          "hybas_id": 4070899860,
+          "lat": 25.50147,
+          "lon": 92.58781,
+          "area_km2": 3261.9,
+          "distance_km": 70.2,
+          "weight": 0.194098
+        },
+        {
+          "hybas_id": 4070888500,
+          "lat": 25.78887,
+          "lon": 92.28432,
+          "area_km2": 1882.6,
+          "distance_km": 45.7,
+          "weight": 0.112024
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Shillong",
+      "lat": 25.578,
+      "lon": 91.893,
+      "snap_km": 2.971,
+      "state": "Meghalaya",
+      "anchor_escalated": null
+    },
+    "Agartala": {
+      "hybas_id": 4070967140,
+      "total_up_area_km2": 69871.1,
+      "subbasin_count": 23,
+      "near_area_km2": 29738.9,
+      "far_area_km2": 40132.2,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070967140,
+          "lat": 23.87611,
+          "lon": 91.03025,
+          "area_km2": 5464.0,
+          "distance_km": 26.5,
+          "weight": 0.276943
+        },
+        {
+          "hybas_id": 4070929740,
+          "lat": 23.798,
+          "lon": 92.63782,
+          "area_km2": 4662.3,
+          "distance_km": 137.6,
+          "weight": 0.236309
+        },
+        {
+          "hybas_id": 4070936400,
+          "lat": 24.09801,
+          "lon": 91.98736,
+          "area_km2": 3547.6,
+          "distance_km": 77.2,
+          "weight": 0.17981
+        },
+        {
+          "hybas_id": 4070944110,
+          "lat": 24.54389,
+          "lon": 91.49172,
+          "area_km2": 3169.0,
+          "distance_km": 82.0,
+          "weight": 0.160621
+        },
+        {
+          "hybas_id": 4070925100,
+          "lat": 25.13058,
+          "lon": 91.57074,
+          "area_km2": 2886.8,
+          "distance_km": 147.4,
+          "weight": 0.146317
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070943060,
+          "lat": 25.15979,
+          "lon": 90.63735,
+          "area_km2": 9179.9,
+          "distance_km": 161.7,
+          "weight": 0.279965
+        },
+        {
+          "hybas_id": 4070947390,
+          "lat": 24.92643,
+          "lon": 93.59618,
+          "area_km2": 8107.1,
+          "distance_km": 263.8,
+          "weight": 0.247248
+        },
+        {
+          "hybas_id": 4070929440,
+          "lat": 24.48292,
+          "lon": 92.94717,
+          "area_km2": 7257.9,
+          "distance_km": 183.5,
+          "weight": 0.221349
+        },
+        {
+          "hybas_id": 4070947550,
+          "lat": 23.94557,
+          "lon": 93.28362,
+          "area_km2": 4895.8,
+          "distance_km": 203.5,
+          "weight": 0.14931
+        },
+        {
+          "hybas_id": 4070925090,
+          "lat": 25.37351,
+          "lon": 91.22119,
+          "area_km2": 3348.7,
+          "distance_km": 171.6,
+          "weight": 0.102128
+        }
+      ],
+      "headwater": false,
+      "station": "Agartala",
+      "lat": 23.831,
+      "lon": 91.286,
+      "snap_km": 0.0,
+      "state": "Tripura",
+      "anchor_escalated": null
+    },
+    "Aizawl": {
+      "hybas_id": 4070929440,
+      "total_up_area_km2": 20260.8,
+      "subbasin_count": 3,
+      "near_area_km2": 12153.7,
+      "far_area_km2": 8107.1,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070929440,
+          "lat": 24.48292,
+          "lon": 92.94717,
+          "area_km2": 7257.9,
+          "distance_km": 87.2,
+          "weight": 0.597176
+        },
+        {
+          "hybas_id": 4070947550,
+          "lat": 23.94557,
+          "lon": 93.28362,
+          "area_km2": 4895.8,
+          "distance_km": 62.5,
+          "weight": 0.402824
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070947390,
+          "lat": 24.92643,
+          "lon": 93.59618,
+          "area_km2": 8107.1,
+          "distance_km": 160.3,
+          "weight": 1.0
+        }
+      ],
+      "headwater": false,
+      "station": "Aizawl",
+      "lat": 23.727,
+      "lon": 92.718,
+      "snap_km": 0.0,
+      "state": "Mizoram",
+      "anchor_escalated": null
+    },
+    "Kohima": {
+      "hybas_id": 4070878110,
+      "total_up_area_km2": 4698.7,
+      "subbasin_count": 3,
+      "near_area_km2": 4698.7,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070886690,
+          "lat": 25.96459,
+          "lon": 94.25834,
+          "area_km2": 3504.4,
+          "distance_km": 35.5,
+          "weight": 0.745824
+        },
+        {
+          "hybas_id": 4070886680,
+          "lat": 25.89934,
+          "lon": 93.98215,
+          "area_km2": 720.2,
+          "distance_km": 27.9,
+          "weight": 0.153276
+        },
+        {
+          "hybas_id": 4070878110,
+          "lat": 26.1962,
+          "lon": 93.94119,
+          "area_km2": 474.1,
+          "distance_km": 60.3,
+          "weight": 0.1009
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Kohima",
+      "lat": 25.675,
+      "lon": 94.108,
+      "snap_km": 0.0,
+      "state": "Nagaland",
+      "anchor_escalated": {
+        "from_hybas_id": 4070886680,
+        "from_area_km2": 720.2,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      }
+    },
+    "Gangtok": {
+      "hybas_id": 4070912240,
+      "total_up_area_km2": 12466.1,
+      "subbasin_count": 1,
+      "near_area_km2": 12466.1,
+      "far_area_km2": 0,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070912240,
+          "lat": 26.77608,
+          "lon": 88.80558,
+          "area_km2": 12466.1,
+          "distance_km": 64.6,
+          "weight": 1.0
+        }
+      ],
+      "far_points": [],
+      "headwater": true,
+      "station": "Gangtok",
+      "lat": 27.331,
+      "lon": 88.613,
+      "snap_km": 0.0,
+      "state": "Sikkim",
+      "anchor_escalated": null
+    },
+    "Itanagar": {
+      "hybas_id": 4070865800,
+      "total_up_area_km2": 33952.2,
+      "subbasin_count": 9,
+      "near_area_km2": 25080.8,
+      "far_area_km2": 8871.4,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070836210,
+          "lat": 28.32648,
+          "lon": 93.79692,
+          "area_km2": 8236.2,
+          "distance_km": 139.4,
+          "weight": 0.328386
+        },
+        {
+          "hybas_id": 4070836200,
+          "lat": 27.95879,
+          "lon": 93.48714,
+          "area_km2": 8101.0,
+          "distance_km": 98.0,
+          "weight": 0.322996
+        },
+        {
+          "hybas_id": 4070860710,
+          "lat": 27.45905,
+          "lon": 94.32802,
+          "area_km2": 3961.2,
+          "distance_km": 82.7,
+          "weight": 0.157938
+        },
+        {
+          "hybas_id": 4070860530,
+          "lat": 27.40836,
+          "lon": 93.74446,
+          "area_km2": 2482.2,
+          "distance_km": 38.6,
+          "weight": 0.098968
+        },
+        {
+          "hybas_id": 4070865800,
+          "lat": 27.14405,
+          "lon": 93.72435,
+          "area_km2": 2300.2,
+          "distance_km": 13.6,
+          "weight": 0.091712
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070820560,
+          "lat": 28.48053,
+          "lon": 92.19582,
+          "area_km2": 3420.1,
+          "distance_km": 208.2,
+          "weight": 0.385519
+        },
+        {
+          "hybas_id": 4070820850,
+          "lat": 28.09714,
+          "lon": 92.41578,
+          "area_km2": 2613.3,
+          "distance_km": 162.6,
+          "weight": 0.294576
+        },
+        {
+          "hybas_id": 4070818150,
+          "lat": 28.63296,
+          "lon": 92.66608,
+          "area_km2": 2334.7,
+          "distance_km": 195.4,
+          "weight": 0.263172
+        },
+        {
+          "hybas_id": 4070818360,
+          "lat": 28.28089,
+          "lon": 92.8463,
+          "area_km2": 503.3,
+          "distance_km": 152.6,
+          "weight": 0.056733
+        }
+      ],
+      "headwater": false,
+      "station": "Itanagar",
+      "lat": 27.084,
+      "lon": 93.605,
+      "snap_km": 0.0,
+      "state": "Arunachal Pradesh",
+      "anchor_escalated": null
+    }
+  }
+}

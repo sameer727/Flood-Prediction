@@ -1,0 +1,125 @@
+{
+  "mode": "basins",
+  "generated_from": "data\\hydrobasins\\station_upstream_basins.json",
+  "window": [
+    "2015-01-01",
+    "2024-12-31"
+  ],
+  "grid_degrees": 0.15,
+  "cells_requested": 75,
+  "cells_available": 75,
+  "stations_total": 12,
+  "stations_written": 12,
+  "stations_failed": [],
+  "max_missing_rate": 0.05,
+  "stations": [
+    {
+      "station": "Dibrugarh",
+      "path": "data\\dated\\upstream_rain_parts\\Dibrugarh.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070855790,
+      "total_up_area_km2": 304735.7
+    },
+    {
+      "station": "Tezpur",
+      "path": "data\\dated\\upstream_rain_parts\\Tezpur.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070876190,
+      "total_up_area_km2": 387236.3
+    },
+    {
+      "station": "Patna",
+      "path": "data\\dated\\upstream_rain_parts\\Patna.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070909030,
+      "total_up_area_km2": 775970.7
+    },
+    {
+      "station": "Munger",
+      "path": "data\\dated\\upstream_rain_parts\\Munger.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070909900,
+      "total_up_area_km2": 805566.4
+    },
+    {
+      "station": "Cuttack",
+      "path": "data\\dated\\upstream_rain_parts\\Cuttack.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070027100,
+      "total_up_area_km2": 135525.0
+    },
+    {
+      "station": "Vijayawada",
+      "path": "data\\dated\\upstream_rain_parts\\Vijayawada.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070027940,
+      "total_up_area_km2": 258783.9
+    },
+    {
+      "station": "Hyderabad",
+      "path": "data\\dated\\upstream_rain_parts\\Hyderabad.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": false,
+      "hybas_id": 4071083900,
+      "total_up_area_km2": 4631.6
+    },
+    {
+      "station": "Nashik",
+      "path": "data\\dated\\upstream_rain_parts\\Nashik.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": false,
+      "hybas_id": 4071044290,
+      "total_up_area_km2": 2618.2
+    },
+    {
+      "station": "Surat",
+      "path": "data\\dated\\upstream_rain_parts\\Surat.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": false,
+      "hybas_id": 4070031460,
+      "total_up_area_km2": 1536.7
+    },
+    {
+      "station": "Thrissur",
+      "path": "data\\dated\\upstream_rain_parts\\Thrissur.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": false,
+      "hybas_id": 4070029820,
+      "total_up_area_km2": 1806.7
+    },
+    {
+      "station": "Ludhiana",
+      "path": "data\\dated\\upstream_rain_parts\\Ludhiana.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": true,
+      "hybas_id": 4070730900,
+      "total_up_area_km2": 60019.0
+    },
+    {
+      "station": "Bhopal",
+      "path": "data\\dated\\upstream_rain_parts\\Bhopal.csv",
+      "rows": 3653,
+      "near_missing_rate": 0.0,
+      "has_far_band": false,
+      "hybas_id": 4070949400,
+      "total_up_area_km2": 9556.5
+    }
+  ]
+}

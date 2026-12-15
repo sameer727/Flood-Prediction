@@ -19,3 +19,6 @@ requests
 psutil
 locust
 playwright
+
+# HydroBASINS polygon reading without GDAL/fiona (pure-python shapefile parser)
+pyshp>=2.3,<4
