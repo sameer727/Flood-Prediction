@@ -131,19 +131,25 @@ def test_every_third_party_import_of_the_app_is_declared():
     assert not missing, f'imported at runtime but not in requirements.txt: {missing}'
 
 
-def test_runtime_artifacts_are_never_excluded_from_the_function():
+def test_runtime_artifacts_are_never_excluded_from_the_upload():
+    """Exclusions live in .vercelignore; vercel.json stays minimal (see the deployment doc)."""
     import fnmatch
 
-    config = json.load(open(os.path.join(ROOT, 'vercel.json'), encoding='utf-8'))
-    patterns = [p.strip() for p in
-                config['functions']['app.py']['excludeFiles'].strip('{}').split(',')]
+    rules = [line.strip() for line in
+             open(os.path.join(ROOT, '.vercelignore'), encoding='utf-8')
+             if line.strip() and not line.strip().startswith('#')]
     required = ['models/flood_model.pkl', 'models/scaler.save', 'models/model_meta.json',
                 'data/dated/decision_policy.json', 'data/dated/state_profiles.json',
                 'data/hydrobasins/station_upstream_basins.json', 'templates/index.html',
-                'static/js/main.js']
-    clashes = [(path, pattern) for path in required for pattern in patterns
-               if fnmatch.fnmatch(path, pattern.replace('**', '*'))]
-    assert not clashes, f'the function would lose required artifacts: {clashes}'
+                'static/js/main.js', 'static/css/main.css']
+    clashes = [(path, rule) for path in required for rule in rules
+               if fnmatch.fnmatch(path, rule)]
+    assert not clashes, f'the deployment would lose required artifacts: {clashes}'
+
+    config = json.load(open(os.path.join(ROOT, 'vercel.json'), encoding='utf-8'))
+    assert 'functions' not in config, (
+        'the functions block was removed after two 5-second deployment failures; keep the '
+        'config minimal so a plan-specific validation error cannot break the deploy')
 
 
 # ------------------------------------------------------------- locked artifacts
@@ -309,7 +315,9 @@ def test_deployment_documentation_exists_and_is_honest():
     path = os.path.join(ROOT, 'deploy', 'VERCEL_DEPLOYMENT.md')
     text = open(path, encoding='utf-8').read()
     assert '919.60' in text
-    assert 'NOT TESTED' in text, 'the unrun Vercel build must be labelled, not implied'
+    # the unrun hosted build must be labelled, never implied
+    assert ('BLOCKED' in text or 'NOT TESTED' in text)
+    assert 'NOT MEASURED' in text
     for variable in ('SECRET_KEY', 'DATABASE_URL', 'APP_ENV'):
         assert variable in text
     assert 'xgboost-cpu' in text

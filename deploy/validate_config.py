@@ -42,14 +42,15 @@ def check_schema() -> tuple[bool, str]:
     unknown = [key for key in config if key not in allowed]
     if unknown:
         return False, f'unknown top-level properties: {unknown} (allowed: {sorted(allowed)})'
-    functions = config.get('functions') or {}
-    for target, options in functions.items():
-        bad = [key for key in options
-               if key not in ('excludeFiles', 'includeFiles', 'maxDuration', 'memory',
-                              'runtime', 'regions')]
-        if bad:
-            return False, f'unknown function option(s) for {target}: {bad}'
-    return True, f'schema OK ({len(allowed)} properties, {len(functions)} function entry)'
+    # Keep this file deliberately minimal. `functions.excludeFiles` and `maxDuration` were
+    # removed after two deployments failed 5-6 seconds after the push (a configuration
+    # rejection, not a build): the platform validates those properties against the account plan
+    # and neither can be verified from here. Bundle exclusions live in .vercelignore instead.
+    risky = [key for key in ('functions', 'maxDuration', 'memory', 'runtime', 'builds',
+                             'routes', 'rewrites') if key in config]
+    if risky:
+        return False, f'risky/unverifiable properties in vercel.json: {risky}'
+    return True, f'schema OK, minimal config ({sorted(config)})'
 
 
 def check_entrypoint() -> tuple[bool, str]:

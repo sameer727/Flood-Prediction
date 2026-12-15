@@ -13,10 +13,31 @@ everything labelled *owner step* requires your account.
 | `0a8d93d`, `5081db9` | failed | the bundle was still over the limit |
 | `50d88f6` | failed **5 seconds** after the push | *not* a size failure: the function could not be imported |
 
-A five-second failure cannot be a dependency install. Reproduced locally: the platform sets
-`VERCEL=1` while building the function, and the previous commit raised `RuntimeError` at import
-time from `_load_secret_key()`. `APP_ENV=production` without `DATABASE_URL` raised from `db.py`
-the same way. Both now degrade instead of crashing, so the builder can always import the app.
+A five-second failure cannot be a dependency install.
+
+**Cause 1 (fixed, reproducible):** the platform sets `VERCEL=1` while building the function, and
+`_load_secret_key()` raised `RuntimeError` at import; `db.py` raised the same way when
+`APP_ENV=production` had no `DATABASE_URL`. Both now degrade instead of crashing, so the builder
+can always import the app. Verified with
+`tests/test_deployment.py::test_vercel_build_import_never_raises`.
+
+**Cause 2 (fixed, hypothesis stated as such):** `c9a60bb` fixed cause 1 and still failed in
+6 seconds, so the remaining change from the same series is the `vercel.json` I introduced in
+`50d88f6`: a `functions` block with `excludeFiles` and `maxDuration: 60`. Those properties are
+validated against the account plan at deploy time (a 60 s duration is not available on every
+plan), which fails before any build starts - exactly the 5-6 second signature. I cannot read the
+deployment log to confirm, so the configuration is now reduced to the minimum that cannot be
+rejected for plan reasons:
+
+```json
+{ "$schema": "https://openapi.vercel.sh/vercel.json", "regions": ["bom1"] }
+```
+
+Exclusions moved to `.vercelignore`, which is a file filter rather than a per-function setting.
+`deploy/validate_config.py` now *rejects* `functions`, `maxDuration`, `memory`, `runtime`,
+`builds`, `routes` and `rewrites` in `vercel.json`, so this cannot creep back in untested.
+The excludeFiles block was worth ~1.2 MB of a 280 MB bundle, so dropping it costs nothing
+measurable.
 
 ### Corrected reduction figures
 
@@ -29,6 +50,11 @@ defensible statement is local-to-local:
 | Measured packages + upload (local) | 723.7 MB | **280.3 MB** |
 | Reduction | | **443.4 MB, 61.3%** |
 | Hosted function size | 919.60 MB (reported by Vercel) | **NOT MEASURED** |
+
+Deployment status is still **BLOCKED** here: `50d88f6` (dpl_8uaxVeVb8Nvbzz) and `c9a60bb`
+(dpl_GVUsxYipRujqSXCcuv4t51MTjCTY) both failed, and this environment holds no Vercel token
+(`VERCEL_TOKEN` and `~/.vercel/auth.json` are both absent), so `vercel build`/`inspect` cannot
+run. A successful deploy cannot be claimed from local evidence.
 
 ## 1. Why the deployment failed
 
@@ -181,4 +207,5 @@ build exceeds 500 MB, the first lever is `scipy`/`pandas` (171 MB combined), not
 | Build-time import with `VERCEL=1` and an empty environment | PASS (this was the `50d88f6` failure) |
 | Production without `DATABASE_URL` gives `/readyz` 503 and DB routes 503 | PASS |
 | `/api/predict` unit labels agree with the threshold comparison | PASS |
-| Actual `vercel build` | **NOT TESTED** — no credentials in this environment |
+| `vercel.json` reduced to a minimal, unverifiable-property-free form | PASS |
+| Actual `vercel build` | **BLOCKED** — no deployment token in this environment |

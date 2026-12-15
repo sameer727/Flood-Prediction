@@ -1,10 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "app.py": {
-      "excludeFiles": "{tests/**,requirements-*.txt,deploy/**,data/atlas/**,data/geo/**,data/hydrobasins/*.shp,data/hydrobasins/*.dbf,data/hydrobasins/*.shx,data/hydrobasins/*.zip,data/dated/parts*,**/*.zip,**/*.7z,models/runs/**,models/backups/**,models (2)/**,colab/**,colab_candidate/**,colab_candidate_tuned/**,screenshots/**,**/__pycache__/**,**/*.ipynb,**/*.log,**/*.db,**/.pytest_cache/**}",
-      "maxDuration": 60
-    }
-  },
   "regions": ["bom1"]
 }

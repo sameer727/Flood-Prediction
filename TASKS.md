@@ -71,5 +71,10 @@ reports the exact missing configuration, and database routes answer 503 instead 
 throwaway file. `deploy/validate_config.py` checks this offline, and
 `tests/test_deployment.py::test_vercel_build_import_never_raises` pins it.
 
+Cause 2 (hypothesis, 6-second failure at c9a60bb): the `functions` block with
+`excludeFiles` + `maxDuration: 60` added in 50d88f6 is validated against the account plan
+before any build runs. vercel.json is now minimal (`$schema` + `regions`) and
+`deploy/validate_config.py` refuses to let those properties return.
+
 The earlier "69.5% reduction" compared a local measurement with the hosted 919.60 MB. The
 defensible figure is local-to-local: 723.7 -> 280.3 MB, 61.3%. Hosted size remains unmeasured.
