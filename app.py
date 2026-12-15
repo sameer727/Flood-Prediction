@@ -22,6 +22,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import db as database
 from db import DATABASE_PATH, IS_POSTGRES
 from mailer import send_email, EMAIL_ENABLED
+import live_features
+import upstream_features
 import reservoir_feed
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -2047,11 +2049,28 @@ def resolve_decision_policy(state):
             return cutoff, 'state-cost', half_width
     return FLOOD_DECISION_THRESHOLD, 'global', half_width
 
-MODEL_FEATURES = [
+BASE_MODEL_FEATURES = [
     'Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
     'Temperature', 'River Water Level', 'Drainage Capacity', 'Water Flow',
     'Reservoir Level', 'Soil Moisture'
 ]
+
+
+def _model_feature_list(meta):
+    """The feature order the scaler was fitted with, read from model_meta.json.
+
+    A model promoted with HydroBASINS upstream features needs 18 columns in the exact
+    training order; hardcoding 10 would silently mismatch (or 500) at inference time.
+    """
+    sequence = (meta or {}).get('features_sequence') or []
+    sequence = [str(name) for name in sequence if name]
+    if len(sequence) < len(BASE_MODEL_FEATURES):
+        return list(BASE_MODEL_FEATURES)
+    return sequence
+
+
+MODEL_FEATURES = _model_feature_list(MODEL_METADATA)
+MODEL_USES_UPSTREAM = any(name in upstream_features.FEATURES for name in MODEL_FEATURES)
 
 INPUT_BOUNDS = {
     'Annual_Rainfall': (0.0, 10000.0),
@@ -2135,6 +2154,31 @@ def resolve_state_label(label):
     return 'Custom Region', text, 'custom'
 
 
+def location_gauge(location):
+    """The mapped gauge that represents a location, or None for an arbitrary click.
+
+    States resolve through the same in-state reference used by the outlook; a raw
+    "lat, lon" string resolves to the nearest mapped gauge within the snap distance.
+    """
+    text = str(location or '').strip()
+    if not text:
+        return None
+    gauge = state_gauge(text)
+    if gauge:
+        return gauge
+    coordinate = _COORDINATE_PATTERN.match(text)
+    if coordinate:
+        latitude = float(coordinate.group(1))
+        if (coordinate.group(2) or '').upper() == 'S':
+            latitude = -latitude
+        longitude = float(coordinate.group(3))
+        if (coordinate.group(4) or '').upper() == 'W':
+            longitude = -longitude
+        return live_features.nearest_gauge(latitude, longitude)
+    # a plain state or city name: only accept it when an in-state gauge exists
+    return state_gauge(text)
+
+
 def _parse_prediction_inputs(raw):
     """Parse and validate finite numeric weather/hydrology fields.
 
@@ -2158,19 +2202,14 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decisio
     """Run model scaling + inference and optionally log the run to SQLite."""
     if decision_threshold is None:
         decision_threshold = FLOOD_DECISION_THRESHOLD
-    row = [[
-        inputs_dict['Annual_Rainfall'],
-        inputs_dict['Seasonal_Rainfall'],
-        inputs_dict['Cloud_Cover'],
-        inputs_dict['Humidity'],
-        inputs_dict['Temperature'],
-        inputs_dict['River_Water_Level'],
-        inputs_dict['Drainage_Capacity'],
-        inputs_dict['Water_Flow'],
-        inputs_dict['Reservoir_Level'],
-        inputs_dict['Soil_Moisture'],
-    ]]
-    input_df = pd.DataFrame(row, columns=MODEL_FEATURES)
+    upstream = {'features': {}, 'context': 'not_used', 'station': None, 'reason': None}
+    if MODEL_USES_UPSTREAM:
+        # same HydroBASINS-weighted series and the same feature function as training;
+        # missing upstream data stays NaN (XGBoost handles it) - never 0.0
+        station = location_gauge(location)
+        upstream = live_features.upstream_features_for(station)
+    row = live_features.feature_vector(inputs_dict, upstream, MODEL_FEATURES)
+    input_df = pd.DataFrame([[row[name] for name in MODEL_FEATURES]], columns=MODEL_FEATURES)
     input_scaled = scaler.transform(input_df)
     input_scaled_df = pd.DataFrame(input_scaled, columns=MODEL_FEATURES)
 
@@ -2228,6 +2267,7 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decisio
             if conn is not None:
                 conn.close()
 
+    _run_inference_and_log.last_upstream = upstream
     return prediction, prob_val, confidence
 
 
@@ -2288,6 +2328,10 @@ def api_predict():
         "probability": prob_val,
         "risk_band": risk_band,
         "decision_threshold": round(decision_threshold, 3),
+        "upstream_context": getattr(_run_inference_and_log, 'last_upstream', {}).get(
+            'context', 'not_used'),
+        "upstream_station": getattr(_run_inference_and_log, 'last_upstream', {}).get('station'),
+        "upstream_reason": getattr(_run_inference_and_log, 'last_upstream', {}).get('reason'),
         "decision_threshold_source": threshold_source,
         "conformal_lower": round(max(0.0, prob_val / 100.0 - conformal_half_width) * 100.0, 1),
         "conformal_upper": round(min(1.0, prob_val / 100.0 + conformal_half_width) * 100.0, 1),

@@ -6,120 +6,207 @@
     "2024-12-31"
   ],
   "grid_degrees": 0.15,
-  "cells_requested": 75,
-  "cells_available": 75,
-  "stations_total": 12,
-  "stations_written": 12,
-  "stations_failed": [],
-  "max_missing_rate": 0.05,
-  "stations": [
+  "cells_requested": 279,
+  "cells_available": 163,
+  "stations_total": 64,
+  "stations_written": 34,
+  "stations_failed": [
     {
-      "station": "Dibrugarh",
-      "path": "data\\dated\\upstream_rain_parts\\Dibrugarh.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070855790,
-      "total_up_area_km2": 304735.7
+      "station": "Guwahati",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Tezpur",
-      "path": "data\\dated\\upstream_rain_parts\\Tezpur.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070876190,
-      "total_up_area_km2": 387236.3
+      "station": "Jorhat",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Patna",
-      "path": "data\\dated\\upstream_rain_parts\\Patna.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070909030,
-      "total_up_area_km2": 775970.7
+      "station": "Silchar",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Munger",
-      "path": "data\\dated\\upstream_rain_parts\\Munger.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070909900,
-      "total_up_area_km2": 805566.4
+      "station": "Bhagalpur",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Cuttack",
-      "path": "data\\dated\\upstream_rain_parts\\Cuttack.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070027100,
-      "total_up_area_km2": 135525.0
+      "station": "Varanasi",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Vijayawada",
-      "path": "data\\dated\\upstream_rain_parts\\Vijayawada.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070027940,
-      "total_up_area_km2": 258783.9
+      "station": "Prayagraj",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Hyderabad",
-      "path": "data\\dated\\upstream_rain_parts\\Hyderabad.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": false,
-      "hybas_id": 4071083900,
-      "total_up_area_km2": 4631.6
+      "station": "Kanpur",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Nashik",
-      "path": "data\\dated\\upstream_rain_parts\\Nashik.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": false,
-      "hybas_id": 4071044290,
-      "total_up_area_km2": 2618.2
+      "station": "Farrukhabad",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Surat",
-      "path": "data\\dated\\upstream_rain_parts\\Surat.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": false,
-      "hybas_id": 4070031460,
-      "total_up_area_km2": 1536.7
+      "station": "Haridwar",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Thrissur",
-      "path": "data\\dated\\upstream_rain_parts\\Thrissur.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": false,
-      "hybas_id": 4070029820,
-      "total_up_area_km2": 1806.7
+      "station": "Rishikesh",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Ludhiana",
-      "path": "data\\dated\\upstream_rain_parts\\Ludhiana.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": true,
-      "hybas_id": 4070730900,
-      "total_up_area_km2": 60019.0
+      "station": "Dehradun",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     },
     {
-      "station": "Bhopal",
-      "path": "data\\dated\\upstream_rain_parts\\Bhopal.csv",
-      "rows": 3653,
-      "near_missing_rate": 0.0,
-      "has_far_band": false,
-      "hybas_id": 4070949400,
-      "total_up_area_km2": 9556.5
+      "station": "Delhi",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Agra",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Mathura",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Kochi",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Srinagar",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Jammu",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Amritsar",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Chandigarh",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Shimla",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Imphal",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Shillong",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Agartala",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Kohima",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Gangtok",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Itanagar",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Karnal",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Kota",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
+    },
+    {
+      "station": "Kolkata",
+      "near_missing_rate": 1.0,
+      "reason": "missing rate above 5% - not imputed with zeros"
     }
-  ]
+  ],
+  "max_missing_rate": 0.05,
+  "stations": [],
+  "generated_at": "2026-12-15T08:10:14Z",
+  "stations_selected": 64,
+  "stations_rejected_missingness": [],
+  "cells_missing_before": 116,
+  "cells_missing_after": 116,
+  "stations_pending_after": 30,
+  "batches_run": 0,
+  "rate_limited": true,
+  "complete": false,
+  "backfill": {
+    "generated_at": "2026-12-15T08:10:14Z",
+    "stations_complete": [
+      "Ahmedabad",
+      "Aluva",
+      "Bengaluru",
+      "Bhopal",
+      "Bhubaneswar",
+      "Chennai",
+      "Coimbatore",
+      "Cuttack",
+      "Dibrugarh",
+      "Hogenakkal",
+      "Hyderabad",
+      "Indore",
+      "Jabalpur",
+      "Jamshedpur",
+      "Ludhiana",
+      "Mumbai",
+      "Munger",
+      "Mysuru",
+      "Nagpur",
+      "Nanded",
+      "Nashik",
+      "Panaji",
+      "Patna",
+      "Puducherry",
+      "Pune",
+      "Raipur",
+      "Rajahmundry",
+      "Ranchi",
+      "Sambalpur",
+      "Surat",
+      "Tezpur",
+      "Thrissur",
+      "Vadodara",
+      "Vijayawada"
+    ],
+    "cells_missing": 116,
+    "complete": false
+  }
 }

@@ -206,3 +206,34 @@ backfill and therefore **no ablation and no promotion**: the locked model is unt
 `reservoir_features.csv` is regenerated but not consumed by training yet. Daily accumulation
 would start the day a source is actually wired (see the nightly workflow's guarded
 reservoir step, which fails into a GitHub issue on schema drift).
+
+## HydroBASINS upstream rainfall backfill: status 2026-12-15
+
+`catchment_rainfall.py --mode basins` weights ERA5 daily rain over each gauge's upstream
+watershed (near band 0-150 km, far band 150-400 km, area-weighted, 0.15 degree grid with
+per-cell dedupe). The collector is resumable: every grid cell is written and validated on
+disk, so a stopped run resumes at the first missing cell.
+
+| measure | value |
+|---|---|
+| grids cells needed (64 mapped gauges) | 279 |
+| cells cached | 163 |
+| cells still missing | 116 |
+| gauges with complete, validated upstream series | **35 of 62 active** |
+| station-days with upstream features | 127,857 (36 parts incl. the retired radial-mode file) |
+
+**Blocked, honestly:** Open-Meteo returned HTTP 429 for every retry window during this run
+(`archive-api.open-meteo.com`), so the backfill stopped at 35/62. Nothing was zero-filled:
+parts whose near band was entirely missing were deleted rather than shipped as zeros, and
+`upstream_features.py` now reports 0.0% null on the near bands of the gauges that do have
+data (the far band is NaN for 23 headwater/coastal gauges by design, since they have no
+downstream-ward upstream area).
+
+Resume with:
+
+    python backfill_upstream.py --max-requests 40        # stops cleanly on 429
+    python upstream_features.py                          # rebuild the feature table
+
+`backfill_upstream.py` reports exact `X/62` progress, treats a batch that stores nothing as
+rate limiting (Open-Meteo returns 429 without `Retry-After`), and never writes a station
+whose cells are incomplete.
