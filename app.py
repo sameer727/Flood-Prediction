@@ -1876,8 +1876,78 @@ INPUT_BOUNDS = {
 }
 
 
+_COORDINATE_PATTERN = re.compile(
+    r'^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*([NSns])?\s*[, ]\s*'
+    r'(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([EWew])?\s*$')
+
+
+def _station_state_map():
+    """station name -> state, from the profile references."""
+    return {reference.get('station'): state
+            for state, reference in (_STATE_PROFILE_REFERENCES or {}).items()
+            if reference.get('station')}
+
+
+def nearest_reference_state(lat, lon, max_distance_km=350.0):
+    """Nearest STATE REFERENCE gauge's state for a coordinate pair.
+
+    Only reference gauges count: the nearest of all 56 gauges is often a
+    non-reference station with no state attached (e.g. Guwahati city resolves to
+    the Guwahati gauge, not to Assam's reference at Tezpur).
+    """
+    station_states = _station_state_map()
+    best_state, best_distance = None, None
+    for name, gauge in STATION_THRESHOLDS.items():
+        state = station_states.get(name)
+        if not state:
+            continue
+        gap = distance_km(lat, lon, gauge['lat'], gauge['lon'])
+        if best_distance is None or gap < best_distance:
+            best_state, best_distance = state, gap
+    if best_state is None or best_distance > max_distance_km:
+        return None, None
+    return best_state, round(best_distance, 0)
+
+
+def resolve_state_label(label):
+    """Turn whatever the caller sent as State/Location into (state, display, source).
+
+    The map picker and geolocator submit labels like '17.7397°N, 83.3134°E'
+    or 'Kathmandu, Nepal', so anything that is not a state name must still work:
+
+    - a state name (case-insensitive) -> that state
+    - coordinates with a gauge within 350 km -> that gauge's state
+    - anything else -> 'Custom Region', keeping the caller's label for display
+    """
+    text = str(label or '').strip()[:80]
+    if not text:
+        return 'Custom Region', 'Custom Region', 'custom'
+    matches = [name for name in STATES if name.lower() == text.lower()]
+    if matches:
+        return matches[0], matches[0], 'state'
+    if text != 'Custom Region':
+        coordinate = _COORDINATE_PATTERN.match(text)
+        if coordinate:
+            latitude = float(coordinate.group(1))
+            if (coordinate.group(2) or '').upper() == 'S':
+                latitude = -latitude
+            longitude = float(coordinate.group(3))
+            if (coordinate.group(4) or '').upper() == 'W':
+                longitude = -longitude
+            if -90.0 <= latitude <= 90.0 and -180.0 <= longitude <= 180.0:
+                state, _name = nearest_reference_state(latitude, longitude)
+                if state:
+                    return state, state, 'coordinates'
+                return 'Custom Region', text, 'coordinates'
+    return 'Custom Region', text, 'custom'
+
+
 def _parse_prediction_inputs(raw):
-    """Parse and validate finite numeric weather/hydrology fields."""
+    """Parse and validate finite numeric weather/hydrology fields.
+
+    Returns (inputs, state_key, display_label, source). state_key drives policy,
+    contacts and baselines; display_label is what history shows.
+    """
     parsed = {}
     for key, (low, high) in INPUT_BOUNDS.items():
         val = float(raw.get(key))
@@ -1886,22 +1956,9 @@ def _parse_prediction_inputs(raw):
         if val < low or val > high:
             raise ValueError(f"{key} must be between {low} and {high}.")
         parsed[key] = val
-    # Accept 'State' (what the form sends) or 'Location' (what older callers send),
-    # and case-insensitive matches. An unknown name is an error, not a silent
-    # downgrade to 'Custom Region' - a caller would otherwise lose the state's
-    # decision policy without any signal.
     raw_location = raw.get('State') or raw.get('Location') or ''
-    location = str(raw_location).strip()[:80]
-    if not location:
-        location = 'Custom Region'
-    elif location not in STATES and location != 'Custom Region':
-        matches = [name for name in STATES if name.lower() == location.lower()]
-        if not matches:
-            raise ValueError(
-                f"Unknown state '{location}'. Use a state name from the list, "
-                "or omit it for a custom region.")
-        location = matches[0]
-    return parsed, location
+    state_key, display, source = resolve_state_label(raw_location)
+    return parsed, state_key, display, source
 
 
 def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decision_threshold=None):
@@ -1991,23 +2048,23 @@ def api_predict():
 
     try:
         data = json_body()
-        inputs_dict, location = _parse_prediction_inputs(data)
+        inputs_dict, state_key, display_label, location_source = _parse_prediction_inputs(data)
         log_run = as_bool(data.get('log_run'), default=True)
     except (TypeError, ValueError, AttributeError) as e:
         return jsonify({"success": False, "error": f"Invalid input formats: {e}"}), 400
 
-    decision_threshold, threshold_source, conformal_half_width = resolve_decision_policy(location)
+    decision_threshold, threshold_source, conformal_half_width = resolve_decision_policy(state_key)
 
     try:
         prediction, prob_val, confidence = _run_inference_and_log(
-            inputs_dict, location, session['user_id'], log_run=log_run,
+            inputs_dict, display_label, session['user_id'], log_run=log_run,
             decision_threshold=decision_threshold
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"Model inference error: {e}"}), 500
 
     explanation = generate_explanation(inputs_dict, prediction, prob_val)
-    baseline_annual = STATE_RAINFALL_BASELINES.get(location, 1500.0)
+    baseline_annual = STATE_RAINFALL_BASELINES.get(state_key, 1500.0)
     baseline_seasonal = baseline_annual * 0.75
     entered_seasonal = inputs_dict['Seasonal_Rainfall']
     deviation = ((entered_seasonal - baseline_seasonal) / baseline_seasonal) * 100
@@ -2031,7 +2088,7 @@ def api_predict():
     else:
         risk_band = "normal"
 
-    contacts = STATE_EMERGENCY_CONTACTS.get(location, STATE_EMERGENCY_CONTACTS['Default'])
+    contacts = STATE_EMERGENCY_CONTACTS.get(state_key, STATE_EMERGENCY_CONTACTS['Default'])
     return jsonify({
         "success": True,
         "prediction": prediction,
@@ -2041,6 +2098,8 @@ def api_predict():
         "decision_threshold_source": threshold_source,
         "conformal_lower": round(max(0.0, prob_val / 100.0 - conformal_half_width) * 100.0, 1),
         "conformal_upper": round(min(1.0, prob_val / 100.0 + conformal_half_width) * 100.0, 1),
+        "state": state_key,
+        "location_source": location_source,
         "explanation": explanation,
         "confidence": confidence,
         "model_name": ACTIVE_MODEL_NAME,
@@ -2063,14 +2122,15 @@ def predict_submit():
         return "Error: Machine learning pipeline is not loaded.", 500
 
     try:
-        inputs_dict, location = _parse_prediction_inputs(request.form)
+        inputs_dict, state_key, display_label, location_source = _parse_prediction_inputs(request.form)
     except (TypeError, ValueError) as err:
         flash(f"Please check the submitted values: {err}", "error")
         return redirect(url_for('predict'))
 
     try:
         prediction, prob_val, _ = _run_inference_and_log(
-            inputs_dict, location, session['user_id'], log_run=True
+            inputs_dict, display_label, session['user_id'], log_run=True,
+            decision_threshold=resolve_decision_policy(state_key)[0]
         )
     except Exception:
         return redirect(url_for('predict'))

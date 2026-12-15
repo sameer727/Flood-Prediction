@@ -47,7 +47,7 @@ class StateProfileTests(unittest.TestCase):
         for state, profile in application.STATE_CLIMATE_PROFILES.items():
             with self.subTest(state=state):
                 parsed, location = application._parse_prediction_inputs(
-                    dict(profile, State=state))
+                    dict(profile, State=state))[:2]
                 self.assertEqual(location, state)
                 self.assertEqual(sorted(parsed), sorted(FEATURE_KEYS))
 

@@ -19,6 +19,16 @@
       </div>
 
       <!-- National Monitoring Grid -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="location-status {{ 'success' if category == 'success' else 'error' }}" style="margin-bottom: 1rem; display: block; text-align: left;">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
       <div class="glass-card command-grid-bar">
         <div class="command-grid-header" id="btn-toggle-grid">
           <div style="display: flex; align-items: center; gap: 10px;">

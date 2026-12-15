@@ -76,16 +76,39 @@ def test_unknown_state_falls_back_to_global(monkeypatch):
     assert source == 'global'
 
 def test_location_aliases_and_unknown_states():
-    """State and Location must behave the same; an unknown name must be an error."""
+    """State and Location behave the same; unknown names become Custom Region.
+
+    The map picker submits coordinate labels like '17.7397 N, 83.3134 E' and the
+    geolocator can submit 'City, Country', so anything unrecognised must still
+    predict - as Custom Region, with location_source telling the caller what
+    happened. A 400 here would break every custom map pick.
+    """
     client = _client()
     base = {key: value for key, value in VALID_PAYLOAD.items() if key != 'Location'}
     by_state = client.post('/api/predict', json=dict(base, State='Assam')).get_json()
     by_location = client.post('/api/predict', json=dict(base, Location='assam')).get_json()
     assert by_state['success'] and by_location['success']
     assert by_state['decision_threshold'] == by_location['decision_threshold']
-    rejected = client.post('/api/predict', json=dict(base, State='Atlantis'))
-    assert rejected.status_code == 400
-    assert 'Unknown state' in rejected.get_json()['error']
+    assert by_state['location_source'] == 'state'
+    unknown = client.post('/api/predict', json=dict(base, State='Atlantis'))
+    assert unknown.status_code == 200
+    assert unknown.get_json()['state'] == 'Custom Region'
+    assert unknown.get_json()['location_source'] == 'custom'
+
+
+def test_coordinate_labels_resolve_to_the_nearest_reference_state():
+    """The map picker's coordinate label must reach the right state policy."""
+    client = _client()
+    base = {key: value for key, value in VALID_PAYLOAD.items() if key != 'Location'}
+    vizag = client.post('/api/predict', json=dict(base, Location='17.7397°N, 83.3134°E')).get_json()
+    assert vizag['success'] and vizag['location_source'] == 'coordinates'
+    assert vizag['state'] == 'Andhra Pradesh'
+    plain = client.post('/api/predict', json=dict(base, State='13.0827, 80.2707')).get_json()
+    assert plain['success'] and plain['location_source'] == 'coordinates'
+    assert plain['state'] == 'Tamil Nadu'
+    foreign = client.post('/api/predict', json=dict(base, State='Kathmandu, Nepal')).get_json()
+    assert foreign['success'] and foreign['state'] == 'Custom Region'
+    assert foreign['location_source'] == 'custom'
 
 
 def test_state_mode_reaches_the_endpoint(monkeypatch):
