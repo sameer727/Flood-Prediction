@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
-CODE_VERSION = 'legacy-import-v11'
+CODE_VERSION = 'legacy-import-v12'
 
 # Fixed, deterministic shift for imported primary keys. Large enough to clear any realistic
 # serial-assigned id, constant so a re-run maps every row to the same id it inserted before.
@@ -303,7 +303,12 @@ def migrate(sqlite_path, target_url, apply=False, out=print, connection=None, is
                     values[weather_index] = _shift(values[weather_index])
                 key = NATURAL_KEYS[table]
                 key_indexes = [columns.index(k) for k in key]
-                value = tuple(_normalise(values[i]) for i in key_indexes)
+                # existing_keys() stores scalars for single-column keys; match that shape or a
+                # tuple like (1001,) never matches the scalar set and every row looks new
+                if len(key) == 1:
+                    value = _normalise(values[key_indexes[0]])
+                else:
+                    value = tuple(_normalise(values[i]) for i in key_indexes)
                 if value in keys[table]:
                     present_count += 1
                     continue

@@ -64,6 +64,9 @@ def test_apply_copies_rows_and_is_idempotent():
 
     totals = migration.migrate(legacy, target, apply=True, out=lambda *_: None)
     assert totals['inserted'] == 0, 'a second run must not duplicate anything'
+    assert totals['present'] == 3, (
+        'a second run must recognise every row as present - a scalar/tuple shape mismatch '
+        'between existing_keys() and the membership check made all of them look new')
     conn = sqlite3.connect(target)
     assert conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0] == 1
     conn.close()
