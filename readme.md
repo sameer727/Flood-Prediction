@@ -122,7 +122,13 @@ on the validation window, and the holdout is never used for fitting.
    artifact is **not** in this repository. Build it locally with
    `python fetch_admin_boundaries.py && python build_district_atlas.py && python build_admin_registry.py`
    (see `data/atlas/README.md`). Without it the app runs and the atlas page shows an empty state.
-8. LGD (Local Government Directory) codes are not bundled either - `import_lgd.py` consumes an
+8. Gauge association is basin- and flow-path-aware (HydroBASINS level 07 `NEXT_DOWN`) but stops
+   at the polygon: HydroRIVERS is not installed, so there is no reach identity and no network
+   distance in kilometres — `network_distance_km` is `null`, never estimated from degrees.
+   Only 35% of districts are hydrologically connected (same sub-basin or on the flow path);
+   30% fall back to a same-basin gauge and 34% to an in-state gauge in another watershed, which
+   is flagged. Reassigning away from the closest gauge costs a mean +120 km in district terms.
+9. LGD (Local Government Directory) codes are not bundled either - `import_lgd.py` consumes an
    export you obtain yourself, and until then every `lgd_code` is `null` with an explicit
    `unavailable` status.
 
@@ -137,6 +143,8 @@ model_transparency.py  the dashboard payload (single source of truth)
 live_features.py       inference-time upstream features (parity with training)
 templates/, static/    UI (dark mode, responsive)
 models/                shipped model artifacts + backups/
+gauge_association.py   basin/flow-path gauge tiers over HydroBASINS level 07
+audit_hydrological_data.py  what hydrological data is actually on disk (and what is not)
 build_admin_registry.py  typed state/district/sub-district registry + LGD matcher
 import_lgd.py          validated importer for a user-supplied LGD export
 build_provenance.py    regenerates data_provenance.json (licences + artifact hashes)

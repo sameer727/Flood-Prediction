@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-15T11:58:04Z",
-  "git_commit": "99d475cc1f1675d14a9ba74797656d482bbc32ad",
-  "note": "Artifacts marked present:false are intentionally not redistributed; see DATA_LICENSES.md and the build_scripts column.",
+  "generated_at": "2026-12-15T12:59:50Z",
+  "git_commit": "05dd7d7a2c0331cede4e6d33ec9ea5baeeb221e7",
+  "note": "Artifacts marked present:false are intentionally not redistributed; see DATA_LICENSES.md and the build_scripts column. The atlas artifacts and the association report are gitignored because they derive from GADM/HydroBASINS or name GADM districts.",
   "sources": [
     {
       "dataset": "GADM 4.1 administrative boundaries",
@@ -110,10 +110,15 @@
       "bundled": false,
       "build_scripts": [
         "fetch_hydrobasins.py",
-        "hydrobasins_catchment.py"
+        "hydrobasins_catchment.py",
+        "gauge_association.py",
+        "build_gauge_association_report.py",
+        "audit_hydrological_data.py"
       ],
       "derivatives": [
-        "data/hydrobasins/reservoir_gauge_links.json"
+        "data/hydrobasins/reservoir_gauge_links.json",
+        "data/atlas/gauge_association_report.json",
+        "hydrological_data_audit.json"
       ]
     },
     {
@@ -282,6 +287,24 @@
       "sha256": "e3ef8772da26d1b696996a2f42fbe8a595c7b2e7e8a3f26497dfb43cf582cc97",
       "derived_from": [
         "India-WRIS gauge observations"
+      ]
+    },
+    {
+      "path": "data/atlas/gauge_association_report.json",
+      "present": true,
+      "bytes": 25750,
+      "sha256": "7c43ec990df3d797678ea4fc6369d8d19019e1db2baf62ba4fc0d886fda231a2",
+      "derived_from": [
+        "HydroBASINS / HydroRIVERS catchment boundaries"
+      ]
+    },
+    {
+      "path": "hydrological_data_audit.json",
+      "present": true,
+      "bytes": 2669,
+      "sha256": "143b1af45a95b6234ef6eeeadd680ba1d5ff93505fbda6c1dcdfd2fb9520bab1",
+      "derived_from": [
+        "HydroBASINS / HydroRIVERS catchment boundaries"
       ]
     }
   ],

@@ -34,6 +34,7 @@ import zipfile
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import flood_event_schema as events
+import gauge_association as gaa
 import hydrobasins_catchment as hb
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -159,6 +160,34 @@ def centroid_of(parts: Sequence[Sequence[Sequence[float]]]) -> Optional[Tuple[fl
 def load_station_states(path: str = STATION_STATES) -> Dict[str, Dict[str, Any]]:
     with open(path, encoding='utf-8', newline='') as handle:
         return {row['station']: row for row in csv.DictReader(handle)}
+
+
+GAUGE_BASINS = os.path.join(ROOT, 'data', 'hydrobasins', 'station_upstream_basins.json')
+HYDRO_FIELDS = ('HYBAS_ID', 'NEXT_DOWN', 'SUB_AREA', 'MAIN_BAS')
+
+
+def load_gauge_objects(stations: Dict[str, Dict[str, Any]]) -> List[Any]:
+    """In-India gauges with their HydroBASINS polygon, so association can use the flow graph.
+
+    A gauge missing from `station_upstream_basins.json` keeps `hybas_id=None`: it can still be
+    chosen by distance, but never as a flow-path match, because nothing proves its basin.
+    """
+    basins: Dict[str, Dict[str, Any]] = {}
+    if os.path.exists(GAUGE_BASINS):
+        with open(GAUGE_BASINS, encoding='utf-8') as handle:
+            basins = (json.load(handle) or {}).get('stations') or {}
+    gauges = []
+    for station, row in sorted(stations.items()):
+        if row.get('in_india') != 'yes' or not row.get('state'):
+            continue
+        try:
+            lat, lon = float(row['lat']), float(row['lon'])
+        except (TypeError, ValueError):
+            continue
+        basin = basins.get(station) or {}
+        gauges.append(gaa.Gauge(station=station, lat=lat, lon=lon, state=row['state'],
+                                hybas_id=basin.get('hybas_id'), snap_km=basin.get('snap_km')))
+    return gauges
 
 
 def gauges_by_state(stations: Dict[str, Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
@@ -301,14 +330,18 @@ def build(gadm2_path: str = GADM2, gadm3_path: str = GADM3, villages_path: Optio
     started = time.time()
     stations = load_station_states()
     grouped = gauges_by_state(stations)
+    gauges = load_gauge_objects(stations)
     dams_by_gauge = load_upstream_dams()
     floods = load_canonical_floods()
     villages = load_villages(villages_path)
 
     overrides = gadm_name_overrides()
     topology = None
+    graph = None
     if os.path.exists(SHAPEFILE):
-        topology = hb.build_topology(hb.read_shapefile(SHAPEFILE))
+        hydro = hb.read_shapefile(SHAPEFILE, fields=HYDRO_FIELDS)
+        topology = hb.build_topology(hydro)
+        graph = gaa.BasinGraph(hydro)
 
     excluded: List[Dict[str, str]] = []
     states: Dict[str, Dict[str, Any]] = {
@@ -329,20 +362,26 @@ def build(gadm2_path: str = GADM2, gadm3_path: str = GADM3, villages_path: Optio
                              'reason': 'district name missing in source'})
             continue
         lat, lon = centroid_of(record['parts'])
-        gauge = nearest_in_state(state, lat, lon, grouped) if lat is not None else None
+        hybas_id = hybas_for(topology, lat, lon)
+        association = gaa.select_gauge(gauges, graph, state, lat, lon, hybas_id)
+        gauge = {'station': association.station,
+                 'distance_km': association.distance_km} if association.station else None
         district_entry = {
             'name': district,
             'gadm_id': properties.get('GID_2'),
             'lat': round(lat, 4) if lat is not None else None,
             'lon': round(lon, 4) if lon is not None else None,
+            # `nearest_gauge` is kept for API compatibility and now holds the *associated*
+            # gauge; `nearest_euclidean_gauge` preserves the old distance-only answer.
             'nearest_gauge': gauge['station'] if gauge else None,
-            'gauge_distance_km': gauge['distance_km'] if gauge else None,
-            'resolution': tier_for(gauge['distance_km']) if gauge else 'no_in_state_gauge',
+            'gauge_distance_km': association.distance_km,
+            'resolution': tier_for(association.distance_km) if gauge else 'no_in_state_gauge',
             'state_reference_gauge': None,
-            'hybas_id': hybas_for(topology, lat, lon),
+            'hybas_id': hybas_id,
             'upstream_dams': [],
             'blocks': [],
             'historical_floods': floods_for_district(state, district, lat, lon, floods),
+            **association.as_dict(),
         }
         if gauge:
             district_entry['upstream_dams'] = [
@@ -373,18 +412,20 @@ def build(gadm2_path: str = GADM2, gadm3_path: str = GADM3, villages_path: Optio
         if parent is None:
             continue
         lat, lon = centroid_of(record['parts'])
-        gauge = (nearest_in_state(state, lat, lon, grouped)
-                 if lat is not None else None)
+        block_hybas = hybas_for(topology, lat, lon)
+        association = gaa.select_gauge(gauges, graph, state, lat, lon, block_hybas)
+        gauge = {'distance_km': association.distance_km} if association.station else None
         parent['blocks'].append({
             'name': block_name,
             'gadm_id': properties.get('GID_3'),
             'lat': round(lat, 4) if lat is not None else None,
             'lon': round(lon, 4) if lon is not None else None,
-            'nearest_gauge': gauge['station'] if gauge else None,
-            'gauge_distance_km': gauge['distance_km'] if gauge else None,
-            'resolution': tier_for(gauge['distance_km']) if gauge else 'no_in_state_gauge',
-            'hybas_id': hybas_for(topology, lat, lon),
+            'nearest_gauge': association.station,
+            'gauge_distance_km': association.distance_km,
+            'resolution': tier_for(association.distance_km) if gauge else 'no_in_state_gauge',
+            'hybas_id': block_hybas,
             'villages': [],
+            **association.as_dict(),
         })
 
     for state_entry in states.values():

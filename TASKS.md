@@ -11,11 +11,11 @@ Conflicting task numbering arrived from two briefs (a "Task #8 sequence model" r
 | T8 | 30-day sequence model + Forecast Mode | DEFERRED until the upstream backfill completes (see below) | — |
 | P1 | Administrative data modernization (LGD identifiers) | DONE for the registry/matcher/importer; LGD export is user-supplied | this commit |
 | P2 | Village-level atlas (LGD villages, indexed storage) | BLOCKED: needs an LGD village export; schema + importer ready | — |
-| P3 | Hydrologically accurate gauge selection | NOT STARTED | — |
-| P4 | Historical flood database expansion (≥100 events) | NOT STARTED | — |
+| P3 | Hydrologically accurate gauge selection | DONE (basin/flow-path tiers over HydroBASINS L07; HydroRIVERS absent, so no reach geometry) | this commit |
+| P4 | Historical flood database expansion (≥100 events) | NOT STARTED — recommended next | — |
 | P5 | Evidence-based flood attribution | NOT STARTED | — |
 | P6 | Independent model evaluation on the expanded database | BLOCKED on P4/P5 | — |
-| P7 | Atlas interface improvements | PARTIAL (honesty badges shipped in T14) | — |
+| P7 | Atlas interface improvements | PARTIAL: basin association badge + warning shipped; basin/river names and per-gauge multiple-context still open (need HydroRIVERS + P4) | this commit |
 | P8 | Data licensing and provenance | DONE (`DATA_LICENSES.md`, `data_provenance.json`, GADM artifacts de-tracked) | this commit |
 | P9 | Tests and regression protection | CONTINUOUS (234 Python + 4 JS at T14) | — |
 
@@ -34,3 +34,10 @@ P1–P4 land.
 
 Where a phase and a task ID collide, the phase letter wins (`P4` ≠ `T4`). Old commits keep
 their original titles; this table is the mapping.
+
+## Phase 3 notes
+
+Gauge association is now basin- and flow-path-aware, but the evidence stops at the HydroBASINS
+level-07 polygon: HydroRIVERS is **not installed**, so no reach identity and no network distance
+in kilometres exist. `network_distance_km` is therefore `null` everywhere rather than estimated
+from degrees. The atlas is the only consumer; the production scorer is untouched.

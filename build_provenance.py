@@ -110,8 +110,13 @@ SOURCES: List[Dict[str, Any]] = [
         'commercial_use': 'unverified',
         'attribution': 'Catchment boundaries derived from HydroSHEDS/HydroBASINS',
         'bundled': False,
-        'build_scripts': ['fetch_hydrobasins.py', 'hydrobasins_catchment.py'],
-        'derivatives': ['data/hydrobasins/reservoir_gauge_links.json'],
+        'build_scripts': ['fetch_hydrobasins.py', 'hydrobasins_catchment.py',
+                          'gauge_association.py',
+                          'build_gauge_association_report.py',
+                          'audit_hydrological_data.py'],
+        'derivatives': ['data/hydrobasins/reservoir_gauge_links.json',
+                        'data/atlas/gauge_association_report.json',
+                        'hydrological_data_audit.json'],
     },
     {
         'dataset': 'India-WRIS gauge observations',
@@ -189,6 +194,7 @@ ARTIFACTS = [
     'data/dated/decision_policy.json', 'data/dated/state_profiles.json',
     'data/dated/calibration_reliability.json', 'data/processed/real_flood_eval.json',
     'data/processed/flood_events_canonical.csv', 'data/dated/station_states.csv',
+    'data/atlas/gauge_association_report.json', 'hydrological_data_audit.json',
 ]
 
 
@@ -224,7 +230,9 @@ def build() -> Dict[str, Any]:
         'generated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'git_commit': _git('rev-parse', 'HEAD'),
         'note': ('Artifacts marked present:false are intentionally not redistributed; see '
-                 'DATA_LICENSES.md and the build_scripts column.'),
+                 'DATA_LICENSES.md and the build_scripts column. The atlas artifacts and the '
+                 'association report are gitignored because they derive from GADM/HydroBASINS '
+                 'or name GADM districts.'),
         'sources': SOURCES,
         'generated_artifacts': generated,
         'summary': {

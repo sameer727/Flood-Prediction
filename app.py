@@ -2102,6 +2102,25 @@ def api_atlas_search():
     return jsonify({"success": True, **atlas_service.search(query, limit)})
 
 
+@app.route('/api/atlas/hydrology', methods=['GET'])
+@login_required
+def api_atlas_hydrology():
+    """Per-state hydrological association coverage, read from the built atlas artifact.
+
+    No gauge, no weather and no forecast request is made here: this is a provenance summary
+    of how each state's districts relate to the gauges that exist.
+    """
+    state = (request.args.get('state') or '').strip() or None
+    wait = rate_limit_exceeded('atlas-hydrology', 60, 60)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many requests. Try again in {wait} seconds."}), 429
+    payload, error = atlas_service.hydrology(state)
+    if payload is None:
+        return jsonify({"success": False, "error": error}), 404
+    return jsonify({"success": True, **payload})
+
+
 @app.route('/api/atlas/detail', methods=['GET'])
 @login_required
 def api_atlas_detail():

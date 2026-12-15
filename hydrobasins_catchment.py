@@ -288,18 +288,28 @@ def banded_points(topology: Dict[int, Dict[str, Any]], lat: float, lon: float, h
 # ---------------------------------------------------------------------------------- run
 
 
-def read_shapefile(path: str = SHAPEFILE) -> List[Dict[str, Any]]:
-    """Read HydroBASINS attributes and polygon parts with pyshp (no GDAL)."""
+def read_shapefile(path: str = SHAPEFILE,
+                   fields: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
+    """Read HydroBASINS attributes and polygon parts with pyshp (no GDAL).
+
+    ``fields`` narrows what is kept; the default is the set the catchment features need. Pass
+    extra names (e.g. ``MAIN_BAS``) when the caller needs basin grouping - see
+    ``gauge_association.py``.
+    """
     import shapefile  # pyshp
 
     if not os.path.exists(path):
         raise SystemExit(f'{path} not found - run: python fetch_hydrobasins.py')
     reader = shapefile.Reader(path)
-    fields = [field[0] for field in reader.fields[1:]]
-    wanted = ('HYBAS_ID', 'NEXT_DOWN', 'SUB_AREA', 'NEXT_SINK', 'PFAF_ID')
+    available = [field[0] for field in reader.fields[1:]]
+    wanted = tuple(fields) if fields else (
+        'HYBAS_ID', 'NEXT_DOWN', 'SUB_AREA', 'NEXT_SINK', 'PFAF_ID')
+    missing = [name for name in wanted if name not in available]
+    if missing:
+        raise SystemExit(f'{path} has no field(s) {missing}; available: {available}')
     records: List[Dict[str, Any]] = []
     for shape_record in reader.iterShapeRecords():
-        attributes = dict(zip(fields, shape_record.record))
+        attributes = dict(zip(available, shape_record.record))
         row: Dict[str, Any] = {key: attributes.get(key) for key in wanted}
         parts: List[Sequence[Sequence[float]]] = []
         points = shape_record.shape.points

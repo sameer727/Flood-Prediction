@@ -191,10 +191,16 @@
       detailBody.innerHTML = `
         <h2 style="font-size: 1rem; margin: 0 0 .2rem;">${esc(detail.path.join(' › '))}</h2>
         <div class="detail-grid">
-          <div class="detail-item"><div class="k">Nearest in-state gauge</div>
+          <div class="detail-item"><div class="k">Associated in-state gauge</div>
             <div class="v">${esc(detail.nearest_gauge || 'none')}</div></div>
           <div class="detail-item"><div class="k">Distance to gauge</div>
             <div class="v">${detail.gauge_distance_km != null ? esc(detail.gauge_distance_km) + ' km' : '—'}</div></div>
+          <div class="detail-item"><div class="k">Basin association quality</div>
+            <div class="v"><span class="tier-badge tier-${esc((detail.association && detail.association.tier) || 'no_in_state_gauge')}">
+              ${esc((detail.association && detail.association.label) || 'unknown')}</span>
+              ${detail.association && detail.association.confidence
+                ? `<span class="atlas-meta" style="display:block;margin-top:.25rem;">confidence: ${esc(detail.association.confidence)}${detail.association.flow_hops != null ? ` · ${esc(detail.association.flow_hops)} flow hop(s)` : ''}${detail.association.same_main_basin ? ' · same MAIN_BAS' : ''}</span>`
+                : ''}</div></div>
           <div class="detail-item"><div class="k">Evidence precision</div>
             <div class="v"><span class="tier-badge tier-${esc(detail.resolution || 'no_in_state_gauge')}">
               ${esc(detail.resolution_label || 'unknown')}</span></div></div>
@@ -212,6 +218,13 @@
             ? 'Outlook loaded from the cached forecast for this gauge.'
             : esc((detail.outlook && detail.outlook.reason) || '')}
         </p>
+        ${detail.association && detail.association.available
+          ? `<p class="atlas-meta" style="margin-top:.35rem;">${esc(detail.association.reason || '')}</p>
+             ${detail.association.cross_basin_fallback
+               ? '<p class="atlas-meta" style="margin-top:.2rem;color:#f0b429;">The selected gauge is in a different watershed: association is distance-based, not hydrological.</p>'
+               : ''}`
+          : `<p class="atlas-meta" style="margin-top:.35rem;">${esc((detail.association && detail.association.reason) || '')}</p>`}
+        <p class="empty" style="margin-top:.5rem;">${esc(detail.association_warning || '')}</p>
         <div style="margin-top:.75rem;">
           <div class="k" style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;">
             Recorded floods ${floods.count ? `(${esc(floods.count)})` : ''}

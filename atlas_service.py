@@ -32,6 +32,27 @@ TIER_LABELS = {
     'no_in_state_gauge': 'No in-state gauge',
 }
 
+# Hydrological association categories from gauge_association.py. These are *categories*
+# describing how the gauge relates to the place, never validated confidence percentages.
+ASSOCIATION_LABELS = {
+    'same_subbasin': 'Same sub-basin gauge',
+    'same_flow_path_downstream': 'Gauge downstream on the same flow path',
+    'same_flow_path_upstream': 'Gauge upstream on the same flow path',
+    'same_main_basin': 'Same river basin, different flow path',
+    'cross_basin_state_fallback': 'Different watershed (in-state fallback)',
+    'unmapped_basin_fallback': 'No drainage polygon: distance only',
+    'no_in_state_gauge': 'No gauge association available',
+}
+
+ASSOCIATION_WARNING = ('This location inherits contextual information from nearby or '
+                       'hydrologically associated gauges. It does not have an independently '
+                       'validated local flood forecast.')
+
+ASSOCIATION_FIELDS = ('association_tier', 'association_confidence', 'association_reason',
+                      'flow_hops', 'same_main_basin', 'cross_basin_fallback',
+                      'reassigned_from_euclidean', 'nearest_euclidean_gauge',
+                      'nearest_euclidean_km', 'limitations')
+
 
 def load(force: bool = False) -> Dict[str, Any]:
     """Load and memoise the artifact; reloads automatically if the file changes."""
@@ -220,6 +241,87 @@ def policy_cutoffs(state: Optional[str]) -> Dict[str, Any]:
     }
 
 
+def association_block(node: Dict[str, Any]) -> Dict[str, Any]:
+    """Hydrological association of one atlas node, labelled rather than scored.
+
+    A node built before this phase carries no association fields; it then reports
+    ``available: False`` with the reason, instead of silently claiming connectivity.
+    """
+    tier = node.get('association_tier')
+    if not tier:
+        return {'available': False,
+                'reason': 'this artifact predates basin-aware association; rebuild the atlas'}
+    return {
+        'available': True,
+        'tier': tier,
+        'label': ASSOCIATION_LABELS.get(tier, tier),
+        'confidence': node.get('association_confidence'),
+        'reason': node.get('association_reason'),
+        'flow_hops': node.get('flow_hops'),
+        'same_main_basin': node.get('same_main_basin'),
+        'cross_basin_fallback': node.get('cross_basin_fallback'),
+        'network_distance_km': node.get('network_distance_km'),
+        'nearest_euclidean_gauge': node.get('nearest_euclidean_gauge'),
+        'nearest_euclidean_km': node.get('nearest_euclidean_km'),
+        'reassigned_from_euclidean': node.get('reassigned_from_euclidean'),
+        'limitations': node.get('limitations') or [],
+        'warning': ASSOCIATION_WARNING,
+    }
+
+
+def hydrology(state: Optional[str] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """Per-state association summary: how well each state is covered by connected gauges."""
+    payload = load()
+    if not payload.get('available'):
+        return None, payload.get('reason') or 'atlas unavailable'
+    report_path = os.path.join(ROOT, 'data', 'atlas', 'gauge_association_report.json')
+    report = None
+    if os.path.exists(report_path):
+        with open(report_path, encoding='utf-8') as handle:
+            report = json.load(handle)
+    states = payload.get('states') or []
+    if state:
+        match = _find_state(payload, state)
+        if match is None:
+            return None, f'unknown state: {state}'
+        states = [match]
+    rows = []
+    for state_entry in states:
+        counts: Dict[str, int] = {}
+        penalties = []
+        for district in state_entry.get('districts') or []:
+            tier = district.get('association_tier') or 'no_in_state_gauge'
+            counts[tier] = counts.get(tier, 0) + 1
+            if district.get('reassigned_from_euclidean'):
+                before, after = (district.get('nearest_euclidean_km'),
+                                 district.get('gauge_distance_km'))
+                if isinstance(before, (int, float)) and isinstance(after, (int, float)):
+                    penalties.append(after - before)
+        total = sum(counts.values())
+        connected = sum(counts.get(tier, 0) for tier in
+                        ('same_subbasin', 'same_flow_path_downstream',
+                         'same_flow_path_upstream'))
+        rows.append({
+            'state': state_entry['name'],
+            'districts': total,
+            'tier_counts': counts,
+            'connected_share': round(connected / total, 3) if total else None,
+            'same_basin_share': round((connected + counts.get('same_main_basin', 0)) / total, 3)
+            if total else None,
+            'reassigned_from_euclidean': len(penalties),
+            'mean_km_penalty': round(sum(penalties) / len(penalties), 1) if penalties else None,
+        })
+    rows.sort(key=lambda row: (-(row['connected_share'] or 0), row['state']))
+    return {
+        'states': rows,
+        'tiers': list(ASSOCIATION_LABELS),
+        'labels': ASSOCIATION_LABELS,
+        'limits': (report or {}).get('limits') or {},
+        'licence_note': (report or {}).get('licence_note'),
+        'warning': ASSOCIATION_WARNING,
+    }, None
+
+
 def detail(state: Optional[str] = None, district: Optional[str] = None,
            block: Optional[str] = None, village: Optional[str] = None
            ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -293,6 +395,11 @@ def detail(state: Optional[str] = None, district: Optional[str] = None,
         'hybas_id': hybas,
         'upstream_dams': dams,
         'historical_floods': floods,
+        'association': association_block(node),
+        'association_tier': node.get('association_tier'),
+        'association_label': ASSOCIATION_LABELS.get(node.get('association_tier'),
+                                                    node.get('association_tier')),
+        'association_warning': ASSOCIATION_WARNING,
         'policy': policy_cutoffs(state_entry['name']),
         'village_layer': payload.get('village_layer'),
         'source': payload.get('source'),
