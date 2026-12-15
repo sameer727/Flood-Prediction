@@ -111,3 +111,16 @@ Four defects only appeared against real PostgreSQL and are now fixed with regres
 identifier case folding (`row['Password']`), positional row access (`COUNT(*)[0]`), the psycopg
 row factory being called for statements without a result set, and a concurrent `CREATE TABLE`
 catalog race. Details and the measured function size are in `deploy/PRODUCTION_VERIFICATION.md`.
+
+## Legacy data restored into production (this commit)
+
+The "missing admin and missing 1,187-prediction history" was never a deployment fault: the app had
+always run on a local SQLite file that the PostgreSQL move did not carry over. It is now in Neon:
+9 accounts including both admins (original passwords work), 1,183 predictions and 1,183 weather
+rows, with 8 orphaned rows from already-deleted accounts skipped with a printed warning. Details
+in deploy/PRODUCTION_VERIFICATION.md; the tool is migrate_legacy_data.py.
+
+Also fixed this commit: every page printed a hardcoded "Random Forest" label while the loaded
+model has been a sigmoid-calibrated XGBoost since the retraining. The name now comes from the
+artifact (app.describe_model), the nav "Model" link is back to the admin page /model-dashboard,
+and 314 tests + 16/16 live checks pass.
