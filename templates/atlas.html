@@ -16,6 +16,27 @@
     .band-warn   { background: rgba(244,67,54,.18); color: #ef9a9a; }
     .band-pending { background: rgba(255,255,255,.08); color: var(--text-secondary); }
     .atlas-toolbar { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; flex-wrap: wrap; }
+    .atlas-search-wrap { position: relative; flex: 1 1 320px; }
+    #atlasSearch { width: 100%; padding: .6rem .8rem; border-radius: 9px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font-size: .9rem; }
+    #atlasResults { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; background: #141b26; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; max-height: 320px; overflow-y: auto; display: none; }
+    #atlasResults button { display: block; width: 100%; text-align: left; padding: .55rem .75rem; background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); color: inherit; font-size: .85rem; cursor: pointer; }
+    #atlasResults button:hover { background: rgba(255,255,255,.06); }
+    #atlasResults .lvl { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin-left: .4rem; }
+    .atlas-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; margin-top: .85rem; }
+    .atlas-selects select { padding: .5rem .6rem; border-radius: 9px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font-size: .84rem; }
+    .atlas-selects label { display: block; font-size: .72rem; color: var(--text-secondary); margin-bottom: .25rem; }
+    .breadcrumbs { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: 1rem; font-size: .82rem; color: var(--text-secondary); }
+    .breadcrumbs button { background: none; border: 0; color: var(--accent-cyan); cursor: pointer; font-size: .82rem; padding: 0; }
+    .detail-panel { margin-top: 1rem; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 1.1rem; background: rgba(255,255,255,.03); }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .85rem; margin-top: .6rem; }
+    .detail-item .k { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+    .detail-item .v { font-size: .92rem; font-weight: 600; margin-top: .15rem; }
+    .tier-badge { display: inline-block; padding: .18rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+    .tier-local_gauge { background: rgba(76,175,80,.16); color: #81c784; }
+    .tier-regional_basin_proxy { background: rgba(0,188,212,.16); color: #4dd0e1; }
+    .tier-distant_state_proxy { background: rgba(255,152,0,.16); color: #ffb74d; }
+    .tier-no_in_state_gauge { background: rgba(244,67,54,.16); color: #ef9a9a; }
+    .empty { font-size: .82rem; color: var(--text-secondary); font-style: italic; }
   </style>
 </head>
 <body>
@@ -26,15 +47,47 @@
         <h1 class="form-title" style="text-align: left;">Flood atlas</h1>
         <p class="form-subtitle" style="text-align: left;">
           Every state, its reference gauge, and the live seven-day discharge outlook.
-          Bands are relative to each gauge's own 2015-2024 history, not a national scale.
+          Drill down to districts and blocks — each place states how far its evidence really
+          reaches, and no village is ever implied to have its own river gauge.
         </p>
+
+        <p class="atlas-meta" id="atlasSummary">
+          {% if atlas and atlas.available %}
+            {{ atlas.states }} states · {{ atlas.districts }} districts ·
+            {{ atlas.blocks }} blocks{% if atlas.villages %} · {{ atlas.villages }} villages{% endif %}
+            <br><span class="empty">{{ atlas.village_layer }}</span>
+          {% else %}
+            <span class="empty">Administrative hierarchy not built yet — run
+              <code>python build_district_atlas.py</code>.</span>
+          {% endif %}
+        </p>
+
         <div class="atlas-toolbar">
+          <div class="atlas-search-wrap">
+            <label for="atlasSearch" class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;">Search the atlas</label>
+            <input id="atlasSearch" type="search" autocomplete="off"
+                   placeholder="Search state, district, block, or village…">
+            <div id="atlasResults" role="listbox" aria-label="Search results"></div>
+          </div>
           <button id="loadOutlooks" class="btn-primary" style="width: auto; padding: .55rem 1.2rem;">Load live outlooks</button>
           <span id="atlasStatus" style="font-size: .82rem; color: var(--text-secondary);"></span>
         </div>
+
+        <div class="atlas-selects">
+          <div><label for="selState">State</label><select id="selState"><option value="">Select a state…</option></select></div>
+          <div><label for="selDistrict">District</label><select id="selDistrict" disabled><option value="">—</option></select></div>
+          <div><label for="selBlock">Block</label><select id="selBlock" disabled><option value="">—</option></select></div>
+        </div>
+
+        <nav class="breadcrumbs" id="atlasBreadcrumbs" aria-label="Location path"></nav>
+
+        <div class="detail-panel" id="atlasDetail" style="display:none;">
+          <div id="atlasDetailBody"></div>
+        </div>
+
         <div class="atlas-grid" id="atlasGrid">
           {% for entry in states %}
-          <div class="atlas-card" data-lat="{{ entry.lat }}" data-lon="{{ entry.lon }}">
+          <div class="atlas-card" data-lat="{{ entry.lat }}" data-lon="{{ entry.lon }}" data-state="{{ entry.state }}">
             <h3>{{ entry.state }}</h3>
             <div class="atlas-meta">
               {% if entry.supported %}
@@ -61,47 +114,267 @@
   <footer>
     <p>&copy; 2026 Rising Waters Flood Prediction. All rights reserved.</p>
   </footer>
-</body>
-<script>
-(function () {
-  const button = document.getElementById('loadOutlooks');
-  const status = document.getElementById('atlasStatus');
-  const cards = Array.from(document.querySelectorAll('.atlas-card'));
-  if (!button) return;
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    let done = 0, warn = 0, watch = 0;
-    for (const card of cards) {
-      const badge = card.querySelector('.band-badge');
-      const lat = card.dataset.lat, lon = card.dataset.lon;
-      if (!lat || !lon) { badge.textContent = 'no gauge'; continue; }
+  <script>
+  (function () {
+    const status = document.getElementById('atlasStatus');
+    const searchInput = document.getElementById('atlasSearch');
+    const searchResults = document.getElementById('atlasResults');
+    const selState = document.getElementById('selState');
+    const selDistrict = document.getElementById('selDistrict');
+    const selBlock = document.getElementById('selBlock');
+    const breadcrumbs = document.getElementById('atlasBreadcrumbs');
+    const detailPanel = document.getElementById('atlasDetail');
+    const detailBody = document.getElementById('atlasDetailBody');
+
+    const esc = (value) => String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const show = (text) => { if (status) status.textContent = text; };
+    const empty = (text) => `<p class="empty">${esc(text)}</p>`;
+
+    async function getJSON(url) {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || body.success === false) {
+        throw new Error(body.error || `request failed (${response.status})`);
+      }
+      return body;
+    }
+
+    function setOptions(select, items, placeholder) {
+      select.innerHTML = '';
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = placeholder;
+      select.appendChild(first);
+      items.forEach((item) => {
+        const option = document.createElement('option');
+        option.value = item.name;
+        option.textContent = item.name;
+        select.appendChild(option);
+      });
+      select.disabled = items.length === 0;
+    }
+
+    function renderBreadcrumbs(path) {
+      if (!breadcrumbs) return;
+      breadcrumbs.innerHTML = '';
+      if (!path || !path.length) { breadcrumbs.textContent = 'Nothing selected'; return; }
+      path.forEach((name, index) => {
+        if (index) breadcrumbs.appendChild(document.createTextNode('›'));
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = name;
+        button.addEventListener('click', () => {
+          if (index === 0) { selectState(name, true); }
+          else if (index === 1) { selectDistrict(name, true); }
+        });
+        breadcrumbs.appendChild(button);
+      });
+    }
+
+    function renderDetail(detail) {
+      if (!detailPanel || !detailBody) return;
+      const floods = detail.historical_floods || {};
+      const damList = (detail.upstream_dams || []).map((dam) => esc(dam.name)).join(', ');
+      const events = (floods.events || []).map((event) =>
+        `<li>${esc(event.start_date || 'date unknown')} — ${esc(event.source || 'source unknown')}` +
+        `${event.approx_distance_km != null ? ` · approx. ${esc(event.approx_distance_km)} km` : ''}</li>`
+      ).join('');
+      const days = (detail.outlook && detail.outlook.days) || [];
+      const worst = days.reduce((acc, day) => {
+        const rank = { normal: 0, watch: 1, warn: 2 };
+        return (rank[day.band] || 0) > (rank[acc] || 0) ? day.band : acc;
+      }, 'normal');
+
+      detailBody.innerHTML = `
+        <h2 style="font-size: 1rem; margin: 0 0 .2rem;">${esc(detail.path.join(' › '))}</h2>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="k">Nearest in-state gauge</div>
+            <div class="v">${esc(detail.nearest_gauge || 'none')}</div></div>
+          <div class="detail-item"><div class="k">Distance to gauge</div>
+            <div class="v">${detail.gauge_distance_km != null ? esc(detail.gauge_distance_km) + ' km' : '—'}</div></div>
+          <div class="detail-item"><div class="k">Evidence precision</div>
+            <div class="v"><span class="tier-badge tier-${esc(detail.resolution || 'no_in_state_gauge')}">
+              ${esc(detail.resolution_label || 'unknown')}</span></div></div>
+          <div class="detail-item"><div class="k">State cutoff</div>
+            <div class="v">${detail.policy && detail.policy.state_cost_cutoff != null ? esc(detail.policy.state_cost_cutoff) : '—'}</div></div>
+          <div class="detail-item"><div class="k">Upstream dams</div>
+            <div class="v">${damList || '—'}</div></div>
+          <div class="detail-item"><div class="k">7-day outlook</div>
+            <div class="v">${detail.outlook && detail.outlook.available
+              ? `<span class="band-badge band-${esc(worst)}">${esc(worst)}</span>`
+              : '—'}</div></div>
+        </div>
+        <p class="atlas-meta" style="margin-top:.6rem;">
+          ${detail.outlook && detail.outlook.available
+            ? 'Outlook loaded from the cached forecast for this gauge.'
+            : esc((detail.outlook && detail.outlook.reason) || '')}
+        </p>
+        <div style="margin-top:.75rem;">
+          <div class="k" style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;">
+            Recorded floods ${floods.count ? `(${esc(floods.count)})` : ''}
+          </div>
+          ${events ? `<ul class="atlas-meta" style="margin:.35rem 0 0 1rem;">${events}</ul>`
+                   : empty('No canonical flood event is attributed to this place yet.')}
+          ${floods.note ? `<p class="empty">${esc(floods.note)}</p>` : ''}
+        </div>`;
+      detailPanel.style.display = 'block';
+    }
+
+    async function loadDetail(params) {
+      const query = new URLSearchParams(params);
       try {
-        const response = await fetch('/api/river-outlook?lat=' + lat + '&lon=' + lon);
-        const body = await response.json();
-        if (body.success && body.days && body.days.length) {
-          const rank = { normal: 0, watch: 1, warn: 2 };
-          let worst = 'normal';
-          for (const day of body.days) {
-            if (rank[day.band] > rank[worst]) worst = day.band;
+        renderDetail(await getJSON('/api/atlas/detail?' + query.toString()));
+      } catch (error) {
+        detailPanel.style.display = 'block';
+        detailBody.innerHTML = empty(error.message);
+      }
+    }
+
+    async function selectState(name, skipDetail) {
+      selState.value = name || '';
+      setOptions(selDistrict, [], '—');
+      setOptions(selBlock, [], '—');
+      renderBreadcrumbs(name ? [name] : []);
+      if (!name) return;
+      try {
+        const body = await getJSON('/api/atlas/hierarchy?state=' + encodeURIComponent(name));
+        setOptions(selDistrict, body.districts || [], 'All districts');
+        if (!skipDetail) await loadDetail({ state: name });
+      } catch (error) {
+        show(error.message);
+      }
+    }
+
+    async function selectDistrict(name, skipDetail) {
+      const state = selState.value;
+      if (!state) return;
+      selDistrict.value = name || '';
+      setOptions(selBlock, [], '—');
+      renderBreadcrumbs(name ? [state, name] : [state]);
+      if (!name) { await loadDetail({ state }); return; }
+      try {
+        const body = await getJSON('/api/atlas/hierarchy?state=' + encodeURIComponent(state) +
+                                   '&district=' + encodeURIComponent(name));
+        setOptions(selBlock, body.blocks || [], 'All blocks');
+        if (!skipDetail) await loadDetail({ state, district: name });
+      } catch (error) {
+        show(error.message);
+      }
+    }
+
+    async function selectBlock(name) {
+      const state = selState.value, district = selDistrict.value;
+      if (!state || !district || !name) { return; }
+      renderBreadcrumbs([state, district, name]);
+      await loadDetail({ state, district, block: name });
+    }
+
+    (async function initStates() {
+      if (!selState || !window.fetch) return;
+      try {
+        const body = await getJSON('/api/atlas/hierarchy');
+        setOptions(selState, body.states || [], 'Select a state…');
+      } catch (error) {
+        if (selState) selState.innerHTML = '<option value="">Unavailable</option>';
+      }
+    })();
+
+    if (selState) selState.addEventListener('change', (event) => selectState(event.target.value));
+    if (selDistrict) selDistrict.addEventListener('change', (event) => selectDistrict(event.target.value));
+    if (selBlock) selBlock.addEventListener('change', (event) => selectBlock(event.target.value));
+
+    // ---- search ------------------------------------------------------------
+    let searchTimer = null;
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        const query = searchInput.value.trim();
+        clearTimeout(searchTimer);
+        if (query.length < 2) { searchResults.style.display = 'none'; return; }
+        searchTimer = setTimeout(async () => {
+          try {
+            const body = await getJSON('/api/atlas/search?q=' + encodeURIComponent(query) + '&limit=20');
+            searchResults.innerHTML = '';
+            if (!body.results.length) {
+              searchResults.innerHTML = '<div style="padding:.6rem .75rem" class="empty">No match</div>';
+            } else {
+              body.results.forEach((item) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.innerHTML = `${esc(item.path[item.path.length - 1])}` +
+                  `<span class="lvl">${esc(item.level)}</span>` +
+                  `<div class="atlas-meta">${esc(item.path.join(' › '))}</div>`;
+                button.addEventListener('click', async () => {
+                  searchResults.style.display = 'none';
+                  searchInput.value = '';
+                  await selectState(item.path[0], true);
+                  if (item.path.length > 1) {
+                    await selectDistrict(item.path[1], item.path.length === 2);
+                    if (item.path.length > 2) {
+                      setOptions(selBlock, [{ name: item.path[2] }], 'All blocks');
+                      selBlock.value = item.path[2];
+                      await selectBlock(item.path[2]);
+                    }
+                  }
+                });
+                searchResults.appendChild(button);
+              });
+            }
+            searchResults.style.display = 'block';
+          } catch (error) {
+            searchResults.innerHTML = `<div style="padding:.6rem .75rem" class="empty">${esc(error.message)}</div>`;
+            searchResults.style.display = 'block';
           }
-          badge.className = 'band-badge band-' + worst;
-          badge.textContent = worst + ' (7-day)';
-          if (worst === 'warn') warn += 1;
-          if (worst === 'watch') watch += 1;
-        } else {
+        }, 180);
+      });
+      document.addEventListener('click', (event) => {
+        if (!searchResults.contains(event.target) && event.target !== searchInput) {
+          searchResults.style.display = 'none';
+        }
+      });
+    }
+
+    // ---- existing per-state outlook loader ---------------------------------
+    const button = document.getElementById('loadOutlooks');
+    const cards = Array.from(document.querySelectorAll('.atlas-card'));
+    if (!button) return;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      let done = 0, warn = 0, watch = 0;
+      for (const card of cards) {
+        const badge = card.querySelector('.band-badge');
+        const lat = card.dataset.lat, lon = card.dataset.lon;
+        if (!lat || !lon) { badge.textContent = 'no gauge'; continue; }
+        try {
+          const response = await fetch('/api/river-outlook?lat=' + lat + '&lon=' + lon);
+          const body = await response.json();
+          if (body.success && body.days && body.days.length) {
+            const rank = { normal: 0, watch: 1, warn: 2 };
+            let worst = 'normal';
+            for (const day of body.days) {
+              if (rank[day.band] > rank[worst]) worst = day.band;
+            }
+            badge.className = 'band-badge band-' + worst;
+            badge.textContent = worst + ' (7-day)';
+            if (worst === 'warn') warn += 1;
+            if (worst === 'watch') watch += 1;
+          } else {
+            badge.textContent = 'unavailable';
+          }
+        } catch (err) {
           badge.textContent = 'unavailable';
         }
-      } catch (err) {
-        badge.textContent = 'unavailable';
+        done += 1;
+        status.textContent = done + ' of ' + cards.length + ' states' +
+          (watch || warn ? ' - ' + watch + ' watch, ' + warn + ' warn' : '');
+        await new Promise(resolve => setTimeout(resolve, 300));
       }
-      done += 1;
-      status.textContent = done + ' of ' + cards.length + ' states' +
-        (watch || warn ? ' - ' + watch + ' watch, ' + warn + ' warn' : '');
-      await new Promise(resolve => setTimeout(resolve, 300));
-    }
-    button.disabled = false;
-    button.textContent = 'Refresh outlooks';
-  });
-})();
-</script>
+      button.disabled = false;
+      button.textContent = 'Refresh outlooks';
+    });
+  })();
+  </script>
+</body>
 </html>

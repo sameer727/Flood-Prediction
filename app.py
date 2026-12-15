@@ -23,6 +23,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import db as database
 from db import DATABASE_PATH, IS_POSTGRES
 from mailer import send_email, EMAIL_ENABLED
+import atlas_service
 import live_features
 import model_transparency
 import upstream_features
@@ -2052,7 +2053,92 @@ def atlas():
         entry['supported'] = bool(state_gauge(state))
         entry['support_reason'] = state_support_reason(state)
         entries.append(entry)
-    return render_template('atlas.html', states=entries)
+    atlas_meta = atlas_service.load()
+    summary = {'available': bool(atlas_meta.get('available')),
+               'states': len(atlas_meta.get('states') or []),
+               'districts': sum(len(item.get('districts') or [])
+                                for item in atlas_meta.get('states') or []),
+               'blocks': sum(len(district.get('blocks') or [])
+                             for item in atlas_meta.get('states') or []
+                             for district in (item.get('districts') or [])),
+               'villages': sum(len(block.get('villages') or [])
+                               for item in atlas_meta.get('states') or []
+                               for district in (item.get('districts') or [])
+                               for block in (district.get('blocks') or [])),
+               'village_layer': atlas_meta.get('village_layer'),
+               'source': atlas_meta.get('source')}
+    return render_template('atlas.html', states=entries, atlas=summary)
+
+
+@app.route('/api/atlas/hierarchy', methods=['GET'])
+@login_required
+def api_atlas_hierarchy():
+    """Cascading administrative children: states -> districts -> blocks -> villages."""
+    state = (request.args.get('state') or '').strip() or None
+    district = (request.args.get('district') or '').strip() or None
+    block = (request.args.get('block') or '').strip() or None
+    payload, error = atlas_service.hierarchy(state, district, block)
+    if payload is None:
+        return jsonify({"success": False, "error": error}), 404
+    return jsonify({"success": True, **payload})
+
+
+@app.route('/api/atlas/search', methods=['GET'])
+@login_required
+def api_atlas_search():
+    """Case-insensitive prefix/substring search across every administrative level."""
+    query = (request.args.get('q') or '').strip()
+    if len(query) < atlas_service.MIN_QUERY:
+        return jsonify({"success": False,
+                        "error": f'Type at least {atlas_service.MIN_QUERY} characters.'}), 400
+    wait = rate_limit_exceeded('atlas-search', 60, 60)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many searches. Try again in {wait} seconds."}), 429
+    try:
+        limit = int(request.args.get('limit') or atlas_service.SEARCH_LIMIT_DEFAULT)
+    except ValueError:
+        limit = atlas_service.SEARCH_LIMIT_DEFAULT
+    return jsonify({"success": True, **atlas_service.search(query, limit)})
+
+
+@app.route('/api/atlas/detail', methods=['GET'])
+@login_required
+def api_atlas_detail():
+    """Full profile for one locality, including the cached outlook for its gauge.
+
+    The outlook is read from the existing per-gauge cache only: opening a place must never
+    fan out into fresh Open-Meteo requests.
+    """
+    state = (request.args.get('state') or '').strip()
+    district = (request.args.get('district') or '').strip() or None
+    block = (request.args.get('block') or '').strip() or None
+    village = (request.args.get('village') or '').strip() or None
+    if not state:
+        return jsonify({"success": False, "error": "state is required."}), 400
+    detail, error = atlas_service.detail(state, district, block, village)
+    if detail is None:
+        return jsonify({"success": False, "error": error}), 404
+
+    gauge = detail.get('nearest_gauge')
+    outlook = {'available': False,
+               'reason': 'No gauge is linked to this place yet.'}
+    if gauge:
+        cached = _RIVER_CACHE.get(gauge)
+        age = None
+        if cached:
+            age = (datetime.now(timezone.utc) - cached['fetched_at']).total_seconds()
+        if cached and age is not None and age < RIVER_OUTLOOK_CACHE_TTL:
+            outlook = {'available': True, 'cached': True,
+                       'age_seconds': int(age), 'gauge': gauge,
+                       'days': cached['payload'].get('days') or [],
+                       'fetched_at': cached['payload'].get('fetched_at')}
+        else:
+            outlook = {'available': False, 'gauge': gauge,
+                       'reason': 'The 7-day outlook for this gauge has not been loaded in '
+                                 'this session yet. Open the outlook loader to fetch it.'}
+    detail['outlook'] = outlook
+    return jsonify({"success": True, **detail})
 
 
 @app.route('/api/reservoir-status', methods=['GET'])
