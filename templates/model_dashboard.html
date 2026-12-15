@@ -59,9 +59,10 @@
         </div>
         <div class="feature-box" style="text-align: center;">
           <div class="feature-icon">💾</div>
-          <h3 class="feature-title">Dataset Scale</h3>
-          <h2 style="font-size: 2.2rem; margin: 0.5rem 0; color: var(--accent-cyan);">1,000,000</h2>
-          <p class="feature-desc">Records representing climate readings, soil, drainage levels, and river stage heights.</p>
+          <h3 class="feature-title">Dataset Scale (audited)</h3>
+          {% set audited_rows = meta.get('data_audit', {}).get('usable_rows') %}
+          <h2 style="font-size: 2.2rem; margin: 0.5rem 0; color: var(--accent-cyan);">{% if audited_rows %}{{ '{:,}'.format(audited_rows) }}{% else %}unaudited{% endif %}</h2>
+          <p class="feature-desc">Usable station-day records after the dataset audit &mdash; climate readings, soil, drainage levels, and river stage heights.</p>
         </div>
       </div>
 

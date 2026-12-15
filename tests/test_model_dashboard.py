@@ -158,3 +158,13 @@ def test_upstream_context_badge_ships_in_the_predict_ui():
     assert "data.upstream_context" in script
     assert 'local_only' in script
     assert 'Basin upstream' in script
+
+
+def test_admin_dashboard_labels_the_splits(client):
+    """95.13% and 97.02% are both real but from different splits; the page must say so."""
+    html = client.get('/model-dashboard').get_data(as_text=True)
+    assert 'out-of-time test split' in html, 'headline must name its split'
+    assert 'validation' in html, 'the comparison table must name its split'
+    assert '1,000,000' not in html, 'the invented dataset size must stay gone'
+    # the two numbers the admin sees must be the artifact's own
+    assert '95.13%' in html and '97.02%' in html
