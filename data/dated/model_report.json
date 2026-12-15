@@ -1,0 +1,370 @@
+{
+  "generated_at": "2026-12-15 05:16:31Z",
+  "active_model": "XGBoost regularized",
+  "model_features": [
+    "Annual Rainfall",
+    "Seasonal Rainfall",
+    "Cloud Cover",
+    "Humidity",
+    "Temperature",
+    "River Water Level",
+    "Drainage Capacity",
+    "Water Flow",
+    "Reservoir Level",
+    "Soil Moisture"
+  ],
+  "dataset": {
+    "station_days": 199584,
+    "stations": 56,
+    "flood_proxy_percentile": 95
+  },
+  "real_floods_gfd_only": {
+    "labelled_rows": 59726,
+    "flood_days": 511,
+    "window": [
+      "2015-03-31",
+      "2018-12-31"
+    ],
+    "test_rows": 14932,
+    "roc_auc": 0.881,
+    "pr_auc": 0.441,
+    "base_rate": 0.0044,
+    "cutoffs": [
+      {
+        "cutoff": 0.12,
+        "precision": 0.569,
+        "recall": 0.439,
+        "alerts": 51,
+        "missed": 37
+      },
+      {
+        "cutoff": 0.25,
+        "precision": 0.806,
+        "recall": 0.379,
+        "alerts": 31,
+        "missed": 41
+      }
+    ]
+  },
+  "real_floods_with_curated": {
+    "labelled_rows": 155489,
+    "flood_days": 1183,
+    "window": [
+      "2015-03-31",
+      "2024-12-31"
+    ],
+    "test_rows": 38873,
+    "roc_auc": 0.975,
+    "pr_auc": 0.416,
+    "base_rate": 0.0071,
+    "cutoffs": [
+      {
+        "cutoff": 0.12,
+        "precision": 0.321,
+        "recall": 0.596,
+        "alerts": 514,
+        "missed": 112
+      },
+      {
+        "cutoff": 0.25,
+        "precision": 0.384,
+        "recall": 0.509,
+        "alerts": 367,
+        "missed": 136
+      }
+    ]
+  },
+  "decision_policy": {
+    "overall": {
+      "f2_cutoff": 0.038,
+      "cost_cutoff": 0.023,
+      "precision": 0.312,
+      "recall": 0.849,
+      "rows": 199584,
+      "flood_days": 10286
+    },
+    "states": {
+      "Andhra Pradesh": {
+        "f2_cutoff": 0.015,
+        "cost_cutoff": 0.015,
+        "precision": 0.32,
+        "recall": 0.825,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Vijayawada"
+      },
+      "Arunachal Pradesh": {
+        "f2_cutoff": 0.145,
+        "cost_cutoff": 0.057,
+        "precision": 0.478,
+        "recall": 0.934,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Dibrugarh"
+      },
+      "Assam": {
+        "f2_cutoff": 0.121,
+        "cost_cutoff": 0.121,
+        "precision": 0.382,
+        "recall": 0.973,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Tezpur"
+      },
+      "Bihar": {
+        "f2_cutoff": 0.021,
+        "cost_cutoff": 0.021,
+        "precision": 0.341,
+        "recall": 0.929,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Patna"
+      },
+      "Chhattisgarh": {
+        "f2_cutoff": 0.028,
+        "cost_cutoff": 0.023,
+        "precision": 0.439,
+        "recall": 0.978,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Raipur"
+      },
+      "Delhi": {
+        "f2_cutoff": 0.032,
+        "cost_cutoff": 0.029,
+        "precision": 0.486,
+        "recall": 0.935,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Delhi"
+      },
+      "Goa": {
+        "f2_cutoff": 0.072,
+        "cost_cutoff": 0.05,
+        "precision": 0.477,
+        "recall": 0.995,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Panaji"
+      },
+      "Gujarat": {
+        "f2_cutoff": 0.014,
+        "cost_cutoff": 0.013,
+        "precision": 0.458,
+        "recall": 0.946,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Ahmedabad"
+      },
+      "Haryana": {
+        "f2_cutoff": 0.032,
+        "cost_cutoff": 0.029,
+        "precision": 0.486,
+        "recall": 0.935,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Delhi"
+      },
+      "Himachal Pradesh": {
+        "f2_cutoff": 0.038,
+        "cost_cutoff": 0.038,
+        "precision": 0.856,
+        "recall": 0.964,
+        "rows": 3564,
+        "flood_days": 192,
+        "via_station": "Shimla"
+      },
+      "Jammu & Kashmir": {
+        "f2_cutoff": 0.021,
+        "cost_cutoff": 0.017,
+        "precision": 0.335,
+        "recall": 0.898,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Srinagar"
+      },
+      "Jharkhand": {
+        "f2_cutoff": 0.023,
+        "cost_cutoff": 0.023,
+        "precision": 0.338,
+        "recall": 0.923,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Ranchi"
+      },
+      "Karnataka": {
+        "f2_cutoff": 0.072,
+        "cost_cutoff": 0.05,
+        "precision": 0.477,
+        "recall": 0.995,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Panaji"
+      },
+      "Kerala": {
+        "f2_cutoff": 0.32,
+        "cost_cutoff": 0.32,
+        "precision": 0.439,
+        "recall": 0.858,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Thrissur"
+      },
+      "Madhya Pradesh": {
+        "f2_cutoff": 0.022,
+        "cost_cutoff": 0.019,
+        "precision": 0.404,
+        "recall": 0.968,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Bhopal"
+      },
+      "Maharashtra": {
+        "f2_cutoff": 0.068,
+        "cost_cutoff": 0.035,
+        "precision": 0.361,
+        "recall": 0.978,
+        "rows": 3564,
+        "flood_days": 184,
+        "via_station": "Nanded"
+      },
+      "Manipur": {
+        "f2_cutoff": 0.047,
+        "cost_cutoff": 0.026,
+        "precision": 0.242,
+        "recall": 0.957,
+        "rows": 3564,
+        "flood_days": 184,
+        "via_station": "Imphal"
+      },
+      "Meghalaya": {
+        "f2_cutoff": 0.055,
+        "cost_cutoff": 0.055,
+        "precision": 0.702,
+        "recall": 0.94,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Shillong"
+      },
+      "Mizoram": {
+        "f2_cutoff": 0.367,
+        "cost_cutoff": 0.367,
+        "precision": 0.656,
+        "recall": 0.962,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Aizawl"
+      },
+      "Nagaland": {
+        "f2_cutoff": 0.039,
+        "cost_cutoff": 0.025,
+        "precision": 0.379,
+        "recall": 0.962,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Jorhat"
+      },
+      "Odisha": {
+        "f2_cutoff": 0.08,
+        "cost_cutoff": 0.038,
+        "precision": 0.375,
+        "recall": 0.907,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Cuttack"
+      },
+      "Punjab": {
+        "f2_cutoff": 0.013,
+        "cost_cutoff": 0.012,
+        "precision": 0.292,
+        "recall": 0.95,
+        "rows": 3564,
+        "flood_days": 180,
+        "via_station": "Ludhiana"
+      },
+      "Rajasthan": {
+        "f2_cutoff": 0.032,
+        "cost_cutoff": 0.029,
+        "precision": 0.486,
+        "recall": 0.935,
+        "rows": 3564,
+        "flood_days": 186,
+        "via_station": "Delhi"
+      },
+      "Sikkim": {
+        "f2_cutoff": 0.063,
+        "cost_cutoff": 0.028,
+        "precision": 0.362,
+        "recall": 0.989,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Bhagalpur"
+      },
+      "Tamil Nadu": {
+        "f2_cutoff": 0.012,
+        "cost_cutoff": 0.011,
+        "precision": 0.448,
+        "recall": 0.951,
+        "rows": 3564,
+        "flood_days": 184,
+        "via_station": "Hogenakkal"
+      },
+      "Telangana": {
+        "f2_cutoff": 0.038,
+        "cost_cutoff": 0.021,
+        "precision": 0.381,
+        "recall": 0.863,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Hyderabad"
+      },
+      "Tripura": {
+        "f2_cutoff": 0.03,
+        "cost_cutoff": 0.03,
+        "precision": 0.153,
+        "recall": 0.842,
+        "rows": 3564,
+        "flood_days": 184,
+        "via_station": "Agartala"
+      },
+      "Uttar Pradesh": {
+        "f2_cutoff": 0.104,
+        "cost_cutoff": 0.104,
+        "precision": 0.564,
+        "recall": 0.832,
+        "rows": 3564,
+        "flood_days": 185,
+        "via_station": "Kanpur"
+      },
+      "Uttarakhand": {
+        "f2_cutoff": 0.016,
+        "cost_cutoff": 0.016,
+        "precision": 0.348,
+        "recall": 0.946,
+        "rows": 3564,
+        "flood_days": 184,
+        "via_station": "Rishikesh"
+      },
+      "West Bengal": {
+        "f2_cutoff": 0.038,
+        "cost_cutoff": 0.029,
+        "precision": 0.403,
+        "recall": 0.913,
+        "rows": 3564,
+        "flood_days": 183,
+        "via_station": "Jamshedpur"
+      }
+    },
+    "conformal": {
+      "coverage": 0.9,
+      "half_width": 0.03,
+      "method": "split conformal on the validation window; interval = probability +/- half_width, clipped to [0, 1]"
+    },
+    "cost_miss": 10.0,
+    "cost_false_alarm": 1.0
+  },
+  "notes": [
+    "GFD-only labels end 2018-12-05; curated labels are provisional (hand-compiled).",
+    "The curated fixture is the honest yardstick: the 2022-2024 window is entirely outside the training period."
+  ]
+}

@@ -1575,6 +1575,10 @@ def state_outlook_band(state):
 @login_required
 def api_alert_subscribe():
     """Subscribe to flood-band emails for one state."""
+    wait = rate_limit_exceeded('alert-subscribe', 20, 3600)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many subscription changes. Try again in {wait} seconds."}), 429
     try:
         data = json_body()
     except (TypeError, ValueError) as err:
@@ -1614,6 +1618,10 @@ def api_alert_subscribe():
 @login_required
 def api_alert_unsubscribe():
     """Remove one state subscription."""
+    wait = rate_limit_exceeded('alert-unsubscribe', 20, 3600)
+    if wait:
+        return jsonify({"success": False,
+                        "error": f"Too many subscription changes. Try again in {wait} seconds."}), 429
     try:
         data = json_body()
     except (TypeError, ValueError) as err:
@@ -1666,6 +1674,56 @@ def healthz():
         "model_loaded": model is not None,
         "model_name": ACTIVE_MODEL_NAME,
     })
+
+
+def load_model_report():
+    """The measured dashboard payload written by build_model_report.py."""
+    path = os.environ.get('MODEL_REPORT_PATH') or project_path('data', 'dated', 'model_report.json')
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+        return payload if isinstance(payload, dict) else {}
+    except (OSError, ValueError, TypeError) as err:
+        print(f"Could not read {path}: {err}")
+        return {}
+
+
+@app.route('/model-performance')
+@login_required
+def model_performance():
+    """Honest model scoreboard: real reported floods, not the training proxy."""
+    report = load_model_report()
+    if not report:
+        return render_template('model_performance.html', report={
+            'generated_at': 'never', 'active_model': ACTIVE_MODEL_NAME,
+            'dataset': {'station_days': 0, 'stations': 0, 'flood_proxy_percentile': 95},
+            'real_floods_gfd_only': None, 'real_floods_with_curated': None,
+            'decision_policy': {}, 'notes': [
+                'No report found. Run python build_model_report.py to generate it.']})
+    return render_template('model_performance.html', report=report)
+
+
+@app.route('/atlas')
+@login_required
+def atlas():
+    """State-by-state atlas: reference gauge, thresholds, live outlook on demand."""
+    entries = []
+    for state in STATES:
+        reference = (_STATE_PROFILE_REFERENCES or {}).get(state) or {}
+        gauge_name = reference.get('station')
+        gauge = STATION_THRESHOLDS.get(gauge_name) if gauge_name else None
+        entry = {'state': state, 'gauge': gauge_name or 'no monitored gauge',
+                 'distance_km': reference.get('distance_km', '-'),
+                 'lat': gauge['lat'] if gauge else None,
+                 'lon': gauge['lon'] if gauge else None,
+                 'p80': gauge['discharge_p80'] if gauge else 0,
+                 'p95': gauge['discharge_p95'] if gauge else 0,
+                 'cost_cutoff': None, 'helpline': STATE_EMERGENCY_CONTACTS.get(
+                     state, STATE_EMERGENCY_CONTACTS['Default'])['helpline']}
+        state_policy = (DECISION_POLICY.get('states') or {}).get(state) or {}
+        entry['cost_cutoff'] = state_policy.get('cost_cutoff', '-')
+        entries.append(entry)
+    return render_template('atlas.html', states=entries)
 
 
 @app.route('/api/reservoir-status', methods=['GET'])

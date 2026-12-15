@@ -412,3 +412,31 @@ is any flood event within 150 km of a gauge being counted as that gauge flooding
 - Real gauge stage: still blocked - the CWC flood-forecast site is a JavaScript
   application with no documented endpoint. River Water Level remains a rating-curve
   proxy until that changes.
+
+## 13. Sequence features: measured, tied, not promoted
+
+build_sequence_features.py adds explicit lags (Water Flow Lag1..7 as log1p, River
+Water Level Lag1..3, Soil Moisture Lag1/3) on top of the ten production inputs,
+and train_sequence.py trains the same regularized+sigmoid pipeline on them.
+
+On the real-flood yardstick (GFD-only 2018 out-of-time window, same rows for both
+models):
+
+| model | ROC AUC | PR AUC | precision at 0.12 | recall at 0.12 |
+|---|---|---|---|---|
+| production (10 inputs) | 0.881 | 0.441 | 0.569 | 0.439 |
+| + explicit lags (22 inputs) | 0.880 | 0.442 | 0.571 | 0.424 |
+
+A tie. The trailing sums (Rain 3 Days, Rain 7 Days, Stage Rise 24h) plus the
+GloFAS-conditioned river level already carry the recent-history signal; explicit
+day-level lags add nothing measurable on classical trees. Kept as
+`candidate_models/sequence/` and the generator stays in the repo - a genuine
+recurrent model (LSTM/TCN over 30-day windows) is the next step and needs torch.
+
+## 14. Model report and honest dashboards
+
+`build_model_report.py` writes data/dated/model_report.json (active model,
+dataset size, GFD-only and curated-inclusive real-flood metrics with cutoff
+tables, decision policy, data freshness). `/model-performance` renders it and
+`/atlas` lists every state's reference gauge with thresholds, cutoff and a
+client-side live outlook fetch (one request every 300 ms, within the rate limit).

@@ -28,6 +28,8 @@ locust_report.html
 data/dated/parts/
 data/dated/catchment_parts/
 data/dated/catchment_rain.csv
+data/dated/flood_dated_seq.csv
+data/dated/flood_real_labels_seq.csv
 data/dated/flood_dated.csv
 candidate_verdict.txt
 candidate_models/

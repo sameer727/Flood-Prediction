@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rising Waters - Model Performance</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.4">
+  <style>
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .metric-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1rem; }
+    .metric-value { font-size: 1.6rem; font-weight: 800; color: var(--accent-cyan); }
+    .metric-label { font-size: .78rem; color: var(--text-secondary); margin-top: .25rem; }
+    table.data { width: 100%; border-collapse: collapse; margin: .75rem 0 1.25rem; font-size: .9rem; }
+    table.data th, table.data td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+    table.data th { color: var(--text-secondary); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .note { font-size: .82rem; color: var(--text-secondary); margin-top: .5rem; }
+    .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+    .badge.warn { background: rgba(255,152,0,.15); color: #ffb74d; }
+    .badge.info { background: rgba(0,188,212,.15); color: #4dd0e1; }
+  </style>
+</head>
+<body>
+  {% include '_navbar.html' %}
+  <main>
+    <div class="container animate-fade-in" style="max-width: 880px; margin: 2rem auto;">
+      <div class="glass-card" style="padding: 2rem;">
+        <h1 class="form-title" style="text-align: left;">Model performance</h1>
+        <p class="form-subtitle" style="text-align: left;">
+          Measured on floods people actually reported, not on the discharge proxy the
+          model trains on. Report generated {{ report.generated_at }}.
+        </p>
+
+        <div class="metric-grid">
+          <div class="metric-card"><div class="metric-value">{{ report.active_model }}</div><div class="metric-label">active model</div></div>
+          <div class="metric-card"><div class="metric-value">{{ '{:,}'.format(report.dataset.station_days) }}</div><div class="metric-label">station-days trained on</div></div>
+          <div class="metric-card"><div class="metric-value">{{ report.dataset.stations }}</div><div class="metric-label">gauges</div></div>
+          <div class="metric-card"><div class="metric-value">{{ report.dataset.flood_proxy_percentile }}%</div><div class="metric-label">flood proxy threshold</div></div>
+        </div>
+
+        {% for label, fixture in [('Reported floods 2015-2018 (Dartmouth/GFD)', report.real_floods_gfd_only),
+                                  ('Reported floods 2015-2024 (with provisional curated events)', report.real_floods_with_curated)] %}
+          {% if fixture %}
+          <h2 style="font-size: 1.05rem; margin-top: 1.5rem;">{{ label }}</h2>
+          <div class="metric-grid">
+            <div class="metric-card"><div class="metric-value">{{ fixture.roc_auc }}</div><div class="metric-label">ROC AUC (out-of-time)</div></div>
+            <div class="metric-card"><div class="metric-value">{{ fixture.pr_auc }}</div><div class="metric-label">PR AUC (base rate {{ '{:.1%}'.format(fixture.base_rate) }})</div></div>
+            <div class="metric-card"><div class="metric-value">{{ '{:,}'.format(fixture.flood_days) }}</div><div class="metric-label">reported flood days</div></div>
+            <div class="metric-card"><div class="metric-value">{{ fixture.window[0] }} &rarr; {{ fixture.window[1] }}</div><div class="metric-label">labelled window</div></div>
+          </div>
+          <table class="data">
+            <thead><tr><th>cutoff</th><th>precision</th><th>recall</th><th>alerts</th><th>missed floods</th></tr></thead>
+            <tbody>
+              {% for row in fixture.cutoffs %}
+              <tr><td>{{ row.cutoff }}</td><td>{{ row.precision }}</td><td>{{ row.recall }}</td><td>{{ row.alerts }}</td><td>{{ row.missed }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+        {% endfor %}
+
+        <h2 style="font-size: 1.05rem; margin-top: 1.5rem;">Decision policy</h2>
+        {% if report.decision_policy.overall %}
+        <p class="note">
+          Global cutoff measured on real floods. Per-state cost-weighted cutoffs
+          (a missed flood counts {{ report.decision_policy.cost_miss }}x a false alarm)
+          are available with <code>DECISION_POLICY=state</code>. Conformal interval:
+          &plusmn;{{ report.decision_policy.conformal.half_width }} at
+          {{ '{:.0%}'.format(report.decision_policy.conformal.coverage) }} coverage.
+        </p>
+        <table class="data">
+          <thead><tr><th>state</th><th>cost cutoff</th><th>F2 cutoff</th><th>precision</th><th>recall</th><th>via gauge</th></tr></thead>
+          <tbody>
+            {% for state, entry in report.decision_policy.states.items() | sort %}
+            <tr><td>{{ state }}</td><td>{{ entry.cost_cutoff }}</td><td>{{ entry.f2_cutoff }}</td><td>{{ entry.precision }}</td><td>{{ entry.recall }}</td><td>{{ entry.via_station }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="note">Run <code>python calibrate_decision_policy.py</code> to generate the decision policy.</p>
+        {% endif %}
+
+        {% for note in report.notes %}<p class="note">&bull; {{ note }}</p>{% endfor %}
+      </div>
+    </div>
+  </main>
+  <footer>
+    <p>&copy; 2026 Rising Waters Flood Prediction. All rights reserved.</p>
+  </footer>
+</body>
+</html>
