@@ -55,3 +55,6 @@ reservoir_*.txt
 data/atlas/*.gz
 data/atlas/*.json
 !data/atlas/README.md
+
+# Vercel CLI project link (contains project/org ids, not secrets)
+.vercel/

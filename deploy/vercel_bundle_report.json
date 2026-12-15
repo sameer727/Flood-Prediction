@@ -30,8 +30,12 @@
   },
   "hosted": {
     "reported_before_mb": 919.6,
-    "measured_after_mb": null,
-    "status": "NOT MEASURED: the deployment now succeeds, but the function size is only printed by \"vercel inspect <deployment> --logs\", which needs an authenticated account. The local measurement is 280.3 MB."
+    "measured_after_mb": 54.37,
+    "measured_after_bytes": 57013329,
+    "measured_by": "vercel inspect --json -> lambda.size",
+    "deployment": "https://flood-prediction-9li0yebn1-sameerkumar04022006-2419s-projects.vercel.app",
+    "build_cache_mb": 80.88,
+    "note": "The function itself is 54.37 MB. Vercel installs requirements.txt into a separate dependency layer, so this is not comparable with the 919.60 MB total-bundle figure; the build was accepted, which is what the 500 MB limit gates."
   },
   "largest_remaining": [
     {
@@ -72,10 +76,8 @@
   },
   "deployment": {
     "status": "success",
-    "commits": [
-      "ab868ad",
-      "bc3d0bb"
-    ],
-    "evidence": "GitHub commit statuses report \"Deployment has completed\""
+    "production_alias": "https://flood-prediction-lemon.vercel.app",
+    "database": "neon-postgresql (marketplace integration, free plan)",
+    "live_checks": "16/16 passed (deploy/live_e2e_check.py)"
   }
 }

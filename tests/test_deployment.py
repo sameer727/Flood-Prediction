@@ -63,10 +63,16 @@ def test_reduction_is_computed_local_against_local(report):
     assert reduction['percent'] == pytest.approx(100 * (1 - after / before), abs=0.2)
     assert 55 <= reduction['percent'] <= 65, f"expected ~61%, got {reduction['percent']}"
     assert reduction['percent'] < 69.5, 'the old 69.5% figure compared two different quantities'
+    # The hosted size is now measured with `vercel inspect`, and it is a different quantity:
+    # the function bundle excludes the dependency layer that Vercel installs beside it. The
+    # reduction percentage therefore stays local-against-local.
     hosted = report['hosted']
-    assert hosted['measured_after_mb'] is None
-    assert 'NOT MEASURED' in hosted['status']
     assert hosted['reported_before_mb'] == 919.60
+    assert isinstance(hosted['measured_after_mb'], (int, float))
+    assert hosted['measured_after_mb'] < LIMIT_MB
+    assert hosted.get('measured_by', '').startswith('vercel inspect')
+    assert 'dependency layer' in hosted.get('note', ''), (
+        'the report must say why 54 MB is not comparable with the 919.60 MB total-bundle figure')
 
 
 def test_deployment_config_validator_passes():

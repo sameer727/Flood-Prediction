@@ -1,146 +1,121 @@
 # Production verification — RisingWaters on Vercel
 
-Last updated after commit `a1a…` (see the commit list at the end). This file separates what has
-been **verified** from what is **blocked**, because the difference matters more than a green tick.
+Verified live on **2026-12-15** against <https://flood-prediction-lemon.vercel.app>.
 
-## Current production state
-
-| Item | State |
+| Item | Result |
 |---|---|
-| Vercel deployment | **PASS** — commits `ab868ad` and `bc3d0bb` report `success` |
-| Function bundle | 280.3 MB measured locally; hosted size **not measured** (needs `vercel inspect`) |
-| Production database | **BLOCKED** — no `DATABASE_URL` in the Vercel project |
-| Database schema | Ready to self-initialise (see below) |
-| Model / scaler / policy | Unchanged: `e16d1326`, `6e7bf8e8`, `71cda69c`, 10 features |
-| Tests | 298 Python + 4 JavaScript passing |
+| Vercel deployment | **READY** (production alias `flood-prediction-lemon.vercel.app`) |
+| Hosted function size | **54.37 MB** (`vercel inspect` -> `lambda.size = 57,013,329 bytes`; limit 500 MB) |
+| Database | **Neon PostgreSQL**, connected through the Vercel Marketplace integration |
+| `DATABASE_URL` | present in Production (injected by the Neon integration) |
+| `SECRET_KEY` | present in Production, stored as a Secret, 64 hex chars |
+| `APP_ENV` | `production` |
+| Schema | created on first request; `/readyz` reports `database.schema.ok = true` |
+| Model | loaded, `/readyz` `model.ok = true`, 10 features |
+| Live end-to-end checks | **16 / 16 passed** (`deploy/live_e2e_check.py`) |
 
-The application currently answers `/login` with "Database not configured". That message is
-deliberate: the app boots, reports the exact missing variable on `/readyz`, and refuses to write
-to a throwaway file. It is not a crash.
+## Live verification results
 
-## Why the database is missing
-
-Vercel environment variables and Marketplace integrations can only be configured through an
-authenticated account. `vercel whoami` reports **"Logged out"** on this machine, and there is no
-`VERCEL_TOKEN` in the environment, so the following steps could not be performed from here:
-
-* `vercel env add DATABASE_URL production`
-* `vercel integration add neon` (or the dashboard button)
-* `vercel deploy --prebuilt --prod`
-
-Nothing else in the deployment path needs account access: pushes to `main` deploy automatically,
-which is how `ab868ad` and `bc3d0bb` shipped.
-
-## What was fixed so that adding the database is the *only* remaining step
-
-A freshly provisioned managed PostgreSQL has **no tables**, and the previous code only created the
-auth/alert tables at import time (which assumed `users` already existed). Two consequences were
-possible and both are now impossible:
-
-1. **First request after connecting a database** — `ensure_schema()` now creates the complete
-   schema (`users`, `weather_data`, `predictions`, `alert_dispatches`, `auth_tokens`,
-   `alert_subscriptions` plus indexes) using `IF NOT EXISTS` only. No DROP, no TRUNCATE, no data
-   rewrite; safe on every cold start and safe under concurrent invocations.
-2. **Build-time import** — the schema work is no longer done at import. It moved to a
-   `before_request` hook that runs once per process, so `vercel build` never needs a database
-   connection. This is the same failure class that broke `50d88f6`.
-
-`db_setup.py` also stopped printing the connection string (it contains the password);
-`redact_dsn()` keeps the user and host and masks the secret.
-
-Verified by `tests/test_postgres_bootstrap.py` (6 tests): empty database gains all tables,
-bootstrap is idempotent, `schema_status()` distinguishes "reachable but no schema" from "ready",
-the PostgreSQL SQL dialect emits `SERIAL`/`TIMESTAMPTZ` and never a destructive statement, and a
-DSN is never printed with its password.
-
-## Remaining owner steps (about two minutes)
-
-### Option A — dashboard (no CLI)
-
-1. Project → **Storage** → **Create Database** → **Neon** → free plan → region near the functions
-   (e.g. `aws-ap-south-1`, Mumbai) → **Connect** to `flood-prediction`, environment `Production`.
-2. Project → **Settings → Environment Variables**, add for **Production**:
-   * `APP_ENV=production`
-   * `SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">`
-3. **Deployments → Redeploy** (environment changes only apply to a new deployment).
-
-The Neon integration usually injects `DATABASE_URL` (or `POSTGRES_URL` / `DATABASE_URL_UNPOOLED`).
-If it injects a different name, add `DATABASE_URL` with the **pooled** connection string; the
-driver is `psycopg[binary]`, and `?sslmode=require` must be present.
-
-### Option B — CLI, once authenticated
-
-```bash
-npx vercel@latest login                     # browser approval (the only unavoidable manual step)
-npx vercel@latest link                      # select the existing flood-prediction project
-npx vercel@latest integration add neon      # free plan, connect to Production
-npx vercel@latest env add APP_ENV production
-npx vercel@latest env add SECRET_KEY production      # paste a 64-char hex value
-npx vercel@latest pull --yes --environment=production
-npx vercel@latest build --prod
-npx vercel@latest deploy --prebuilt --prod
+```
+PASS  public /                               200   5531B   224ms
+PASS  public /login                          200   3666B   169ms
+PASS  public /register                       200   5577B   173ms
+PASS  register                               200  3249ms
+PASS  login                                  200  3962ms
+PASS  auth page /dashboard                   200   5241B  1864ms
+PASS  auth page /Predict                     200  39180B  1807ms
+PASS  auth page /history                     200   3870B  1705ms
+PASS  POST /api/predict                      200  3786ms
+PASS  probability units + bounds             p=61.6% frac=0.616 thr=0.12 band=warn pred=1
+PASS  alert subscribe                        200
+PASS  alert list contains Assam              200  [{"min_band": "watch", "state": "Assam"}]
+PASS  logged-out user redirected /dashboard  200
+PASS  re-login in a NEW session              200  3996ms   <- different serverless instance
+PASS  prediction history survived logout/login 200  7123B
+PASS  alert subscription survived logout/login     persisted
 ```
 
-`deploy/validate_config.py` and `deploy/build_bundle_audit.py --check` run before any of this and
-need no credentials.
+Additional surfaces, authenticated:
 
-## How to verify afterwards
-
-```bash
-# 1. readiness tells you exactly which component is unhappy
-curl -s https://<your-alias>/readyz | python -m json.tool
-#    want: {"status": "ready", ... "database": {"ok": true, ...}}
-
-# 2. the schema exists
-#    /readyz includes database.schema.ok
-
-# 3. persistence survives a cold start
-#    register a QA account -> wait for the function to go cold (or redeploy) -> log in again
-```
-
-To measure the real function size:
-
-```bash
-npx vercel@latest inspect <deployment-url> --logs
-```
-
-## Local development is unchanged
-
-```bash
-python -m pip install -r requirements-dev.txt
-python db_setup.py          # creates data/flood_prediction.db
-python app.py               # http://127.0.0.1:5001
-```
-
-SQLite remains the default; `DATABASE_URL` switches to PostgreSQL. `APP_ENV=production` requires
-`DATABASE_URL` — otherwise the app runs in an explicitly degraded mode (`/readyz` 503, database
-routes 503) instead of pretending to persist data.
-
-## Rollback
-
-* Previous deployment: Vercel → Deployments → choose the last good one → **Promote to Production**.
-* Database: the schema bootstrap is additive only; there is no migration to roll back. If a
-  database was connected by mistake, remove `DATABASE_URL` and redeploy — the app returns to the
-  explicit "Database not configured" state without touching any data.
-* Code: `git revert <commit>` and push; the push redeploys automatically.
-
-## Free-tier usage
-
-| Service | Plan | Limits that matter here |
-|---|---|---|
-| Vercel Hobby | free | 100 GB-hours/month, 500 MB function limit (this function: ~280 MB) |
-| Neon free | free | 0.5 GB storage, autosuspend after idle, pooled connections |
-
-Safeguards already in the code: SQLite/file caches are avoided in production, one connection per
-request released in `teardown_appcontext`, existing 60/min limits on atlas endpoints, cached river
-outlooks so page loads never call Open-Meteo, and the model is loaded once per process.
-
-## Verified commit list
-
-| Commit | Purpose |
+| Route | Status |
 |---|---|
-| `50d88f6` | dependency split, `xgboost-cpu`, `.vercelignore`, runtime pins |
-| `c9a60bb` | build-time import made safe; `/api/predict` unit labels |
-| `ab868ad` | minimal `vercel.json` — first successful deployment |
-| `bc3d0bb` | deployment documentation |
-| *(this commit)* | runtime schema bootstrap, DSN redaction, probability/units and bootstrap tests |
+| `/model-performance` | 200 (31,865 B) |
+| `/atlas` | 200 (36,934 B) — explicit empty state, see limitations |
+| `/api/model-transparency` | 200 |
+| `/history/export` | 200 (5,455 B CSV) |
+| `/readyz` | 200 `ready`, `database.backend=postgresql`, `secret_key.source=environment` |
+| `/api/atlas/hierarchy`, `/api/atlas/hydrology` | 404 `{"error":"atlas artifact missing"}` — deliberate |
+
+## Defects found and fixed by running the real deployment
+
+Four bugs were invisible to 300 passing local tests because SQLite masks them:
+
+1. **`KeyError: 'Password'` on login.** PostgreSQL folds unquoted identifiers to lower case, so
+   `SELECT * FROM users` yields `user_id`/`password` while the app reads `row['Password']`.
+   Fixed with `db.CaseInsensitiveRow` as the psycopg row factory — one place, every query.
+2. **`KeyError: 0` on `/dashboard`.** `sqlite3.Row` supports positional access and the dashboard
+   aggregates use `.fetchone()[0]`. `CaseInsensitiveRow` now resolves integer keys by position.
+3. **`'NoneType' object is not iterable` on every write.** psycopg calls the row factory for
+   INSERT/UPDATE too, where `cursor.description` is `None`; the factory iterated it. Registration
+   tokens and `POST /api/alerts/subscribe` both failed. The factory now passes tuples through.
+4. **`UniqueViolation` on `pg_type_typname_nsp_index`** during the first cold start: two instances
+   ran `CREATE TABLE IF NOT EXISTS` concurrently. `ensure_schema` now takes a transaction-scoped
+   advisory lock and treats a residual catalog race as success.
+
+Each has a regression test in `tests/test_postgres_bootstrap.py`.
+
+## Provisioned infrastructure
+
+| Resource | Detail |
+|---|---|
+| Provider | Neon (Vercel Marketplace integration, free plan) |
+| Resource name | `risingwaters` |
+| Region | provider default for the team |
+| Variables injected | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED`, `POSTGRES_*`, `PG*`, `NEON_*` |
+| Cost | **0** — free tier, no paid feature enabled |
+
+The Neon Marketplace terms were accepted through the CLI (`vercel integration accept-terms neon
+--yes`) on the project owner's behalf as part of the authorised provisioning step.
+
+## Operational notes
+
+* **Schema bootstrap** is idempotent and only ever issues `CREATE ... IF NOT EXISTS`. No DROP,
+  TRUNCATE or data rewrite exists in the path.
+* **Local development** still uses SQLite (`python db_setup.py`, `python app.py`) and is unchanged.
+* **QA accounts** created by the automated verification are all prefixed `qa.` (for example
+  `qa.risingwaters.<epoch>@example.com`). They are ordinary registrations and can be deleted from
+  the admin user-management page.
+* **Atlas** stays unavailable in production by licence: GADM forbids redistributing data or
+  derivatives, so the artifact is gitignored and rebuilt locally
+  (`python fetch_admin_boundaries.py && python build_district_atlas.py`). The API says
+  `atlas artifact missing` rather than inventing geography.
+* **Rollback**: Vercel -> Deployments -> promote the previous Ready deployment. Database rollback
+  is unnecessary: the schema is additive only.
+
+## Measured function size, honestly
+
+`vercel inspect` reports `lambda.size = 54.37 MB` for the deployed function. Vercel installs
+`requirements.txt` into a dependency layer next to the function, so the local dependency closure
+(277.9 MB) is not part of that figure. The two numbers are not directly comparable with the
+original 919.60 MB "total bundle size" error; what is verifiable is that this build was accepted
+and the function reports 54.37 MB against a 500 MB limit.
+
+## Test status
+
+| Suite | Result |
+|---|---|
+| Python (`python -m pytest`) | **302 passed**, 0 failed, 0 skipped in the suite proper |
+| JavaScript (`node --test tests/location.test.cjs`) | **4 passed** |
+| Live end-to-end (`deploy/live_e2e_check.py`) | **16 / 16 passed** |
+| `deploy/validate_config.py` | 5 / 5 PASS |
+
+## Remaining limitations
+
+1. Atlas geography is absent in production by licence (stated above), so district pages show an
+   empty state instead of districts.
+2. River forecast panels depend on the in-memory cache; a cold start shows "no cached forecast"
+   rather than calling Open-Meteo during a page load.
+3. Upstream rainfall features remain partially backfilled (35 of 62 gauges), unchanged by this
+   work.
+4. Mobile layout was verified only through the responsive CSS and viewport meta tag; no device
+   screenshot was captured in this environment.

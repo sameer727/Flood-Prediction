@@ -100,3 +100,14 @@ connection. `/readyz` reports `database.schema.ok` separately from connectivity.
 Blocked on the owner: Vercel environment variables and the Neon integration require an
 authenticated account (`vercel whoami` is "Logged out"; no token in this environment). The exact
 steps are in `deploy/PRODUCTION_VERIFICATION.md`.
+
+## Production is live (D8/D9)
+
+<https://flood-prediction-lemon.vercel.app> — Neon PostgreSQL connected through the Vercel
+Marketplace, `DATABASE_URL`/`SECRET_KEY`/`APP_ENV` set for Production, `/readyz` reports `ready`,
+and 16/16 live checks pass including persistence across a fresh serverless session.
+
+Four defects only appeared against real PostgreSQL and are now fixed with regression tests:
+identifier case folding (`row['Password']`), positional row access (`COUNT(*)[0]`), the psycopg
+row factory being called for statements without a result set, and a concurrent `CREATE TABLE`
+catalog race. Details and the measured function size are in `deploy/PRODUCTION_VERIFICATION.md`.
