@@ -60,12 +60,15 @@ Aizawl,23.727,92.718,Tlawng,Mizoram,yes,boundary_geojson,
 Kohima,25.675,94.108,Dhansiri,Nagaland,yes,boundary_geojson,
 Gangtok,27.331,88.613,Teesta,Sikkim,yes,boundary_geojson,
 Itanagar,27.084,93.605,Subansiri,Arunachal Pradesh,yes,boundary_geojson,
-Dhaka,23.81,90.412,Buriganga,,no,boundary_geojson,
-Sylhet,24.894,91.869,Surma,,no,boundary_geojson,
-Chittagong,22.357,91.783,Karnaphuli,,no,boundary_geojson,
-Kathmandu,27.717,85.324,Bagmati,,no,boundary_geojson,
-Lahore,31.549,74.343,Ravi,,no,boundary_geojson,
-Karachi,24.861,67.01,Indus,,no,boundary_geojson,
-Yangon,16.866,96.195,Yangon,,no,boundary_geojson,
-Bangkok,13.756,100.502,Chao Phraya,,no,boundary_geojson,
-Colombo,6.927,79.861,Kelani,,no,boundary_geojson,
+Karnal,29.69,76.99,Yamuna,Haryana,yes,boundary_geojson,
+Kota,25.21,75.86,Chambal,Rajasthan,yes,boundary_geojson,
+Kolkata,22.57,88.36,Hooghly,West Bengal,yes,boundary_geojson,
+Dhaka,23.81,90.412,Buriganga,,no,boundary_geojson,"outside India, nearest border 76.4 km away in Tripura"
+Sylhet,24.894,91.869,Surma,,no,boundary_geojson,"outside India, nearest border 31.1 km away in Meghalaya"
+Chittagong,22.357,91.783,Karnaphuli,,no,boundary_geojson,"outside India, nearest border 67.1 km away in Tripura"
+Kathmandu,27.717,85.324,Bagmati,,no,boundary_geojson,"outside India, nearest border 80.8 km away in Bihar"
+Lahore,31.549,74.343,Ravi,,no,boundary_geojson,"outside India, nearest border 21.8 km away in Punjab"
+Karachi,24.861,67.01,Indus,,no,boundary_geojson,"outside India, nearest border 164.1 km away in Gujarat"
+Yangon,16.866,96.195,Yangon,,no,boundary_geojson,"outside India, nearest border 345.1 km away in Andaman and Nicobar"
+Bangkok,13.756,100.502,Chao Phraya,,no,boundary_geojson,"outside India, nearest border 673.8 km away in Andaman and Nicobar"
+Colombo,6.927,79.861,Kelani,,no,boundary_geojson,"outside India, nearest border 251.1 km away in Tamil Nadu"

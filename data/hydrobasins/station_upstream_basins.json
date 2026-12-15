@@ -7,7 +7,7 @@
     "top_k": 5
   },
   "summary": {
-    "stations_resolved": 61,
+    "stations_resolved": 64,
     "stations_failed": 0,
     "failures": [],
     "snapped": {
@@ -60,6 +60,7 @@
       "Jabalpur",
       "Jammu",
       "Jorhat",
+      "Karnal",
       "Kohima",
       "Ludhiana",
       "Nashik",
@@ -71,7 +72,7 @@
     ],
     "upstream_area_km2": {
       "min": 543.9,
-      "median": 18129.0,
+      "median": 18284.9,
       "max": 827323.5
     }
   },
@@ -6649,6 +6650,292 @@
         4070860530,
         4070860710,
         4070865800
+      ]
+    },
+    "Karnal": {
+      "hybas_id": 4070806680,
+      "total_up_area_km2": 18284.9,
+      "subbasin_count": 9,
+      "near_area_km2": 12517.5,
+      "far_area_km2": 5767.4,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070779070,
+          "lat": 30.14837,
+          "lon": 77.49754,
+          "area_km2": 3454.6,
+          "distance_km": 70.6,
+          "weight": 0.278914
+        },
+        {
+          "hybas_id": 4070806680,
+          "lat": 29.3729,
+          "lon": 77.19482,
+          "area_km2": 3377.4,
+          "distance_km": 40.4,
+          "weight": 0.272681
+        },
+        {
+          "hybas_id": 4070751460,
+          "lat": 30.86686,
+          "lon": 77.41119,
+          "area_km2": 2616.5,
+          "distance_km": 137.0,
+          "weight": 0.211248
+        },
+        {
+          "hybas_id": 4070749550,
+          "lat": 30.81509,
+          "lon": 77.71594,
+          "area_km2": 1710.9,
+          "distance_km": 143.2,
+          "weight": 0.138133
+        },
+        {
+          "hybas_id": 4070779190,
+          "lat": 29.98812,
+          "lon": 77.14439,
+          "area_km2": 1226.5,
+          "distance_km": 36.3,
+          "weight": 0.099024
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070749670,
+          "lat": 30.72781,
+          "lon": 78.16516,
+          "area_km2": 2350.9,
+          "distance_km": 161.5,
+          "weight": 0.407618
+        },
+        {
+          "hybas_id": 4070736390,
+          "lat": 31.12637,
+          "lon": 78.233,
+          "area_km2": 1979.9,
+          "distance_km": 199.3,
+          "weight": 0.343292
+        },
+        {
+          "hybas_id": 4070736160,
+          "lat": 31.22385,
+          "lon": 77.87029,
+          "area_km2": 1436.6,
+          "distance_km": 190.3,
+          "weight": 0.24909
+        }
+      ],
+      "headwater": false,
+      "station": "Karnal",
+      "lat": 29.69,
+      "lon": 76.99,
+      "snap_km": 0.0,
+      "state": "Haryana",
+      "anchor_escalated": {
+        "from_hybas_id": 4070779190,
+        "from_area_km2": 1226.5,
+        "reason": "sliver polygon with no upstream children; anchored one step downstream along NEXT_DOWN"
+      },
+      "upstream_hybas_ids": [
+        4070736160,
+        4070736390,
+        4070749550,
+        4070749670,
+        4070751460,
+        4070751530,
+        4070779070,
+        4070779190,
+        4070806680
+      ]
+    },
+    "Kota": {
+      "hybas_id": 4070908080,
+      "total_up_area_km2": 29134.2,
+      "subbasin_count": 9,
+      "near_area_km2": 11055.5,
+      "far_area_km2": 18078.7,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070908080,
+          "lat": 24.87122,
+          "lon": 75.56742,
+          "area_km2": 7826.4,
+          "distance_km": 47.8,
+          "weight": 0.707919
+        },
+        {
+          "hybas_id": 4070944950,
+          "lat": 24.32039,
+          "lon": 75.01882,
+          "area_km2": 2353.0,
+          "distance_km": 130.4,
+          "weight": 0.212835
+        },
+        {
+          "hybas_id": 4070946990,
+          "lat": 24.12697,
+          "lon": 75.48731,
+          "area_km2": 646.6,
+          "distance_km": 126.2,
+          "weight": 0.058487
+        },
+        {
+          "hybas_id": 4070954100,
+          "lat": 23.98081,
+          "lon": 75.47367,
+          "area_km2": 137.6,
+          "distance_km": 142.2,
+          "weight": 0.012446
+        },
+        {
+          "hybas_id": 4070945180,
+          "lat": 24.26437,
+          "lon": 75.36711,
+          "area_km2": 91.9,
+          "distance_km": 116.3,
+          "weight": 0.008313
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070957190,
+          "lat": 23.20435,
+          "lon": 75.32188,
+          "area_km2": 6988.9,
+          "distance_km": 229.6,
+          "weight": 0.386581
+        },
+        {
+          "hybas_id": 4070957200,
+          "lat": 23.16151,
+          "lon": 75.75047,
+          "area_km2": 5623.7,
+          "distance_km": 228.1,
+          "weight": 0.311068
+        },
+        {
+          "hybas_id": 4070953930,
+          "lat": 23.52832,
+          "lon": 75.90274,
+          "area_km2": 3110.0,
+          "distance_km": 187.0,
+          "weight": 0.172026
+        },
+        {
+          "hybas_id": 4070946830,
+          "lat": 23.94406,
+          "lon": 75.04527,
+          "area_km2": 2356.1,
+          "distance_km": 163.1,
+          "weight": 0.130325
+        }
+      ],
+      "headwater": false,
+      "station": "Kota",
+      "lat": 25.21,
+      "lon": 75.86,
+      "snap_km": 0.0,
+      "state": "Rajasthan",
+      "anchor_escalated": null,
+      "upstream_hybas_ids": [
+        4070908080,
+        4070944950,
+        4070945180,
+        4070946830,
+        4070946990,
+        4070953930,
+        4070954100,
+        4070957190,
+        4070957200
+      ]
+    },
+    "Kolkata": {
+      "hybas_id": 4070026610,
+      "total_up_area_km2": 29784.3,
+      "subbasin_count": 9,
+      "near_area_km2": 11816.8,
+      "far_area_km2": 17967.5,
+      "beyond_band_km": 0,
+      "near_points": [
+        {
+          "hybas_id": 4070026610,
+          "lat": 22.91507,
+          "lon": 88.33323,
+          "area_km2": 4887.6,
+          "distance_km": 38.5,
+          "weight": 0.440586
+        },
+        {
+          "hybas_id": 4070971580,
+          "lat": 23.83222,
+          "lon": 88.45535,
+          "area_km2": 2649.0,
+          "distance_km": 140.7,
+          "weight": 0.238791
+        },
+        {
+          "hybas_id": 4070974680,
+          "lat": 23.39169,
+          "lon": 87.96284,
+          "area_km2": 2094.2,
+          "distance_km": 100.0,
+          "weight": 0.188779
+        },
+        {
+          "hybas_id": 4070967980,
+          "lat": 23.52934,
+          "lon": 87.59586,
+          "area_km2": 799.6,
+          "distance_km": 132.3,
+          "weight": 0.072079
+        },
+        {
+          "hybas_id": 4070964570,
+          "lat": 23.66284,
+          "lon": 87.94179,
+          "area_km2": 663.0,
+          "distance_km": 128.8,
+          "weight": 0.059765
+        }
+      ],
+      "far_points": [
+        {
+          "hybas_id": 4070964580,
+          "lat": 24.20751,
+          "lon": 87.63976,
+          "area_km2": 13312.4,
+          "distance_km": 196.4,
+          "weight": 0.740916
+        },
+        {
+          "hybas_id": 4070967690,
+          "lat": 23.99415,
+          "lon": 87.04259,
+          "area_km2": 4655.1,
+          "distance_km": 207.8,
+          "weight": 0.259084
+        }
+      ],
+      "headwater": false,
+      "station": "Kolkata",
+      "lat": 22.57,
+      "lon": 88.36,
+      "snap_km": 0.0,
+      "state": "West Bengal",
+      "anchor_escalated": null,
+      "upstream_hybas_ids": [
+        4070026610,
+        4070964570,
+        4070964580,
+        4070967690,
+        4070967980,
+        4070971450,
+        4070971580,
+        4070974570,
+        4070974680
       ]
     }
   }

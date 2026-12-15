@@ -692,13 +692,40 @@
       "upstream_reservoirs": [],
       "reservoir_count": 0,
       "total_upstream_capacity_bcm": 0
+    },
+    "Karnal": {
+      "state": "Haryana",
+      "hybas_id": 4070806680,
+      "lat": 29.69,
+      "lon": 76.99,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Kota": {
+      "state": "Rajasthan",
+      "hybas_id": 4070908080,
+      "lat": 25.21,
+      "lon": 75.86,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Kolkata": {
+      "state": "West Bengal",
+      "hybas_id": 4070026610,
+      "lat": 22.57,
+      "lon": 88.36,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
     }
   },
   "diagnostics": {
     "reservoirs_total": 13,
     "reservoirs_mapped_to_basin": 13,
     "reservoirs_linked": 8,
-    "gauges_total": 61,
+    "gauges_total": 64,
     "gauges_with_reservoir": 13,
     "max_link_km": 400.0,
     "unmapped": [

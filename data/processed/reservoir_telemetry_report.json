@@ -1,39 +1,17 @@
 {
-  "generated_at": "2026-12-15T06:57:05Z",
-  "probes": [
-    {
-      "source": "wris_portal",
-      "url": "https://indiawris.gov.in/",
-      "status": null,
-      "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
-      "usable_telemetry": false
-    },
-    {
-      "source": "wris_geoserver",
-      "url": "https://indiawris.gov.in/geoserver/indiawris/ows?service=WFS&version=1.0.0&request=GetCapabilities",
-      "status": null,
-      "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
-      "usable_telemetry": false
-    },
-    {
-      "source": "cwc_ffs",
-      "url": "https://ffs.india-water.gov.in/",
-      "status": 200,
-      "content_type": "text/html",
-      "looks_like": "html",
-      "seconds": 0.4,
-      "usable_telemetry": false,
-      "note": "reachable but no documented telemetry payload"
-    },
-    {
-      "source": "cwc_site",
-      "url": "https://cwc.gov.in/",
-      "status": 200,
-      "content_type": "text/html; charset=utf-8",
-      "looks_like": "html",
-      "seconds": 0.65,
-      "usable_telemetry": false,
-      "note": "reachable but no documented telemetry payload"
+  "generated_at": "2026-12-15T07:01:23Z",
+  "registry_reservoirs": 13,
+  "sources": {
+    "manual_csv": {
+      "status": "absent",
+      "rows": 0,
+      "problems": []
     }
-  ]
+  },
+  "rows_in": 0,
+  "rows_total": 0,
+  "added": 0,
+  "updated": 0,
+  "telemetry_present": false,
+  "note": "No free verifiable reservoir telemetry feed exists; the manual contract and fixture-verified adapters are the only inputs until one does."
 }

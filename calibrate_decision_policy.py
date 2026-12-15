@@ -39,6 +39,9 @@ TRAIN_END = 0.60
 VALIDATION_END = 0.75
 
 
+MAX_STATE_CUTOFF = 0.50
+
+
 def thresholds_for(probabilities, labels, min_positives=8, min_rows=60):
     """Return the F2 and cost cutoffs plus calibration metrics for these rows.
 
@@ -117,14 +120,26 @@ def build_policy(frame, probabilities, station_for_state, coverage=COVERAGE):
         by_station[station] = thresholds_for(group['probability'].to_numpy(),
                                              group['Target'].to_numpy())
 
+    overall = thresholds_for(validation['probability'].to_numpy(),
+                             validation['Target'].to_numpy())
+
     states = {}
     for state, station in station_for_state.items():
         stats = by_station.get(station)
-        if stats and stats.get('supported'):
-            states[state] = dict(stats, via_station=station)
-
-    overall = thresholds_for(validation['probability'].to_numpy(),
-                             validation['Target'].to_numpy())
+        if not (stats and stats.get('supported')):
+            continue
+        entry = dict(stats, via_station=station)
+        if entry['cost_cutoff'] > MAX_STATE_CUTOFF:
+            # Fitted on a handful of validation flood days in a state with its own monsoon
+            # regime (Gangtok: 35 positives -> 0.903). Shipping it would silence every alert
+            # in that state, so keep the state supported and fall back to the overall cut.
+            entry['fitted_cutoff'] = entry['cost_cutoff']
+            entry['cost_cutoff'] = round(float(overall['cost_cutoff']), 3)
+            entry['cutoff_source'] = ('overall fallback: per-state cutoff '
+                                      f"{entry['fitted_cutoff']} exceeded {MAX_STATE_CUTOFF}")
+        else:
+            entry['cutoff_source'] = 'state'
+        states[state] = entry
 
     residuals = np.abs(validation['Target'].to_numpy() - validation['probability'].to_numpy())
     # Split-conformal finite-sample correction: use the ceil((n+1)*coverage)/n

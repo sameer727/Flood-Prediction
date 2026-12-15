@@ -1,7 +1,7 @@
 {
   "generated_from": "data/dated/flood_dated.csv",
-  "station_days": 199584,
-  "stations": 56,
+  "station_days": 220968,
+  "stations": 62,
   "default_quantile": 0.95,
   "profiles": {
     "Andhra Pradesh": {
@@ -15,6 +15,18 @@
       "Water_Flow": 57.2,
       "Reservoir_Level": 52.6,
       "Soil_Moisture": 40.7
+    },
+    "Arunachal Pradesh": {
+      "Annual_Rainfall": 4776.62,
+      "Seasonal_Rainfall": 1842.63,
+      "Cloud_Cover": 99.0,
+      "Humidity": 93.0,
+      "Temperature": 28.2,
+      "River_Water_Level": 1.23,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 35.9,
+      "Reservoir_Level": 46.08,
+      "Soil_Moisture": 48.1
     },
     "Assam": {
       "Annual_Rainfall": 3883.91,
@@ -87,6 +99,18 @@
       "Water_Flow": 3.8,
       "Reservoir_Level": 28.68,
       "Soil_Moisture": 41.1
+    },
+    "Haryana": {
+      "Annual_Rainfall": 991.02,
+      "Seasonal_Rainfall": 539.9,
+      "Cloud_Cover": 93.0,
+      "Humidity": 89.0,
+      "Temperature": 33.0,
+      "River_Water_Level": 0.9,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 14.8,
+      "Reservoir_Level": 50.18,
+      "Soil_Moisture": 40.2
     },
     "Himachal Pradesh": {
       "Annual_Rainfall": 1727.67,
@@ -208,6 +232,18 @@
       "Reservoir_Level": 94.4,
       "Soil_Moisture": 42.0
     },
+    "Nagaland": {
+      "Annual_Rainfall": 5867.37,
+      "Seasonal_Rainfall": 2612.23,
+      "Cloud_Cover": 100.0,
+      "Humidity": 94.0,
+      "Temperature": 21.9,
+      "River_Water_Level": 1.27,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 39.58,
+      "Reservoir_Level": 63.2,
+      "Soil_Moisture": 50.8
+    },
     "Odisha": {
       "Annual_Rainfall": 2070.39,
       "Seasonal_Rainfall": 1079.08,
@@ -231,6 +267,30 @@
       "Water_Flow": 10.4,
       "Reservoir_Level": 29.3,
       "Soil_Moisture": 39.2
+    },
+    "Rajasthan": {
+      "Annual_Rainfall": 1483.7,
+      "Seasonal_Rainfall": 1030.89,
+      "Cloud_Cover": 99.0,
+      "Humidity": 87.0,
+      "Temperature": 36.4,
+      "River_Water_Level": 0.35,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 1.0,
+      "Reservoir_Level": 62.2,
+      "Soil_Moisture": 49.78
+    },
+    "Sikkim": {
+      "Annual_Rainfall": 7383.28,
+      "Seasonal_Rainfall": 3081.43,
+      "Cloud_Cover": 100.0,
+      "Humidity": 96.0,
+      "Temperature": 20.5,
+      "River_Water_Level": 0.81,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 11.0,
+      "Reservoir_Level": 82.2,
+      "Soil_Moisture": 43.2
     },
     "Tamil Nadu": {
       "Annual_Rainfall": 1321.3,
@@ -291,6 +351,18 @@
       "Water_Flow": 1.3,
       "Reservoir_Level": 73.58,
       "Soil_Moisture": 41.58
+    },
+    "West Bengal": {
+      "Annual_Rainfall": 2236.4,
+      "Seasonal_Rainfall": 1194.95,
+      "Cloud_Cover": 100.0,
+      "Humidity": 91.0,
+      "Temperature": 31.4,
+      "River_Water_Level": 1.4,
+      "Drainage_Capacity": 55.0,
+      "Water_Flow": 52.58,
+      "Reservoir_Level": 48.35,
+      "Soil_Moisture": 42.2
     }
   },
   "references": {
@@ -304,17 +376,13 @@
       "quantile": 0.95
     },
     "Arunachal Pradesh": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "in-state gauge defined but not collected",
-      "collect_defined": [
-        "Itanagar"
-      ],
-      "add_new": "Itanagar (27.08 N, 93.61 E) is already defined in build_dated_dataset.STATIONS - collect it.",
-      "nearest_unusable_station": "Dibrugarh",
-      "nearest_unusable_distance_km": 85.0,
-      "nearest_unusable_state": "Assam"
+      "station": "Itanagar",
+      "supported": true,
+      "distance_km": 168.0,
+      "status": "far_proxy",
+      "station_days": 3564,
+      "flood_day_rate": 0.0513,
+      "quantile": 0.95
     },
     "Assam": {
       "station": "Tezpur",
@@ -371,15 +439,13 @@
       "quantile": 0.95
     },
     "Haryana": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "no gauge inside this state in the dataset",
-      "collect_defined": [],
-      "add_new": "Add an in-state gauge, e.g. Karnal (29.69 N, 76.99 E) on the Yamuna canal command or Gurugram (28.46 N, 77.03 E).",
-      "nearest_unusable_station": "Delhi",
-      "nearest_unusable_distance_km": 120.0,
-      "nearest_unusable_state": "Delhi"
+      "station": "Karnal",
+      "supported": true,
+      "distance_km": 112.0,
+      "status": "ok",
+      "station_days": 3564,
+      "flood_day_rate": 0.0508,
+      "quantile": 0.95
     },
     "Himachal Pradesh": {
       "station": "Shimla",
@@ -472,17 +538,13 @@
       "quantile": 0.95
     },
     "Nagaland": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "in-state gauge defined but not collected",
-      "collect_defined": [
-        "Kohima"
-      ],
-      "add_new": "Kohima (25.57 N, 94.11 E) is already defined - collect it.",
-      "nearest_unusable_station": "Jorhat",
-      "nearest_unusable_distance_km": 75.0,
-      "nearest_unusable_state": "Assam"
+      "station": "Kohima",
+      "supported": true,
+      "distance_km": 70.0,
+      "status": "ok",
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
     },
     "Odisha": {
       "station": "Cuttack",
@@ -503,28 +565,22 @@
       "quantile": 0.95
     },
     "Rajasthan": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "no gauge inside this state in the dataset",
-      "collect_defined": [],
-      "add_new": "Add an in-state gauge, e.g. Kota (25.21 N, 75.86 E) on the Chambal, or Jaipur (26.91 N, 75.79 E).",
-      "nearest_unusable_station": "Delhi",
-      "nearest_unusable_distance_km": 343.0,
-      "nearest_unusable_state": "Delhi"
+      "station": "Kota",
+      "supported": true,
+      "distance_km": 259.0,
+      "status": "far_proxy",
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
     },
     "Sikkim": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "in-state gauge defined but not collected",
-      "collect_defined": [
-        "Gangtok"
-      ],
-      "add_new": "Gangtok (27.33 N, 88.61 E) is already defined - collect it.",
-      "nearest_unusable_station": "Bhagalpur",
-      "nearest_unusable_distance_km": 296.0,
-      "nearest_unusable_state": "Bihar"
+      "station": "Gangtok",
+      "supported": true,
+      "distance_km": 24.0,
+      "status": "ok",
+      "station_days": 3564,
+      "flood_day_rate": 0.0522,
+      "quantile": 0.95
     },
     "Tamil Nadu": {
       "station": "Hogenakkal",
@@ -572,15 +628,13 @@
       "quantile": 0.95
     },
     "West Bengal": {
-      "station": null,
-      "supported": false,
-      "distance_km": null,
-      "reason": "no gauge inside this state in the dataset",
-      "collect_defined": [],
-      "add_new": "Add an in-state gauge, e.g. Kolkata (22.57 N, 88.36 E) on the Hooghly or Siliguri (26.73 N, 88.40 E) on the Teesta.",
-      "nearest_unusable_station": "Jamshedpur",
-      "nearest_unusable_distance_km": 171.0,
-      "nearest_unusable_state": "Jharkhand"
+      "station": "Kolkata",
+      "supported": true,
+      "distance_km": 69.0,
+      "status": "ok",
+      "station_days": 3564,
+      "flood_day_rate": 0.0516,
+      "quantile": 0.95
     }
   }
 }

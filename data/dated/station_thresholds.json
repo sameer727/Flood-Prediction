@@ -1,6 +1,6 @@
 {
   "generated_from": "data/dated/flood_dated.csv",
-  "stations": 56,
+  "stations": 62,
   "bands": {
     "watch": "discharge >= p80 of that gauge history",
     "warn": "discharge >= p95 of that gauge history"
@@ -227,6 +227,19 @@
       "discharge_p95": 1806.2,
       "flood_proxy_rate": 0.0516
     },
+    "Gangtok": {
+      "lat": 27.331,
+      "lon": 88.613,
+      "basin": "Teesta",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 1.7,
+      "discharge_p80": 6.4,
+      "discharge_p90": 9.2,
+      "discharge_p95": 11.0,
+      "flood_proxy_rate": 0.0522
+    },
     "Guwahati": {
       "lat": 26.165,
       "lon": 91.682,
@@ -305,6 +318,19 @@
       "discharge_p95": 3.7,
       "flood_proxy_rate": 0.0513
     },
+    "Itanagar": {
+      "lat": 27.084,
+      "lon": 93.605,
+      "basin": "Subansiri",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 4.8,
+      "discharge_p80": 15.7,
+      "discharge_p90": 25.8,
+      "discharge_p95": 35.9,
+      "flood_proxy_rate": 0.0513
+    },
     "Jabalpur": {
       "lat": 23.181,
       "lon": 79.986,
@@ -370,6 +396,19 @@
       "discharge_p95": 2909.7,
       "flood_proxy_rate": 0.0519
     },
+    "Karnal": {
+      "lat": 29.69,
+      "lon": 76.99,
+      "basin": "Yamuna",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 2.6,
+      "discharge_p80": 5.8,
+      "discharge_p90": 10.8,
+      "discharge_p95": 14.8,
+      "flood_proxy_rate": 0.0508
+    },
     "Kochi": {
       "lat": 9.931,
       "lon": 76.267,
@@ -382,6 +421,45 @@
       "discharge_p90": 47.0,
       "discharge_p95": 60.2,
       "flood_proxy_rate": 0.0519
+    },
+    "Kohima": {
+      "lat": 25.675,
+      "lon": 94.108,
+      "basin": "Dhansiri",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 10.8,
+      "discharge_p80": 26.0,
+      "discharge_p90": 32.8,
+      "discharge_p95": 39.6,
+      "flood_proxy_rate": 0.0516
+    },
+    "Kolkata": {
+      "lat": 22.57,
+      "lon": 88.36,
+      "basin": "Hooghly",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 6.7,
+      "discharge_p80": 28.2,
+      "discharge_p90": 40.5,
+      "discharge_p95": 52.6,
+      "flood_proxy_rate": 0.0516
+    },
+    "Kota": {
+      "lat": 25.21,
+      "lon": 75.86,
+      "basin": "Chambal",
+      "days": 3564,
+      "first_day": "2015-03-31",
+      "last_day": "2024-12-31",
+      "discharge_p50": 0.0,
+      "discharge_p80": 0.1,
+      "discharge_p90": 0.4,
+      "discharge_p95": 1.0,
+      "flood_proxy_rate": 0.0522
     },
     "Ludhiana": {
       "lat": 30.901,

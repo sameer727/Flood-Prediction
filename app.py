@@ -98,7 +98,7 @@ CONTENT_SECURITY_POLICY = (
     "https://*.arcgisonline.com https://*.basemaps.cartocdn.com; "
     "font-src 'self' data: https://unpkg.com; "
     "connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com "
-    "https://freeipapi.com https://api.bigdatacloud.net https://raw.githubusercontent.com; "
+    "https://api.bigdatacloud.net https://raw.githubusercontent.com; "
     "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
 )
 
@@ -1595,6 +1595,126 @@ def state_outlook_band(state):
     return {'band': worst_band, 'reason': worst_reason, 'discharge': worst_flow,
             'gauge': name}, 'ok'
 
+
+# --- IP geolocation fallback -------------------------------------------------
+# The browser used to call a public IP API directly, which CORS, ad-blockers and
+# per-IP free-tier limits all break. Resolving server-side also lets us drop the
+# loopback address that a local request would otherwise send (providers answer
+# "private range" for 127.0.0.1, which used to surface as the opaque
+# "Could not resolve location via GPS or IP" message).
+IP_GEO_PROVIDERS = (
+    ('ipwho.is', 'https://ipwho.is/{ip}', 'ipwho'),
+    ('geojs', 'https://get.geojs.io/v1/ip/geo.json', 'geojs'),
+    ('ipinfo', 'https://ipinfo.io/json', 'ipinfo'),
+)
+PRIVATE_IPV4 = (re.compile(r'^10\.'), re.compile(r'^127\.'), re.compile(r'^192\.168\.'),
+                re.compile(r'^172\.(1[6-9]|2\d|3[01])\.'), re.compile(r'^169\.254\.'))
+
+
+def _is_private_ip(value):
+    """Loopback, link-local and RFC1918 addresses are not routable for a geo lookup."""
+    text = (value or '').strip()
+    if not text:
+        return True
+    if text in ('::1', 'localhost') or text.startswith('::ffff:127.'):
+        return True
+    if ':' in text:  # IPv6: only the loopback is special-cased above
+        return False
+    return any(pattern.match(text) for pattern in PRIVATE_IPV4)
+
+
+def _geolocation_client_ip():
+    """Client IP for the lookup, honouring X-Forwarded-For only behind a trusted proxy."""
+    forwarded = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+    if TRUST_PROXY and forwarded and not _is_private_ip(forwarded):
+        return forwarded, 'x-forwarded-for'
+    remote = request.remote_addr or ''
+    return remote, 'remote_addr'
+
+
+def _pick(payload, *keys):
+    for key in keys:
+        if isinstance(payload, dict) and payload.get(key) not in (None, ''):
+            return payload.get(key)
+    return None
+
+
+def _parse_ip_provider(name, payload):
+    """Return (lat, lon, city, state) or raise ValueError; shapes differ per provider."""
+    if name == 'ipwho':
+        if payload.get('success') is False:
+            raise ValueError(str(payload.get('message') or 'ipwho.is failure'))
+        lat, lon = _pick(payload, 'latitude'), _pick(payload, 'longitude')
+        city, region = _pick(payload, 'city'), _pick(payload, 'region')
+    elif name == 'geojs':
+        lat, lon = _pick(payload, 'latitude'), _pick(payload, 'longitude')
+        city, region = _pick(payload, 'city'), _pick(payload, 'region')
+    elif name == 'ipinfo':
+        location = str(_pick(payload, 'loc') or '')
+        if ',' not in location:
+            raise ValueError('ipinfo payload has no loc field')
+        lat, lon = location.split(',', 1)
+        city, region = _pick(payload, 'city'), _pick(payload, 'region')
+    else:
+        raise ValueError(f'unknown provider {name}')
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        raise ValueError('provider returned non-numeric coordinates')
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0) or (lat == 0.0 and lon == 0.0):
+        raise ValueError('provider returned coordinates outside the valid range')
+    return lat, lon, city, region
+
+
+def ip_geolocate(ip, timeout=4.0, opener=None):
+    """Try each keyless provider in order. Returns (result, attempts)."""
+    opener = opener or urllib.request.urlopen
+    attempts = []
+    for label, template, parser in IP_GEO_PROVIDERS:
+        url = template.format(ip=ip) if '{ip}' in template else template
+        if '{ip}' not in template and _is_private_ip(ip):
+            url = template  # geojs/ipinfo resolve the caller's own egress IP
+        elif '{ip}' in template and _is_private_ip(ip):
+            url = template.format(ip='')
+        try:
+            request = urllib.request.Request(url, headers={
+                'User-Agent': 'RisingWaters/2.0 (+flood prediction)',
+                'Accept': 'application/json'})
+            with opener(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode('utf-8'))
+            lat, lon, city, region = _parse_ip_provider(parser, payload)
+            attempts.append({'provider': label, 'status': 'ok'})
+            return {'lat': round(lat, 4), 'lon': round(lon, 4), 'city': city,
+                    'state': region, 'source': 'ip', 'provider': label,
+                    'client_ip': ip or None}, attempts
+        except Exception as error:  # timeout, 429, bad payload: try the next provider
+            attempts.append({'provider': label, 'status': 'failed',
+                             'error': f'{type(error).__name__}: {error}'})
+            continue
+    return None, attempts
+
+
+@app.route('/api/geolocate', methods=['GET'])
+def api_geolocate():
+    """Server-side IP fallback for the "Use my location" button."""
+    wait = rate_limit_exceeded('geolocate', 30, 300)
+    if wait:
+        return jsonify({"success": False, "error_code": "rate_limited",
+                        "error": f"Too many location lookups. Try again in {wait} seconds."}), 429
+    ip, source = _geolocation_client_ip()
+    # A loopback or private address is useless to a geo provider: pass nothing so the
+    # provider resolves this machine's public egress IP instead of rejecting a LAN range.
+    lookup_ip = '' if _is_private_ip(ip) else ip
+    result, attempts = ip_geolocate(lookup_ip)
+    if not result:
+        return jsonify({
+            "success": False, "error_code": "providers_unavailable",
+            "error": ("Location services could not be reached (offline, blocked by a "
+                      "firewall, or all providers rate-limited). Enter the location manually."),
+            "client_ip": ip or None, "ip_source": source, "attempts": attempts}), 502
+    result.update({"success": True, "ip_source": source, "client_ip": ip or None,
+                   "attempts": attempts})
+    return jsonify(result)
 
 @app.route('/api/alerts/subscribe', methods=['POST'])
 @login_required

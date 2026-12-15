@@ -1,0 +1,233 @@
+{
+  "generated_at": "2026-12-15T07:16:53Z",
+  "stations": {
+    "Gangtok": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:15:17Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Gangtok\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:15:31Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Gangtok\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    },
+    "Itanagar": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:15:43Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Itanagar\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:15:51Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Itanagar\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    },
+    "Karnal": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:16:02Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Karnal\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:16:14Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Karnal\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    },
+    "Kohima": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:14:43Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kohima\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:15:01Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kohima\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    },
+    "Kolkata": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:16:43Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kolkata\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:16:51Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kolkata\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    },
+    "Kota": {
+      "chunks": {
+        "2015-2019": {
+          "end": "2019-12-31",
+          "fetched_at": "2026-12-15T07:16:25Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kota\\2015-2019.csv",
+          "rows": 1826,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2015-01-01",
+          "status": "collected"
+        },
+        "2020-2024": {
+          "end": "2024-12-31",
+          "fetched_at": "2026-12-15T07:16:33Z",
+          "missing_rate": {
+            "cloud": 0.0,
+            "discharge": 0.0,
+            "humidity": 0.0,
+            "precip": 0.0,
+            "soil": 0.0,
+            "temp": 0.0
+          },
+          "path": "data\\dated\\parts\\Kota\\2020-2024.csv",
+          "rows": 1827,
+          "source": "archive-api.open-meteo.com+flood-api.open-meteo.com",
+          "start": "2020-01-01",
+          "status": "collected"
+        }
+      }
+    }
+  }
+}

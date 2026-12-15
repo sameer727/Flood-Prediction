@@ -11,6 +11,7 @@ The rule these tests pin down:
   must not claim a gauge in the atlas.
 """
 import csv
+import io
 import json
 import os
 import sqlite3
@@ -67,9 +68,23 @@ class StateGaugeIntegrityTests(unittest.TestCase):
         self.assertGreaterEqual(checked, 20, 'expected most states to be covered')
 
     def test_unsupported_states_have_no_station_and_a_reason(self):
+        """Task #5 closed the last six gaps, so probe the rule with a synthetic gap."""
+        original = dict(application._STATE_PROFILE_REFERENCES)
+        application._STATE_PROFILE_REFERENCES['Atlantis'] = {
+            'supported': False, 'station': None,
+            'reason': 'no gauge inside this state in the dataset',
+            'nearest_unusable_state': 'Goa'}
+        try:
+            self.assertIsNone(application.state_gauge('Atlantis'),
+                              'an uncovered state must not borrow a neighbour gauge')
+            self.assertIn('no gauge', application.state_support_reason('Atlantis'))
+            self.assertNotIn('Atlantis', application.supported_states())
+        finally:
+            application._STATE_PROFILE_REFERENCES.clear()
+            application._STATE_PROFILE_REFERENCES.update(original)
+
         unsupported = {state: ref for state, ref in self.references.items()
                        if ref.get('supported') is False}
-        self.assertTrue(unsupported, 'the audit found uncovered states; they must stay marked')
         for state, reference in unsupported.items():
             self.assertIsNone(reference.get('station'),
                               f'{state} must not fall back to a neighbour gauge')
@@ -79,9 +94,10 @@ class StateGaugeIntegrityTests(unittest.TestCase):
                 self.assertNotEqual(
                     nearest, state,
                     f'{state}: the "nearest unusable" gauge should be out of state')
-        for state in ('Karnataka',):
+        for state in ('Karnataka', 'Sikkim', 'Nagaland', 'Haryana', 'Rajasthan',
+                      'West Bengal', 'Arunachal Pradesh'):
             self.assertTrue(self.references[state].get('supported'),
-                            'Karnataka has in-state gauges (Bengaluru, Mysuru)')
+                            f'{state} is covered after the Task #5 gauge expansion')
 
     # ------------------------------------------------------------------ policy
 
@@ -118,30 +134,46 @@ class StateGaugeIntegrityTests(unittest.TestCase):
             session['user_id'] = 1
             session['role'] = 'Admin'
             session['email'] = 'integrity@example.com'
-        uncovered = [state for state, ref in self.references.items()
-                     if ref.get('supported') is False][0]
-        response = client.post('/api/alerts/subscribe', json={'state': uncovered,
-                                                             'min_band': 'watch'})
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('no in-state river gauge', response.get_json()['error'])
-        band, reason = application.state_outlook_band(uncovered)
-        self.assertIsNone(band)
-        self.assertIn('no gauge', reason)
+        original = dict(application._STATE_PROFILE_REFERENCES)
+        application._STATE_PROFILE_REFERENCES['Atlantis'] = {
+            'supported': False, 'station': None,
+            'reason': 'no gauge inside this state in the dataset'}
+        try:
+            response = client.post('/api/alerts/subscribe', json={'state': 'Atlantis',
+                                                                 'min_band': 'watch'})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn('Unknown state', response.get_json()['error'])
+            band, reason = application.state_outlook_band('Atlantis')
+            self.assertIsNone(band)
+            self.assertIn('no gauge', reason)
+        finally:
+            application._STATE_PROFILE_REFERENCES.clear()
+            application._STATE_PROFILE_REFERENCES.update(original)
 
     def test_atlas_marks_uncovered_states_without_coordinates(self):
+        """Every state is covered now, so assert the rendering rules that keep it honest."""
+        import html as html_module
         client = application.app.test_client()
         with client.session_transaction() as session:
             session['user_id'] = 1
             session['role'] = 'Admin'
             session['email'] = 'integrity@example.com'
         html = client.get('/atlas').data.decode('utf-8', 'replace')
-        uncovered = [state for state, ref in self.references.items()
-                     if ref.get('supported') is False]
-        for state in uncovered:
-            self.assertIn(state, html)
-        self.assertIn('No in-state gauge yet', html)
-        self.assertIn('not covered', html)
 
+        for state, reference in self.references.items():
+            self.assertIn(html_module.escape(state), html)
+            if reference.get('supported'):
+                self.assertIn('Gauge: ' + reference['station'], html)
+        # a state without coordinates must never render a literal "None" into data-lat,
+        # which used to make the live-outlook loader silently skip that card
+        self.assertNotIn('data-lat="None"', html)
+        self.assertNotIn('data-lon="None"', html)
+
+        # the fallback markup still ships for any future uncovered state
+        template = io.open(os.path.join(ROOT, 'templates', 'atlas.html'),
+                           encoding='utf-8').read()
+        self.assertIn('No in-state gauge yet', template)
+        self.assertIn('not covered', template)
 
 class StaleSubscriptionCannotFireCrossBorderAlert(unittest.TestCase):
     """An old subscription row for an uncovered state must never email anyone."""

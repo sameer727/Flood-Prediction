@@ -1425,25 +1425,31 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const fallbackToIP = async () => {
-      statusEl.textContent = 'GPS blocked or slow. Falling back to IP-based location...';
+      // Server-side lookup: browser CORS, ad-blockers and per-IP free tiers used to break
+      // a direct fetch to a public IP API and surface one opaque message.
+      statusEl.textContent = 'GPS unavailable. Asking the server for an approximate location...';
+      statusEl.className = 'location-status';
       try {
-        const res = await fetch('https://freeipapi.com/api/json');
-        const data = await res.json();
-        if (data && Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) {
-          const ok = await getClimateData(data.latitude, data.longitude);
+        const res = await fetch('/api/geolocate', { headers: { Accept: 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && Number.isFinite(data.lat) && Number.isFinite(data.lon)) {
+          const ok = await getClimateData(data.lat, data.lon);
           if (ok) {
+            const where = [data.city, data.state].filter(Boolean).join(', ');
+            statusEl.textContent = `Approximate location from your network${where ? ' (' + where + ')' : ''}.`;
             if (typeof form.requestSubmit === 'function') {
               form.requestSubmit();
             } else {
               form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
             }
+            return;
           }
-        } else {
-          throw new Error('IP location service returned invalid format.');
         }
+        throw new Error(data.error || `geolocation lookup failed (${res.status})`);
       } catch (err) {
-        console.error(err);
-        statusEl.textContent = 'Could not resolve location via GPS or IP. Please fill manually.';
+        console.error('IP geolocation failed:', err);
+        statusEl.textContent = `Could not resolve your location (${err.message}). ` +
+          'Allow location access in the browser, or type the place name and pick a suggestion.';
         statusEl.className = 'location-status error';
         btnLocation.classList.remove('loading');
         btnLocation.disabled = false;
@@ -1473,10 +1479,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           },
           async (error) => {
-            console.warn('Browser GPS access failed/denied. Trying IP fallback.', error);
+            // Do not throw the reason away: "permission denied", "OS location off"
+            // and "timeout" need different advice, and only the last is worth retrying.
+            const reasons = {
+              1: 'permission for location was denied',
+              2: 'the device could not determine a position',
+              3: 'the location request timed out'
+            };
+            const reason = reasons[error && error.code] || 'location was unavailable';
+            console.warn('Browser geolocation failed:', reason, error);
+            statusEl.textContent = `Browser location unavailable (${reason}). Trying your network location...`;
             await fallbackToIP();
           },
-          { enableHighAccuracy: false, timeout: 3000 }
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
         );
       }
     });

@@ -13,7 +13,10 @@ observed flood report, so results measure methodology, not real skill.
 Usage:
     python build_dated_dataset.py --start 2019-01-01 --end 2024-12-31
 """
+from __future__ import annotations
+
 import argparse
+import glob
 import json
 import os
 import time
@@ -103,6 +106,10 @@ STATIONS = [
     ('Kohima', 25.675, 94.108, 'Dhansiri'),
     ('Gangtok', 27.331, 88.613, 'Teesta'),
     ('Itanagar', 27.084, 93.605, 'Subansiri'),
+    # Added in Task #5 to close the last unsupported states (Haryana, Rajasthan, West Bengal)
+    ('Karnal', 29.690, 76.990, 'Yamuna'),
+    ('Kota', 25.210, 75.860, 'Chambal'),
+    ('Kolkata', 22.570, 88.360, 'Hooghly'),
     # Monsoon-belt neighbours, same hydrology and units
     ('Dhaka', 23.810, 90.412, 'Buriganga'),
     ('Sylhet', 24.894, 91.869, 'Surma'),
@@ -212,76 +219,7 @@ def add_features(frame):
     return frame
 
 
-def collect_parts(start, end, pause, force=False):
-    """Fetch each station to its own file so an interrupted run resumes where it stopped."""
-    parts_dir = os.path.join(OUT_DIR, 'parts')
-    os.makedirs(parts_dir, exist_ok=True)
-    collected = 0
-    for index, (name, lat, lon, basin) in enumerate(STATIONS, start=1):
-        part_path = os.path.join(parts_dir, f'{name.replace(" ", "_")}.csv')
-        if os.path.exists(part_path) and not force:
-            print(f'[{index}/{len(STATIONS)}] {name}: already collected', flush=True)
-            collected += 1
-            continue
-        print(f'[{index}/{len(STATIONS)}] collecting {name} ({basin}) ...', flush=True)
-        try:
-            frame = station_frame(name, lat, lon, basin, start, end)
-            frame.to_csv(part_path, index=False)
-            collected += 1
-        except Exception as err:
-            print(f'  skipped {name}: {err}', flush=True)
-        time.sleep(pause)
-    return collected
-
-
-def build(start, end, pause=1.2, force=False):
-    collected = collect_parts(start, end, pause, force=force)
-    if not collected:
-        raise SystemExit('No station data collected; check network access.')
-
-    parts_dir = os.path.join(OUT_DIR, 'parts')
-    files = sorted(os.path.join(parts_dir, f) for f in os.listdir(parts_dir) if f.endswith('.csv'))
-    frames = [pd.read_csv(path, parse_dates=['Date']) for path in files]
-    daily = pd.concat(frames, ignore_index=True)
-    labelled = []
-    for station, group in daily.groupby('Station'):
-        group = add_features(group)
-        cutoff = group['discharge'].quantile(FLOOD_PERCENTILE / 100.0)
-        group['Target'] = (group['discharge'] >= cutoff).astype(int)
-        labelled.append(group)
-    data = pd.concat(labelled).reset_index()
-
-    output = pd.DataFrame({
-        'Date': data['Date'].dt.strftime('%Y-%m-%d'),
-        'Station': data['Station'],
-        'Basin': data['Basin'],
-        'Annual Rainfall': data['annual_rain'].round(1),
-        'Seasonal Rainfall': data['seasonal_rain'].round(1),
-        'Cloud Cover': data['cloud'].round(1),
-        'Humidity': data['humidity'].round(1),
-        'Temperature': data['temp'].round(1),
-        'River Water Level': data['river_stage_proxy'].round(2),
-        'Drainage Capacity': data['drainage_proxy'].round(1),
-        'Water Flow': data['discharge'].round(1),
-        'Reservoir Level': data['reservoir_proxy'].round(1),
-        'Soil Moisture': data['soil_moisture'].round(1),
-        'Rain 3 Days': data['rain_3d'].round(1),
-        'Rain 7 Days': data['rain_7d'].round(1),
-        'Stage Rise 24h': data['stage_rise_24h'].round(2),
-        'Target': data['Target'],
-    }).dropna(subset=['Annual Rainfall', 'Seasonal Rainfall', 'Cloud Cover', 'Humidity',
-                      'Temperature', 'River Water Level', 'Water Flow', 'Reservoir Level',
-                      'Soil Moisture'])
-
-    os.makedirs(OUT_DIR, exist_ok=True)
-    path = os.path.join(OUT_DIR, 'flood_dated.csv')
-    output.to_csv(path, index=False)
-    print(f'\nwrote {path}: {len(output)} rows, {output.Station.nunique()} stations, '
-          f'{output.Date.min()} .. {output.Date.max()}, flood-proxy rate {output.Target.mean():.3f}')
-    return path
-
-
-def merge_parts(output_path=None):
+def merge_parts(output_path=None, include_deep=False):
     """Rebuild the station-day dataset from the per-station parts, no network.
 
     Kept separate from collection so a fresh dataset can be rebuilt in CI without
@@ -290,12 +228,25 @@ def merge_parts(output_path=None):
     parts_dir = os.path.join(ROOT, 'data', 'dated', 'parts')
     if not os.path.isdir(parts_dir):
         raise SystemExit(f'no collected parts at {parts_dir}')
-    files = sorted(os.path.join(parts_dir, name) for name in os.listdir(parts_dir)
-                   if name.endswith('.csv'))
+    files: list[str] = []
+    if not include_deep:  # production: flat legacy parts + the per-station chunk folders
+        files = [os.path.join(parts_dir, name) for name in sorted(os.listdir(parts_dir))
+                 if name.endswith('.csv')]
+        files += sorted(glob.glob(os.path.join(parts_dir, '*', '*.csv')))
+    else:
+        deep_dir = os.path.join(ROOT, 'data', 'dated', 'parts_deep')
+        files = sorted(glob.glob(os.path.join(deep_dir, '*', '*.csv')))
     if not files:
         raise SystemExit(f'no station parts in {parts_dir}')
-    daily = pd.concat([pd.read_csv(path, parse_dates=['Date']) for path in files],
-                      ignore_index=True)
+    if not files:
+        raise SystemExit(f'no station parts in {parts_dir}')
+    frames = []
+    for path in files:
+        chunk = pd.read_csv(path, parse_dates=['Date'])
+        station = str(chunk['Station'].iloc[0]) if len(chunk) else os.path.basename(path)
+        validate_chunk(chunk, station, os.path.basename(path), max_missing=None)
+        frames.append(chunk)
+    daily = pd.concat(frames, ignore_index=True)
     labelled = []
     for _station, group in daily.groupby('Station'):
         group = add_features(group)
@@ -330,20 +281,275 @@ def merge_parts(output_path=None):
     return output
 
 
+
+PART_SOURCES = ('archive', 'flood')
+
+
+class ChunkValidationError(RuntimeError):
+    """A station chunk broke the schema. Never written, never silently repaired."""
+
+
+REQUIRED_CHUNK_COLUMNS = ('Date', 'Station', 'Basin', 'precip', 'soil', 'temp',
+                          'humidity', 'cloud', 'discharge')
+CHUNK_BOUNDS = {
+    'precip': (0.0, 2000.0),      # mm/day
+    'discharge': (0.0, 1_000_000.0),  # m3/s at the widest river mouth
+    'temp': (-60.0, 60.0),
+    'humidity': (0.0, 100.0),
+    'cloud': (0.0, 100.0),
+    'soil': (0.0, 1.5),           # volumetric m3/m3
+}
+PRODUCTION_START_YEAR = 2015
+DECADE_SPAN = 10
+
+
+def chunk_bounds(start_year: int, end_year: int) -> list[tuple[str, int, int]]:
+    """Split [start_year, end_year] into decade-aligned chunks: 2015-2019, 2020-2024."""
+    if start_year > end_year:
+        raise ValueError(f'start year {start_year} after end year {end_year}')
+    chunks: list[tuple[str, int, int]] = []
+    cursor = start_year
+    while cursor <= end_year:
+        boundary = (cursor // DECADE_SPAN + 1) * DECADE_SPAN
+        chunk_end = min(boundary - 1, end_year)
+        chunks.append((f'{cursor}-{chunk_end}', cursor, chunk_end))
+        cursor = chunk_end + 1
+    return chunks
+
+
+def validate_chunk(frame, station: str, label: str,
+                   max_missing: float | None = None) -> dict:
+    """Validate one chunk and return its missingness report. Raises, never repairs."""
+    missing_columns = [name for name in REQUIRED_CHUNK_COLUMNS if name not in frame.columns]
+    if missing_columns:
+        raise ChunkValidationError(
+            f'{station} {label}: missing columns {", ".join(missing_columns)}')
+    if frame.empty:
+        raise ChunkValidationError(f'{station} {label}: empty chunk')
+
+    dates = pd.to_datetime(frame['Date'], errors='coerce')
+    if dates.isna().any():
+        bad = int(dates.isna().sum())
+        raise ChunkValidationError(f'{station} {label}: {bad} unparseable dates')
+    if dates.duplicated().any():
+        raise ChunkValidationError(
+            f'{station} {label}: {int(dates.duplicated().sum())} duplicate dates')
+    if not dates.is_monotonic_increasing:
+        raise ChunkValidationError(f'{station} {label}: dates are not monotonic')
+
+    report = {'rows': int(len(frame)), 'start': str(dates.min().date()),
+              'end': str(dates.max().date()), 'missing_rate': {}}
+    for column, (low, high) in CHUNK_BOUNDS.items():
+        values = pd.to_numeric(frame[column], errors='coerce')
+        finite = values.dropna()
+        if len(finite):
+            if (finite < low).any() or (finite > high).any():
+                worst = float(finite.min() if (finite < low).any() else finite.max())
+                raise ChunkValidationError(
+                    f'{station} {label}: {column} outside [{low}, {high}] '
+                    f'(offending value {worst}) - refusing to write corrupt data')
+        rate = round(float(values.isna().mean()), 4)
+        report['missing_rate'][column] = rate
+        if max_missing is not None and column in ('precip', 'discharge') \
+                and rate > max_missing:
+            raise ChunkValidationError(
+                f'{station} {label}: {column} missing for {rate:.1%} of days '
+                f'(threshold {max_missing:.0%}) - nothing was zero-filled')
+    return report
+
+
+def part_path(station: str, label: str, deep: bool = False) -> str:
+    """parts/<Station>/<label>.csv for production, parts_deep/<Station>/... for history."""
+    folder = 'parts_deep' if deep else 'parts'
+    return os.path.join(OUT_DIR, folder, station.replace(' ', '_'), f'{label}.csv')
+
+
+def legacy_part_path(station: str) -> str:
+    return os.path.join(OUT_DIR, 'parts', f'{station.replace(" ", "_")}.csv')
+
+
+def chunk_already_collected(station: str, label: str, deep: bool = False,
+                            start: str = '', end: str = '') -> bool:
+    """A flat legacy part covers 2015-2024, so it satisfies any chunk inside that span."""
+    if os.path.exists(part_path(station, label, deep)):
+        return True
+    legacy = legacy_part_path(station)
+    if deep or not os.path.exists(legacy):
+        return False
+    try:
+        existing = pd.read_csv(legacy, usecols=['Date'], parse_dates=['Date'])
+    except Exception:
+        return False
+    if existing.empty:
+        return False
+    return str(existing['Date'].min().date()) <= start and str(existing['Date'].max().date()) >= end
+
+
+def load_manifest(path: str | None = None) -> dict:
+    path = path or os.path.join(OUT_DIR, 'collection_manifest.json')
+    if not os.path.exists(path):
+        return {'generated_at': None, 'stations': {}}
+    with open(path, encoding='utf-8') as handle:
+        return json.load(handle)
+
+
+def save_manifest(manifest: dict, path: str | None = None) -> str:
+    path = path or os.path.join(OUT_DIR, 'collection_manifest.json')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    manifest['generated_at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        json.dump(manifest, handle, indent=2, sort_keys=True)
+    return path
+
+
+def collect_chunks(stations=None, start_year: int = PRODUCTION_START_YEAR,
+                   end_year: int | None = None, pause: float = 1.2,
+                   max_requests: int | None = None, force: bool = False,
+                   max_missing: float | None = 0.35,
+                   manifest_path: str | None = None) -> dict:
+    """Collect decade chunks within a request budget. Returns an exact run summary."""
+    end_year = end_year or date.today().year
+    selected = [row for row in STATIONS
+                if stations is None or row[0].lower() in {name.strip().lower()
+                                                          for name in stations}]
+    unknown = [name for name in (stations or [])
+               if name.strip().lower() not in {row[0].lower() for row in STATIONS}]
+    if unknown:
+        raise SystemExit(f'unknown station(s): {", ".join(unknown)}')
+    if not selected:
+        raise SystemExit('no stations selected')
+
+    deep = start_year < PRODUCTION_START_YEAR
+    manifest = load_manifest(manifest_path)
+    stations_manifest = manifest.setdefault('stations', {})
+
+    pending: list[tuple[str, str, int, int]] = []
+    for name, _lat, _lon, _basin in selected:
+        for label, first, last in chunk_bounds(start_year, end_year):
+            if chunk_already_collected(name, label, deep, f'{first}-01-01', f'{last}-12-31'):
+                continue
+            pending.append((name, label, first, last))
+
+    if not pending:
+        print(f'all requested chunks already collected ({start_year}-{end_year})')
+        save_manifest(manifest, manifest_path)
+        return {'collected': 0, 'skipped': len(selected), 'remaining_chunks': 0,
+                'requests_used': 0, 'failures': []}
+
+    budget = max_requests if max_requests is not None else 10 ** 9
+    spent = 0
+    failures: list[dict] = []
+    done = 0
+    remaining = list(pending)
+
+    for name, label, first, last in pending:
+        cost = 2  # archive + flood
+        if spent + cost > budget:
+            print(f'request budget ({budget}) reached; {len(remaining)} chunk(s) left uncollected',
+                  flush=True)
+            break
+        print(f'[{done + 1}] {name} {label} ({first}-{last}) ...', flush=True)
+        start_iso, end_iso = f'{first}-01-01', f'{last}-12-31'
+        try:
+            lat, lon, basin = next((row[1], row[2], row[3]) for row in STATIONS
+                                   if row[0] == name)
+            frame = station_frame(name, lat, lon, basin, start_iso, end_iso)
+            spent += cost
+            report = validate_chunk(frame, name, label, max_missing)
+        except ChunkValidationError as error:
+            spent += cost
+            failures.append({'station': name, 'chunk': label, 'reason': str(error)})
+            print(f'  REJECTED: {error}', flush=True)
+            stations_manifest.setdefault(name, {}).setdefault('chunks', {})[label] = {
+                'status': 'rejected', 'reason': str(error)}
+            save_manifest(manifest, manifest_path)
+            remaining.remove((name, label, first, last))
+            continue
+        except Exception as error:  # network/API failure: keep the chunk pending
+            spent += cost
+            failures.append({'station': name, 'chunk': label, 'reason': str(error)})
+            print(f'  failed (will retry next run): {error}', flush=True)
+            time.sleep(pause)
+            continue
+
+        destination = part_path(name, label, deep)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        frame.to_csv(destination, index=False)
+        stations_manifest.setdefault(name, {})['chunks'] = {
+            **stations_manifest.get(name, {}).get('chunks', {}),
+            label: {'status': 'collected', 'path': os.path.relpath(destination, ROOT),
+                    'source': 'archive-api.open-meteo.com+flood-api.open-meteo.com',
+                    'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                    **report}}
+        save_manifest(manifest, manifest_path)
+        done += 1
+        remaining.remove((name, label, first, last))
+        time.sleep(pause)
+
+    save_manifest(manifest, manifest_path)
+    return {'collected': done, 'skipped': len(selected) * len(
+        chunk_bounds(start_year, end_year)) - len(pending), 'remaining_chunks': len(remaining),
+        'requests_used': spent, 'budget': budget, 'failures': failures, 'deep': deep}
+
+
+def build(start: str, end: str, pause: float = 1.2, force: bool = False):
+    """Collect then rebuild the 2015-2024 production table."""
+    summary = collect_chunks(start_year=int(start[:4]), end_year=int(end[:4]), pause=pause,
+                             force=force)
+    if not summary['collected'] and not summary['skipped']:
+        raise SystemExit('No station data collected; check network access.')
+    return merge_parts()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--merge-only', action='store_true',
                         help='Rebuild the dataset from stored parts without calling the API.')
-    parser.add_argument('--start', default='2019-01-01')
-    parser.add_argument('--end', default=str(date.today()))
+    parser.add_argument('--start', default=None, help='ISO start date (legacy flag).')
+    parser.add_argument('--end', default=None, help='ISO end date (legacy flag).')
+    parser.add_argument('--start-year', type=int, default=PRODUCTION_START_YEAR,
+                        help='First year to collect (1940+ for deep history).')
+    parser.add_argument('--end-year', type=int, default=None)
+    parser.add_argument('--stations', default=None,
+                        help='Comma-separated station names to collect.')
+    parser.add_argument('--max-requests', type=int, default=None,
+                        help='Stop cleanly once this many API requests have been spent.')
+    parser.add_argument('--max-missing', type=float, default=0.35,
+                        help='Reject a chunk whose precip/discharge missingness exceeds this.')
     parser.add_argument('--pause', type=float, default=1.2,
-                        help='Seconds between stations; the free tier rate-limits bursts.')
-    parser.add_argument('--force', action='store_true', help='Re-download stations already stored.')
+                        help='Seconds between chunks; the free tier rate-limits bursts.')
+    parser.add_argument('--force', action='store_true', help='Re-download stored chunks.')
+    parser.add_argument('--include-deep', action='store_true',
+                        help='Merge parts_deep (pre-2015) into flood_dated_deep.csv.')
     args = parser.parse_args()
+
     if args.merge_only:
-        merge_parts()
+        if args.include_deep:
+            merge_parts(output_path=os.path.join(OUT_DIR, 'flood_dated_deep.csv'),
+                        include_deep=True)
+        else:
+            merge_parts()
         return
-    build(args.start, args.end, pause=args.pause, force=args.force)
+
+    start_year = args.start_year
+    end_year = args.end_year
+    if args.start:
+        start_year = int(args.start[:4])
+    if args.end:
+        end_year = int(args.end[:4])
+    stations = [name for name in (args.stations or '').split(',') if name.strip()] or None
+
+    summary = collect_chunks(stations=stations, start_year=start_year, end_year=end_year,
+                             pause=args.pause, max_requests=args.max_requests,
+                             force=args.force, max_missing=args.max_missing)
+    print(f"collected {summary['collected']} chunk(s), {summary['remaining_chunks']} left, "
+          f"{summary['requests_used']} request(s) used")
+    if summary['failures']:
+        print(f"{len(summary['failures'])} failure(s) recorded in collection_manifest.json")
+    if summary['deep']:
+        print('deep history written under data/dated/parts_deep (never merged into production)')
+    if not summary['remaining_chunks'] and not summary['deep']:
+        merge_parts()
 
 
 if __name__ == '__main__':

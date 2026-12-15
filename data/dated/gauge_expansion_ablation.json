@@ -1,0 +1,811 @@
+{
+  "generated_at": "2026-12-15T07:23:49Z",
+  "holdout_window": [
+    "2022-07-25",
+    "2024-12-31"
+  ],
+  "cutoff": 0.022,
+  "conformal_offset": 0.035,
+  "stations": {
+    "all": 62,
+    "baseline": 56,
+    "new": [
+      "Gangtok",
+      "Itanagar",
+      "Karnal",
+      "Kohima",
+      "Kolkata",
+      "Kota"
+    ]
+  },
+  "rows": [
+    {
+      "label": "locked 56-gauge @ 56-gauge rows",
+      "rows": 49896,
+      "flood_days": 3061,
+      "auc": 0.9489,
+      "pr_auc": 0.5927,
+      "f2": 0.6426,
+      "precision": 0.3289,
+      "recall": 0.8438,
+      "missed_flood_rate": 0.1562,
+      "brier": 0.0391,
+      "ece": 0.0184,
+      "conformal_coverage": 0.8737,
+      "cutoff": 0.022
+    },
+    {
+      "label": "locked 56-gauge @ 56-gauge rows @ cutoff 0.12",
+      "rows": 49896,
+      "flood_days": 3061,
+      "auc": 0.9489,
+      "pr_auc": 0.5927,
+      "f2": 0.5809,
+      "precision": 0.5538,
+      "recall": 0.588,
+      "missed_flood_rate": 0.412,
+      "brier": 0.0391,
+      "ece": 0.0184,
+      "conformal_coverage": 0.8737,
+      "cutoff": 0.12
+    },
+    {
+      "label": "locked 56-gauge @ 62-gauge rows",
+      "rows": 55242,
+      "flood_days": 3329,
+      "auc": 0.9458,
+      "pr_auc": 0.5313,
+      "f2": 0.6328,
+      "precision": 0.3169,
+      "recall": 0.8429,
+      "missed_flood_rate": 0.1571,
+      "brier": 0.041,
+      "ece": 0.02,
+      "conformal_coverage": 0.8714,
+      "cutoff": 0.022
+    },
+    {
+      "label": "locked 56-gauge @ 62-gauge rows @ cutoff 0.12",
+      "rows": 55242,
+      "flood_days": 3329,
+      "auc": 0.9458,
+      "pr_auc": 0.5313,
+      "f2": 0.5672,
+      "precision": 0.5192,
+      "recall": 0.5807,
+      "missed_flood_rate": 0.4193,
+      "brier": 0.041,
+      "ece": 0.02,
+      "conformal_coverage": 0.8714,
+      "cutoff": 0.12
+    },
+    {
+      "label": "candidate 62-gauge @ 56-gauge rows",
+      "rows": 49896,
+      "flood_days": 3061,
+      "auc": 0.9482,
+      "pr_auc": 0.5862,
+      "f2": 0.6415,
+      "precision": 0.3208,
+      "recall": 0.8553,
+      "missed_flood_rate": 0.1447,
+      "brier": 0.0395,
+      "ece": 0.0179,
+      "conformal_coverage": 0.8701,
+      "cutoff": 0.022
+    },
+    {
+      "label": "candidate 62-gauge @ 56-gauge rows @ cutoff 0.12",
+      "rows": 49896,
+      "flood_days": 3061,
+      "auc": 0.9482,
+      "pr_auc": 0.5862,
+      "f2": 0.5769,
+      "precision": 0.5462,
+      "recall": 0.5851,
+      "missed_flood_rate": 0.4149,
+      "brier": 0.0395,
+      "ece": 0.0179,
+      "conformal_coverage": 0.8701,
+      "cutoff": 0.12
+    },
+    {
+      "label": "candidate 62-gauge @ 62-gauge rows",
+      "rows": 55242,
+      "flood_days": 3329,
+      "auc": 0.9492,
+      "pr_auc": 0.5884,
+      "f2": 0.641,
+      "precision": 0.3204,
+      "recall": 0.8549,
+      "missed_flood_rate": 0.1451,
+      "brier": 0.0389,
+      "ece": 0.0176,
+      "conformal_coverage": 0.8735,
+      "cutoff": 0.022
+    },
+    {
+      "label": "candidate 62-gauge @ 62-gauge rows @ cutoff 0.12",
+      "rows": 55242,
+      "flood_days": 3329,
+      "auc": 0.9492,
+      "pr_auc": 0.5884,
+      "f2": 0.5735,
+      "precision": 0.5507,
+      "recall": 0.5795,
+      "missed_flood_rate": 0.4205,
+      "brier": 0.0389,
+      "ece": 0.0176,
+      "conformal_coverage": 0.8735,
+      "cutoff": 0.12
+    },
+    {
+      "label": "locked 56-gauge @ 2018 GFD",
+      "rows": 14932,
+      "flood_days": 66,
+      "auc": 0.8765,
+      "pr_auc": 0.4387,
+      "f2": 0.4545,
+      "precision": 0.5273,
+      "recall": 0.4394,
+      "missed_flood_rate": 0.5606,
+      "brier": 0.003,
+      "ece": 0.0109,
+      "conformal_coverage": 0.9852,
+      "cutoff": 0.12,
+      "window": "2018-01-23 to 2018-12-31"
+    },
+    {
+      "label": "locked 56-gauge @ 2018 GFD @ cutoff 0.12",
+      "rows": 14932,
+      "flood_days": 66,
+      "auc": 0.8765,
+      "pr_auc": 0.4387,
+      "f2": 0.257,
+      "precision": 0.0839,
+      "recall": 0.5303,
+      "missed_flood_rate": 0.4697,
+      "brier": 0.003,
+      "ece": 0.0109,
+      "conformal_coverage": 0.9852,
+      "cutoff": 0.022,
+      "window": "2018-01-23 to 2018-12-31"
+    },
+    {
+      "label": "candidate 62-gauge @ 2018 GFD",
+      "rows": 14932,
+      "flood_days": 66,
+      "auc": 0.8803,
+      "pr_auc": 0.4465,
+      "f2": 0.4327,
+      "precision": 0.5625,
+      "recall": 0.4091,
+      "missed_flood_rate": 0.5909,
+      "brier": 0.003,
+      "ece": 0.0115,
+      "conformal_coverage": 0.9843,
+      "cutoff": 0.12,
+      "window": "2018-01-23 to 2018-12-31"
+    },
+    {
+      "label": "candidate 62-gauge @ 2018 GFD @ cutoff 0.12",
+      "rows": 14932,
+      "flood_days": 66,
+      "auc": 0.8803,
+      "pr_auc": 0.4465,
+      "f2": 0.2722,
+      "precision": 0.0876,
+      "recall": 0.5758,
+      "missed_flood_rate": 0.4242,
+      "brier": 0.003,
+      "ece": 0.0115,
+      "conformal_coverage": 0.9843,
+      "cutoff": 0.022,
+      "window": "2018-01-23 to 2018-12-31"
+    }
+  ],
+  "canonical_real_floods": {
+    "locked": {
+      "2019+ matched real floods": {
+        "window": [
+          "2019-01-01",
+          "2024-12-31"
+        ],
+        "events_in_window": 15,
+        "events_imprecise_excluded": 0,
+        "events_matched": 15,
+        "events_unmatched": [],
+        "unmatched_count": 0,
+        "metrics": {
+          "roc_auc": 0.921,
+          "pr_auc": 0.093,
+          "rows": 18700,
+          "positive_rows": 225,
+          "background_rows": 18475,
+          "events": 15,
+          "events_caught": 12,
+          "event_recall": 0.8,
+          "event_recall_lead_0": 0.8,
+          "at_global_cutoff": {
+            "cutoff": 0.022,
+            "brier": 0.0351,
+            "ece": 0.0485,
+            "f2": 0.2261,
+            "missed_flood_rate": 0.1067,
+            "precision": 0.057,
+            "recall": 0.893,
+            "alerts": 3544
+          },
+          "global_cutoff": 0.022,
+          "per_state": {
+            "Andhra Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 6,
+              "mean_probability_on_flood_days": 0.196,
+              "cutoff": 0.022
+            },
+            "Assam": {
+              "events": 4,
+              "events_caught": 4,
+              "event_recall": 1.0,
+              "flood_days": 145,
+              "alerted_days": 83,
+              "mean_probability_on_flood_days": 0.503,
+              "cutoff": 0.422
+            },
+            "Bihar": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 27,
+              "alerted_days": 19,
+              "mean_probability_on_flood_days": 0.049,
+              "cutoff": 0.017
+            },
+            "Himachal Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 7,
+              "alerted_days": 2,
+              "mean_probability_on_flood_days": 0.249,
+              "cutoff": 0.336
+            },
+            "Karnataka": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.018,
+              "cutoff": 0.018
+            },
+            "Kerala": {
+              "events": 3,
+              "events_caught": 3,
+              "event_recall": 1.0,
+              "flood_days": 19,
+              "alerted_days": 16,
+              "mean_probability_on_flood_days": 0.648,
+              "cutoff": 0.31
+            },
+            "Maharashtra": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 8,
+              "alerted_days": 8,
+              "mean_probability_on_flood_days": 0.478,
+              "cutoff": 0.06
+            },
+            "Sikkim": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 3,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.018,
+              "cutoff": 0.022
+            },
+            "Telangana": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 3,
+              "mean_probability_on_flood_days": 0.257,
+              "cutoff": 0.021
+            },
+            "Uttarakhand": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.012,
+              "cutoff": 0.022
+            }
+          },
+          "missed_events": [
+            {
+              "event_id": "curated:2021-02-07:uttarakhand",
+              "state": "Uttarakhand",
+              "start": "2021-02-07",
+              "station": "Rishikesh",
+              "peak_probability": 0.012
+            },
+            {
+              "event_id": "curated:2022-09-05:karnataka",
+              "state": "Karnataka",
+              "start": "2022-09-05",
+              "station": "Bengaluru",
+              "peak_probability": 0.018
+            },
+            {
+              "event_id": "curated:2023-10-04:sikkim",
+              "state": "Sikkim",
+              "start": "2023-10-04",
+              "station": "Gangtok",
+              "peak_probability": 0.019
+            }
+          ]
+        }
+      },
+      "2022-07-25 -> 2024-12-31 (strict holdout)": {
+        "window": [
+          "2022-07-25",
+          "2024-12-31"
+        ],
+        "events_in_window": 7,
+        "events_imprecise_excluded": 0,
+        "events_matched": 7,
+        "events_unmatched": [],
+        "unmatched_count": 0,
+        "metrics": {
+          "roc_auc": 0.939,
+          "pr_auc": 0.154,
+          "rows": 4476,
+          "positive_rows": 78,
+          "background_rows": 4398,
+          "events": 7,
+          "events_caught": 5,
+          "event_recall": 0.714,
+          "event_recall_lead_0": 0.714,
+          "at_global_cutoff": {
+            "cutoff": 0.022,
+            "brier": 0.0362,
+            "ece": 0.0443,
+            "f2": 0.3142,
+            "missed_flood_rate": 0.1026,
+            "precision": 0.087,
+            "recall": 0.897,
+            "alerts": 802
+          },
+          "global_cutoff": 0.022,
+          "per_state": {
+            "Andhra Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 6,
+              "mean_probability_on_flood_days": 0.196,
+              "cutoff": 0.022
+            },
+            "Assam": {
+              "events": 2,
+              "events_caught": 2,
+              "event_recall": 1.0,
+              "flood_days": 57,
+              "alerted_days": 32,
+              "mean_probability_on_flood_days": 0.526,
+              "cutoff": 0.422
+            },
+            "Himachal Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 7,
+              "alerted_days": 2,
+              "mean_probability_on_flood_days": 0.249,
+              "cutoff": 0.336
+            },
+            "Karnataka": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.018,
+              "cutoff": 0.018
+            },
+            "Kerala": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 3,
+              "alerted_days": 3,
+              "mean_probability_on_flood_days": 0.947,
+              "cutoff": 0.31
+            },
+            "Sikkim": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 3,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.018,
+              "cutoff": 0.022
+            }
+          },
+          "missed_events": [
+            {
+              "event_id": "curated:2022-09-05:karnataka",
+              "state": "Karnataka",
+              "start": "2022-09-05",
+              "station": "Bengaluru",
+              "peak_probability": 0.018
+            },
+            {
+              "event_id": "curated:2023-10-04:sikkim",
+              "state": "Sikkim",
+              "start": "2023-10-04",
+              "station": "Gangtok",
+              "peak_probability": 0.019
+            }
+          ]
+        }
+      }
+    },
+    "candidate": {
+      "2019+ matched real floods": {
+        "window": [
+          "2019-01-01",
+          "2024-12-31"
+        ],
+        "events_in_window": 15,
+        "events_imprecise_excluded": 0,
+        "events_matched": 15,
+        "events_unmatched": [],
+        "unmatched_count": 0,
+        "metrics": {
+          "roc_auc": 0.925,
+          "pr_auc": 0.12,
+          "rows": 18700,
+          "positive_rows": 225,
+          "background_rows": 18475,
+          "events": 15,
+          "events_caught": 12,
+          "event_recall": 0.8,
+          "event_recall_lead_0": 0.8,
+          "at_global_cutoff": {
+            "cutoff": 0.022,
+            "brier": 0.0277,
+            "ece": 0.0407,
+            "f2": 0.2308,
+            "missed_flood_rate": 0.1067,
+            "precision": 0.058,
+            "recall": 0.893,
+            "alerts": 3455
+          },
+          "global_cutoff": 0.022,
+          "per_state": {
+            "Andhra Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 6,
+              "mean_probability_on_flood_days": 0.198,
+              "cutoff": 0.022
+            },
+            "Assam": {
+              "events": 4,
+              "events_caught": 4,
+              "event_recall": 1.0,
+              "flood_days": 145,
+              "alerted_days": 66,
+              "mean_probability_on_flood_days": 0.458,
+              "cutoff": 0.422
+            },
+            "Bihar": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 27,
+              "alerted_days": 22,
+              "mean_probability_on_flood_days": 0.05,
+              "cutoff": 0.017
+            },
+            "Himachal Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 7,
+              "alerted_days": 2,
+              "mean_probability_on_flood_days": 0.211,
+              "cutoff": 0.336
+            },
+            "Karnataka": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.016,
+              "cutoff": 0.018
+            },
+            "Kerala": {
+              "events": 3,
+              "events_caught": 3,
+              "event_recall": 1.0,
+              "flood_days": 19,
+              "alerted_days": 17,
+              "mean_probability_on_flood_days": 0.673,
+              "cutoff": 0.31
+            },
+            "Maharashtra": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 8,
+              "alerted_days": 8,
+              "mean_probability_on_flood_days": 0.522,
+              "cutoff": 0.06
+            },
+            "Sikkim": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 3,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.013,
+              "cutoff": 0.022
+            },
+            "Telangana": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 3,
+              "mean_probability_on_flood_days": 0.256,
+              "cutoff": 0.021
+            },
+            "Uttarakhand": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.013,
+              "cutoff": 0.022
+            }
+          },
+          "missed_events": [
+            {
+              "event_id": "curated:2021-02-07:uttarakhand",
+              "state": "Uttarakhand",
+              "start": "2021-02-07",
+              "station": "Rishikesh",
+              "peak_probability": 0.013
+            },
+            {
+              "event_id": "curated:2022-09-05:karnataka",
+              "state": "Karnataka",
+              "start": "2022-09-05",
+              "station": "Bengaluru",
+              "peak_probability": 0.017
+            },
+            {
+              "event_id": "curated:2023-10-04:sikkim",
+              "state": "Sikkim",
+              "start": "2023-10-04",
+              "station": "Gangtok",
+              "peak_probability": 0.014
+            }
+          ]
+        }
+      },
+      "2022-07-25 -> 2024-12-31 (strict holdout)": {
+        "window": [
+          "2022-07-25",
+          "2024-12-31"
+        ],
+        "events_in_window": 7,
+        "events_imprecise_excluded": 0,
+        "events_matched": 7,
+        "events_unmatched": [],
+        "unmatched_count": 0,
+        "metrics": {
+          "roc_auc": 0.938,
+          "pr_auc": 0.224,
+          "rows": 4476,
+          "positive_rows": 78,
+          "background_rows": 4398,
+          "events": 7,
+          "events_caught": 5,
+          "event_recall": 0.714,
+          "event_recall_lead_0": 0.714,
+          "at_global_cutoff": {
+            "cutoff": 0.022,
+            "brier": 0.0259,
+            "ece": 0.0327,
+            "f2": 0.3283,
+            "missed_flood_rate": 0.1026,
+            "precision": 0.093,
+            "recall": 0.897,
+            "alerts": 754
+          },
+          "global_cutoff": 0.022,
+          "per_state": {
+            "Andhra Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 6,
+              "alerted_days": 6,
+              "mean_probability_on_flood_days": 0.198,
+              "cutoff": 0.022
+            },
+            "Assam": {
+              "events": 2,
+              "events_caught": 2,
+              "event_recall": 1.0,
+              "flood_days": 57,
+              "alerted_days": 30,
+              "mean_probability_on_flood_days": 0.493,
+              "cutoff": 0.422
+            },
+            "Himachal Pradesh": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 7,
+              "alerted_days": 2,
+              "mean_probability_on_flood_days": 0.211,
+              "cutoff": 0.336
+            },
+            "Karnataka": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 2,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.016,
+              "cutoff": 0.018
+            },
+            "Kerala": {
+              "events": 1,
+              "events_caught": 1,
+              "event_recall": 1.0,
+              "flood_days": 3,
+              "alerted_days": 3,
+              "mean_probability_on_flood_days": 0.909,
+              "cutoff": 0.31
+            },
+            "Sikkim": {
+              "events": 1,
+              "events_caught": 0,
+              "event_recall": 0.0,
+              "flood_days": 3,
+              "alerted_days": 0,
+              "mean_probability_on_flood_days": 0.013,
+              "cutoff": 0.022
+            }
+          },
+          "missed_events": [
+            {
+              "event_id": "curated:2022-09-05:karnataka",
+              "state": "Karnataka",
+              "start": "2022-09-05",
+              "station": "Bengaluru",
+              "peak_probability": 0.017
+            },
+            {
+              "event_id": "curated:2023-10-04:sikkim",
+              "state": "Sikkim",
+              "start": "2023-10-04",
+              "station": "Gangtok",
+              "peak_probability": 0.014
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verdict": {
+    "promote": false,
+    "reasons": [
+      "existing-state holdout PR drops 0.5927 -> 0.5862"
+    ],
+    "tolerances": {
+      "auc": 0.002,
+      "pr": 0.002,
+      "ece": 1.05,
+      "gfd_auc": 0.995,
+      "gfd_pr": 0.99
+    },
+    "measured": {
+      "locked_56": {
+        "label": "locked 56-gauge @ 56-gauge rows",
+        "rows": 49896,
+        "flood_days": 3061,
+        "auc": 0.9489,
+        "pr_auc": 0.5927,
+        "f2": 0.5809,
+        "precision": 0.5538,
+        "recall": 0.588,
+        "missed_flood_rate": 0.412,
+        "brier": 0.0391,
+        "ece": 0.0184,
+        "conformal_coverage": 0.8737,
+        "cutoff": 0.022
+      },
+      "candidate_56": {
+        "label": "candidate 62-gauge @ 56-gauge rows",
+        "rows": 49896,
+        "flood_days": 3061,
+        "auc": 0.9482,
+        "pr_auc": 0.5862,
+        "f2": 0.5769,
+        "precision": 0.5462,
+        "recall": 0.5851,
+        "missed_flood_rate": 0.4149,
+        "brier": 0.0395,
+        "ece": 0.0179,
+        "conformal_coverage": 0.8701,
+        "cutoff": 0.022
+      },
+      "candidate_62": {
+        "label": "candidate 62-gauge @ 62-gauge rows",
+        "rows": 55242,
+        "flood_days": 3329,
+        "auc": 0.9492,
+        "pr_auc": 0.5884,
+        "f2": 0.641,
+        "precision": 0.3204,
+        "recall": 0.8549,
+        "missed_flood_rate": 0.1451,
+        "brier": 0.0389,
+        "ece": 0.0176,
+        "conformal_coverage": 0.8735,
+        "cutoff": 0.022
+      },
+      "locked_gfd": {
+        "label": "locked 56-gauge @ 2018 GFD",
+        "rows": 14932,
+        "flood_days": 66,
+        "auc": 0.8765,
+        "pr_auc": 0.4387,
+        "f2": 0.4545,
+        "precision": 0.5273,
+        "recall": 0.4394,
+        "missed_flood_rate": 0.5606,
+        "brier": 0.003,
+        "ece": 0.0109,
+        "conformal_coverage": 0.9852,
+        "cutoff": 0.12,
+        "window": "2018-01-23 to 2018-12-31"
+      },
+      "candidate_gfd": {
+        "label": "candidate 62-gauge @ 2018 GFD",
+        "rows": 14932,
+        "flood_days": 66,
+        "auc": 0.8803,
+        "pr_auc": 0.4465,
+        "f2": 0.4327,
+        "precision": 0.5625,
+        "recall": 0.4091,
+        "missed_flood_rate": 0.5909,
+        "brier": 0.003,
+        "ece": 0.0115,
+        "conformal_coverage": 0.9843,
+        "cutoff": 0.12,
+        "window": "2018-01-23 to 2018-12-31"
+      }
+    }
+  }
+}
