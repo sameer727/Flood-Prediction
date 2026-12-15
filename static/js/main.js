@@ -404,6 +404,29 @@ document.addEventListener('DOMContentLoaded', () => {
           statusText.textContent = `STABLE CONDITIONS: LOW RISK (${data.probability}%)`;
         }
 
+        // Say whether the answer used upstream watershed rainfall (the model may or may
+        // not consume it, and a click far from a gauge never does).
+        const upstreamEl = document.getElementById('upstream-context');
+        if (upstreamEl) {
+          const context = data.upstream_context || 'not_used';
+          const station = data.upstream_station;
+          if (context === 'gauge') {
+            upstreamEl.innerHTML = '<strong>Basin upstream:</strong> upstream watershed rainfall included' +
+              (station ? ` (gauge: ${station})` : '') + '.';
+            upstreamEl.style.color = 'var(--accent-cyan)';
+          } else if (context === 'local_only') {
+            const why = data.upstream_reason ? ` &mdash; ${data.upstream_reason}` : '';
+            upstreamEl.innerHTML = '<strong>Local only:</strong> no mapped upstream gauge covers this ' +
+              'point, so upstream rainfall was not used' + why + '.';
+            upstreamEl.style.color = 'var(--text-secondary)';
+          } else {
+            upstreamEl.innerHTML = '<strong>Local only:</strong> the shipped model does not use ' +
+              'upstream watershed features.';
+            upstreamEl.style.color = 'var(--text-secondary)';
+          }
+          upstreamEl.style.display = 'block';
+        }
+
         // Make metric details visible
         metricsDiv.style.display = 'block';
         probValEl.textContent = `${data.probability}%`;

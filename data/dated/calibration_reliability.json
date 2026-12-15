@@ -1,0 +1,170 @@
+{
+  "generated_from": "data\\dated\\flood_dated.csv",
+  "model_dir": "models",
+  "window": [
+    "2022-07-25",
+    "2024-12-31"
+  ],
+  "rows": 55242,
+  "flood_days": 3329,
+  "label_kind": "discharge proxy (95th percentile), not reported floods",
+  "bins": 10,
+  "proxy": {
+    "reliability": [
+      {
+        "low": 0.0,
+        "high": 0.1,
+        "count": 51255,
+        "predicted": 0.0157,
+        "observed": 0.0259
+      },
+      {
+        "low": 0.1,
+        "high": 0.2,
+        "count": 988,
+        "predicted": 0.1433,
+        "observed": 0.3219
+      },
+      {
+        "low": 0.2,
+        "high": 0.3,
+        "count": 542,
+        "predicted": 0.2455,
+        "observed": 0.4077
+      },
+      {
+        "low": 0.3,
+        "high": 0.4,
+        "count": 377,
+        "predicted": 0.348,
+        "observed": 0.4297
+      },
+      {
+        "low": 0.4,
+        "high": 0.5,
+        "count": 306,
+        "predicted": 0.4462,
+        "observed": 0.5131
+      },
+      {
+        "low": 0.5,
+        "high": 0.6,
+        "count": 266,
+        "predicted": 0.5504,
+        "observed": 0.5451
+      },
+      {
+        "low": 0.6,
+        "high": 0.7,
+        "count": 248,
+        "predicted": 0.6507,
+        "observed": 0.6129
+      },
+      {
+        "low": 0.7,
+        "high": 0.8,
+        "count": 315,
+        "predicted": 0.7523,
+        "observed": 0.6063
+      },
+      {
+        "low": 0.8,
+        "high": 0.9,
+        "count": 365,
+        "predicted": 0.8537,
+        "observed": 0.6438
+      },
+      {
+        "low": 0.9,
+        "high": 1.0,
+        "count": 580,
+        "predicted": 0.9541,
+        "observed": 0.7293
+      }
+    ],
+    "brier": 0.041,
+    "ece": 0.02
+  },
+  "reported": {
+    "window": [
+      "2018-01-23",
+      "2018-12-31"
+    ],
+    "rows": 14932,
+    "flood_days": 66,
+    "reliability": [
+      {
+        "low": 0.0,
+        "high": 0.1,
+        "count": 14871,
+        "predicted": 0.0131,
+        "observed": 0.0025
+      },
+      {
+        "low": 0.1,
+        "high": 0.2,
+        "count": 25,
+        "predicted": 0.1387,
+        "observed": 0.08
+      },
+      {
+        "low": 0.2,
+        "high": 0.3,
+        "count": 8,
+        "predicted": 0.2394,
+        "observed": 0.375
+      },
+      {
+        "low": 0.3,
+        "high": 0.4,
+        "count": 6,
+        "predicted": 0.3386,
+        "observed": 0.5
+      },
+      {
+        "low": 0.4,
+        "high": 0.5,
+        "count": 3,
+        "predicted": 0.4633,
+        "observed": 0.6667
+      },
+      {
+        "low": 0.5,
+        "high": 0.6,
+        "count": 0,
+        "predicted": null,
+        "observed": null
+      },
+      {
+        "low": 0.6,
+        "high": 0.7,
+        "count": 1,
+        "predicted": 0.6563,
+        "observed": 1.0
+      },
+      {
+        "low": 0.7,
+        "high": 0.8,
+        "count": 0,
+        "predicted": null,
+        "observed": null
+      },
+      {
+        "low": 0.8,
+        "high": 0.9,
+        "count": 1,
+        "predicted": 0.8138,
+        "observed": 1.0
+      },
+      {
+        "low": 0.9,
+        "high": 1.0,
+        "count": 17,
+        "predicted": 0.9693,
+        "observed": 1.0
+      }
+    ],
+    "brier": 0.003,
+    "ece": 0.0109
+  }
+}

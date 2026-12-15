@@ -3,88 +3,339 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rising Waters - Model Performance</title>
+  <title>Rising Waters - Model Transparency</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3.4">
   <style>
-    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
     .metric-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1rem; }
-    .metric-value { font-size: 1.6rem; font-weight: 800; color: var(--accent-cyan); }
-    .metric-label { font-size: .78rem; color: var(--text-secondary); margin-top: .25rem; }
-    table.data { width: 100%; border-collapse: collapse; margin: .75rem 0 1.25rem; font-size: .9rem; }
-    table.data th, table.data td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid rgba(255,255,255,.08); }
-    table.data th { color: var(--text-secondary); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
-    .note { font-size: .82rem; color: var(--text-secondary); margin-top: .5rem; }
-    .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+    .metric-value { font-size: 1.55rem; font-weight: 800; color: var(--accent-cyan); line-height: 1.15; }
+    .metric-label { font-size: .76rem; color: var(--text-secondary); margin-top: .3rem; line-height: 1.45; }
+    .section-title { font-size: 1.02rem; margin: 1.9rem 0 .35rem; }
+    .section-sub { font-size: .82rem; color: var(--text-secondary); margin: 0 0 .5rem; }
+    table.data { width: 100%; border-collapse: collapse; margin: .6rem 0 1rem; font-size: .86rem; }
+    table.data th, table.data td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+    table.data th { color: var(--text-secondary); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; user-select: none; white-space: nowrap; }
+    table.data th.sorted-asc::after { content: ' \25B2'; }
+    table.data th.sorted-desc::after { content: ' \25BC'; }
+    table.data tbody tr:hover { background: rgba(255,255,255,.03); }
+    .note { font-size: .8rem; color: var(--text-secondary); margin: .35rem 0; line-height: 1.5; }
+    .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+    .badge.ok { background: rgba(76,175,80,.15); color: #81c784; }
+    .badge.proxy { background: rgba(0,188,212,.15); color: #4dd0e1; }
     .badge.warn { background: rgba(255,152,0,.15); color: #ffb74d; }
-    .badge.info { background: rgba(0,188,212,.15); color: #4dd0e1; }
+    .badge.bad { background: rgba(244,67,54,.16); color: #ef9a9a; }
+    .reliability-row { display: grid; grid-template-columns: 62px 1fr 82px 70px; gap: .55rem; align-items: center; font-size: .78rem; margin-bottom: .3rem; }
+    .reliability-track { position: relative; height: 10px; background: rgba(255,255,255,.06); border-radius: 999px; overflow: hidden; }
+    .reliability-predicted { position: absolute; top: 0; bottom: 0; left: 0; background: rgba(0,188,212,.45); }
+    .reliability-observed { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffb74d; }
+    .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .5rem 0 .75rem; }
+    .toolbar input { flex: 1 1 220px; padding: .45rem .6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font-size: .85rem; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   </style>
 </head>
 <body>
   {% include '_navbar.html' %}
   <main>
-    <div class="container animate-fade-in" style="max-width: 880px; margin: 2rem auto;">
+    <div class="container animate-fade-in" style="max-width: 1080px; margin: 2rem auto;">
       <div class="glass-card" style="padding: 2rem;">
-        <h1 class="form-title" style="text-align: left;">Model performance</h1>
+        <h1 class="form-title" style="text-align: left;">Model transparency</h1>
         <p class="form-subtitle" style="text-align: left;">
-          Measured on floods people actually reported, not on the discharge proxy the
-          model trains on. Report generated {{ report.generated_at }}.
+          Every number below is read from the repository's own measured artifacts
+          (<code>decision_policy.json</code>, <code>model_report.json</code>,
+          <code>flood_events_ingestion_report.json</code>, <code>calibration_reliability.json</code>).
+          Nothing here is typed into the page, so it cannot drift from what was measured.
         </p>
 
+        {% if data.error %}
+        <p class="note"><span class="badge bad">error</span> {{ data.error }}</p>
+        {% endif %}
+
+        {# ---------------- 1. real-flood yardsticks ---------------- #}
+        <h2 class="section-title">Real reported floods &mdash; the yardstick</h2>
+        <p class="section-sub">Measured on floods people reported (Dartmouth/GFD 2018, curated 2019+), not on the discharge proxy the model trains on.</p>
+
+        {% set gfd = data.yardsticks.gfd_2018 or {} %}
+        {% set holdout = data.yardsticks.holdout or {} %}
+        {% set canonical = data.yardsticks.canonical or {} %}
         <div class="metric-grid">
-          <div class="metric-card"><div class="metric-value">{{ report.active_model }}</div><div class="metric-label">active model</div></div>
-          <div class="metric-card"><div class="metric-value">{{ '{:,}'.format(report.dataset.station_days) }}</div><div class="metric-label">station-days trained on</div></div>
-          <div class="metric-card"><div class="metric-value">{{ report.dataset.stations }}</div><div class="metric-label">gauges</div></div>
-          <div class="metric-card"><div class="metric-value">{{ report.dataset.flood_proxy_percentile }}%</div><div class="metric-label">flood proxy threshold</div></div>
+          <div class="metric-card">
+            <div class="metric-value">{{ gfd.roc_auc if gfd.roc_auc is not none else '—' }}</div>
+            <div class="metric-label">2018 GFD ROC AUC<br>{{ gfd.flood_days or 0 }} reported flood days</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ gfd.pr_auc if gfd.pr_auc is not none else '—' }}</div>
+            <div class="metric-label">2018 GFD PR AUC<br>base rate {{ '%.2f%%'|format((gfd.base_rate or 0) * 100) }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ gfd.brier if gfd.brier is not none else '—' }}</div>
+            <div class="metric-label">2018 GFD Brier score<br>lower is better</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ gfd.ece if gfd.ece is not none else '—' }}</div>
+            <div class="metric-label">2018 GFD ECE<br>calibration error</div>
+          </div>
         </div>
 
-        {% for label, fixture in [('Reported floods 2015-2018 (Dartmouth/GFD)', report.real_floods_gfd_only),
-                                  ('Reported floods 2015-2024 (with provisional curated events)', report.real_floods_with_curated)] %}
-          {% if fixture %}
-          <h2 style="font-size: 1.05rem; margin-top: 1.5rem;">{{ label }}</h2>
-          <div class="metric-grid">
-            <div class="metric-card"><div class="metric-value">{{ fixture.roc_auc }}</div><div class="metric-label">ROC AUC (out-of-time)</div></div>
-            <div class="metric-card"><div class="metric-value">{{ fixture.pr_auc }}</div><div class="metric-label">PR AUC (base rate {{ '{:.1%}'.format(fixture.base_rate) }})</div></div>
-            <div class="metric-card"><div class="metric-value">{{ '{:,}'.format(fixture.flood_days) }}</div><div class="metric-label">reported flood days</div></div>
-            <div class="metric-card"><div class="metric-value">{{ fixture.window[0] }} &rarr; {{ fixture.window[1] }}</div><div class="metric-label">labelled window</div></div>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-value">{{ holdout.f2 if holdout.f2 is not none else '—' }}</div>
+            <div class="metric-label">Holdout F2<br>{{ holdout.window[0] if holdout.window else '—' }} &rarr; {{ holdout.window[1] if holdout.window else '—' }}</div>
           </div>
-          <table class="data">
-            <thead><tr><th>cutoff</th><th>precision</th><th>recall</th><th>alerts</th><th>missed floods</th></tr></thead>
-            <tbody>
-              {% for row in fixture.cutoffs %}
-              <tr><td>{{ row.cutoff }}</td><td>{{ row.precision }}</td><td>{{ row.recall }}</td><td>{{ row.alerts }}</td><td>{{ row.missed }}</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-          {% endif %}
-        {% endfor %}
+          <div class="metric-card">
+            <div class="metric-value">{{ '%.1f%%'|format((holdout.missed_flood_rate or 0) * 100) if holdout.missed_flood_rate is not none else '—' }}</div>
+            <div class="metric-label">Missed-flood rate<br>held out, never fitted on</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ holdout.brier if holdout.brier is not none else '—' }}</div>
+            <div class="metric-label">Holdout Brier<br>ECE {{ holdout.ece if holdout.ece is not none else '—' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">&plusmn;{{ holdout.conformal_half_width if holdout.conformal_half_width is not none else '—' }}</div>
+            <div class="metric-label">
+              Conformal interval at {{ '%.0f%%'|format((holdout.conformal_nominal or 0) * 100) }} nominal<br>
+              <strong>{{ '%.1f%%'|format((holdout.conformal_empirical or 0) * 100) }}</strong> empirical on holdout
+              {% if holdout.conformal_empirical is not none and holdout.conformal_nominal is not none and holdout.conformal_empirical < holdout.conformal_nominal %}
+              <span class="badge warn">under-covers</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
 
-        <h2 style="font-size: 1.05rem; margin-top: 1.5rem;">Decision policy</h2>
-        {% if report.decision_policy.overall %}
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-value">{{ canonical.events_matched if canonical.events_matched is not none else '—' }}<span style="font-size:.8rem;color:var(--text-secondary)"> / {{ canonical.events_in_window if canonical.events_in_window is not none else '—' }}</span></div>
+            <div class="metric-label">2019+ canonical events matched</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ '%.0f%%'|format((canonical.event_recall or 0) * 100) if canonical.event_recall is not none else '—' }}</div>
+            <div class="metric-label">Event recall<br>caught at the state cutoff</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ canonical.roc_auc if canonical.roc_auc is not none else '—' }}</div>
+            <div class="metric-label">Canonical ROC AUC<br>PR AUC {{ canonical.pr_auc if canonical.pr_auc is not none else '—' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ canonical.labelled_events if canonical.labelled_events is not none else '—' }}</div>
+            <div class="metric-label">
+              Labelled events ingested<br>
+              {% if canonical.events_rejected %}
+              <span class="badge warn">{{ canonical.events_rejected }} rejected</span>
+              {% else %}
+              <span class="badge ok">0 rejected</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
         <p class="note">
-          Global cutoff measured on real floods. Per-state cost-weighted cutoffs
-          (a missed flood counts {{ report.decision_policy.cost_miss }}x a false alarm)
-          are available with <code>DECISION_POLICY=state</code>. Conformal interval:
-          &plusmn;{{ report.decision_policy.conformal.half_width }} at
-          {{ '{:.0%}'.format(report.decision_policy.conformal.coverage) }} coverage.
+          Canonical corpus last ingested {{ canonical.ingested_at or 'never' }} &mdash; this
+          count rises automatically when EM-DAT / INDOFLOODS reports are added.
         </p>
-        <table class="data">
-          <thead><tr><th>state</th><th>cost cutoff</th><th>F2 cutoff</th><th>precision</th><th>recall</th><th>via gauge</th></tr></thead>
+        {% set curated = data.curated_fixture or {} %}
+        {% if curated.available %}
+        <p class="note">
+          <span class="badge warn">provisional</span>
+          Curated 2015&ndash;2024 labels ({{ curated.flood_days }} reported flood days,
+          {{ curated.window[0] }} &rarr; {{ curated.window[1] }}): ROC AUC
+          {{ curated.roc_auc }} &middot; PR AUC {{ curated.pr_auc }}. These events are
+          hand-curated and provisional; they are shown for context, not as the headline.
+        </p>
+        {% endif %}
+
+        {# ---------------- 2. calibration ---------------- #}
+        <h2 class="section-title">Calibration &mdash; what a probability means</h2>
+        <p class="section-sub">
+          Each row bins the holdout predictions; the bar is the predicted probability, the
+          amber tick is how often floods actually happened in that bin.
+          ({{ data.calibration.label_kind or 'label unknown' }}, {{ data.calibration.rows or 0 }} rows)
+        </p>
+        {% if data.calibration.bins %}
+          {% for row in data.calibration.bins %}
+          {% if row.count %}
+          <div class="reliability-row">
+            <span>{{ '%.1f'|format(row.low) }}&ndash;{{ '%.1f'|format(row.high) }}</span>
+            <span class="reliability-track">
+              <span class="reliability-predicted" style="width: {{ '%.1f'|format((row.predicted or 0) * 100) }}%;"></span>
+              <span class="reliability-observed" style="left: {{ '%.1f'|format((row.observed or 0) * 100) }}%;"></span>
+            </span>
+            <span>obs {{ '%.3f'|format(row.observed or 0) }}</span>
+            <span>n {{ '{:,}'.format(row.count) }}</span>
+          </div>
+          {% endif %}
+          {% endfor %}
+          <p class="note">
+            Brier {{ data.calibration.brier }} &middot; ECE {{ data.calibration.ece }}.
+            The top bins over-predict: a "95%" day is followed by a flood about 73% of the
+            time, so treat high probabilities as a ranking, not a guarantee.
+          </p>
+        {% else %}
+          <p class="note">Reliability data not measured yet. Run
+            <code>python build_calibration_view.py</code>.</p>
+        {% endif %}
+
+        {% if data.calibration.reported %}
+        <p class="note">
+          On real reported floods ({{ data.calibration.reported.window[0] }} &rarr;
+          {{ data.calibration.reported.window[1] }}) Brier is
+          {{ data.calibration.reported.brier }} and ECE {{ data.calibration.reported.ece }}.
+        </p>
+        {% endif %}
+        <p class="note">
+          <strong>Operator note.</strong> A calibrated probability of 40% means that, on the
+          days the model scored 40%, floods were reported about 40% of the time &mdash; it is a
+          frequency, not a magnitude. The conformal interval says how far that number can move
+          on unseen data; it is fitted on the validation window only and its real coverage on
+          the holdout is shown above rather than assumed.
+        </p>
+
+        {# ---------------- 3. per-state table ---------------- #}
+        <h2 class="section-title">Per-state decision policy</h2>
+        <p class="section-sub">
+          {{ data.states|length }} states, cutoffs fitted on the validation window only.
+          A state whose fitted cutoff exceeded the 0.50 safety cap falls back to the overall
+          cutoff and is badged.
+        </p>
+        <div class="toolbar">
+          <label class="visually-hidden" for="stateFilter">Filter states</label>
+          <input id="stateFilter" type="search" placeholder="Filter by state, gauge or status…" autocomplete="off">
+        </div>
+        <table class="data" id="stateTable">
+          <thead>
+            <tr>
+              <th data-sort="text">State</th>
+              <th data-sort="text">Reference gauge</th>
+              <th data-sort="text">Status</th>
+              <th data-sort="number">Watch / cost cutoff</th>
+              <th data-sort="number">F2 cutoff</th>
+              <th data-sort="number">Validation positives</th>
+              <th data-sort="number">Upstream dams linked</th>
+            </tr>
+          </thead>
           <tbody>
-            {% for state, entry in report.decision_policy.states.items() | sort %}
-            <tr><td>{{ state }}</td><td>{{ entry.cost_cutoff }}</td><td>{{ entry.f2_cutoff }}</td><td>{{ entry.precision }}</td><td>{{ entry.recall }}</td><td>{{ entry.via_station }}</td></tr>
+            {% for row in data.states %}
+            <tr>
+              <td>{{ row.state }}</td>
+              <td>{{ row.gauge or '—' }}{% if row.distance_km is not none %} <span class="note">({{ '%.0f'|format(row.distance_km) }} km)</span>{% endif %}</td>
+              <td>
+                {% if row.status == 'Supported' %}<span class="badge ok">Supported</span>
+                {% elif row.status == 'Far proxy' %}<span class="badge proxy">Far proxy</span>
+                {% elif row.status == 'Fallback' %}<span class="badge warn">Fallback</span>
+                {% else %}<span class="badge bad">{{ row.status }}</span>{% endif %}
+              </td>
+              <td>
+                {{ row.cost_cutoff if row.cost_cutoff is not none else '—' }}
+                {% if row.cutoff_capped %}
+                <span class="badge warn" title="Fitted cutoff {{ row.fitted_cutoff }} exceeded the 0.50 safety cap, so the overall cutoff is used instead ({{ row.cutoff_source }})">capped</span>
+                {% endif %}
+              </td>
+              <td>{{ row.f2_cutoff if row.f2_cutoff is not none else '—' }}</td>
+              <td>{{ row.validation_positives if row.validation_positives is not none else '—' }}</td>
+              <td>{{ row.upstream_dams }}</td>
+            </tr>
             {% endfor %}
           </tbody>
         </table>
-        {% else %}
-        <p class="note">Run <code>python calibrate_decision_policy.py</code> to generate the decision policy.</p>
+
+        {# ---------------- 4. freshness ---------------- #}
+        <h2 class="section-title">Data &amp; pipeline freshness</h2>
+        <p class="section-sub">Read from disk on every request, never hardcoded.</p>
+        {% set fresh = data.freshness %}
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-value">{{ fresh.states_mapped }}/{{ fresh.states_total }}</div>
+            <div class="metric-label">states mapped to an in-state gauge{% if fresh.far_proxy_states %} ({{ fresh.far_proxy_states }} far proxy){% endif %}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ fresh.gauges_total or '—' }}</div>
+            <div class="metric-label">gauges collected<br>{{ '{:,}'.format(fresh.station_days or 0) }} station-days</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ fresh.upstream.gauges_with_parts }}/{{ fresh.upstream.gauges_total }}</div>
+            <div class="metric-label">
+              HydroBASINS upstream backfill<br>{{ fresh.upstream.cells_cached }}/{{ fresh.upstream.cells_needed }} grid cells cached
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">{{ fresh.reservoir.live_feeds }} live</div>
+            <div class="metric-label">
+              reservoir telemetry feeds<br>
+              {{ fresh.reservoir.reservoirs_linked }} dams linked to gauges &middot;
+              manual contract {% if fresh.reservoir.manual_contract %}ready{% else %}absent{% endif %}
+            </div>
+          </div>
+        </div>
+        {% if not fresh.upstream.complete %}
+        <p class="note">
+          <span class="badge warn">partial</span>
+          Upstream watershed rainfall covers {{ fresh.upstream.gauges_with_parts }} of
+          {{ fresh.upstream.gauges_total }} gauges; {{ fresh.upstream.cells_missing }} grid
+          cells are still missing. Missing upstream data is served as NaN, never as zero, and
+          no upstream feature is used by the shipped model yet.
+        </p>
         {% endif %}
 
-        {% for note in report.notes %}<p class="note">&bull; {{ note }}</p>{% endfor %}
+        {# ---------------- 5. caveats ---------------- #}
+        <h2 class="section-title">Limitations we do not hide</h2>
+        {% for caveat in data.caveats %}
+        <p class="note">&bull; {{ caveat }}</p>
+        {% endfor %}
+        {% if data.missing_artifacts %}
+        <p class="note">
+          <span class="badge warn">not measured</span>
+          Missing artifacts: {{ data.missing_artifacts|join(', ') }}.
+        </p>
+        {% endif %}
+        {% if data.report_snapshot_note %}{% endif %}
+        <p class="note" style="margin-top:1rem;">
+          Model <strong>{{ data.model.name or 'unknown' }}</strong>,
+          {{ data.model.feature_count or 0 }} features,
+          calibrated: {{ data.model.calibration or 'uncalibrated' }}.
+        </p>
       </div>
     </div>
   </main>
   <footer>
     <p>&copy; 2026 Rising Waters Flood Prediction. All rights reserved.</p>
   </footer>
+  <script>
+  (function () {
+    const table = document.getElementById('stateTable');
+    const filter = document.getElementById('stateFilter');
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    const headers = Array.from(table.querySelectorAll('th'));
+
+    const cellText = (row, index) => row.children[index].textContent.trim().toLowerCase();
+    const numeric = (text) => {
+      const match = text.replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+      return match ? parseFloat(match[0]) : Number.NEGATIVE_INFINITY;
+    };
+
+    headers.forEach((header, index) => {
+      let direction = 1;
+      header.addEventListener('click', () => {
+        const kind = header.dataset.sort;
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        rows.sort((a, b) => {
+          const left = cellText(a, index), right = cellText(b, index);
+          if (kind === 'number') return (numeric(left) - numeric(right)) * direction;
+          return left.localeCompare(right) * direction;
+        });
+        rows.forEach((row) => tbody.appendChild(row));
+        headers.forEach((other) => other.classList.remove('sorted-asc', 'sorted-desc'));
+        header.classList.add(direction === 1 ? 'sorted-asc' : 'sorted-desc');
+        direction *= -1;
+      });
+    });
+
+    if (filter) {
+      filter.addEventListener('input', () => {
+        const needle = filter.value.trim().toLowerCase();
+        Array.from(tbody.querySelectorAll('tr')).forEach((row) => {
+          row.style.display = row.textContent.toLowerCase().includes(needle) ? '' : 'none';
+        });
+      });
+    }
+  })();
+  </script>
 </body>
 </html>

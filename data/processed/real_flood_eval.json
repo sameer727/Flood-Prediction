@@ -1,0 +1,267 @@
+{
+  "windows": {
+    "2019+ matched real floods": {
+      "window": [
+        "2019-01-01",
+        "2024-12-31"
+      ],
+      "events_in_window": 15,
+      "events_imprecise_excluded": 0,
+      "events_matched": 15,
+      "events_unmatched": [],
+      "unmatched_count": 0,
+      "metrics": {
+        "roc_auc": 0.921,
+        "pr_auc": 0.093,
+        "rows": 18700,
+        "positive_rows": 225,
+        "background_rows": 18475,
+        "events": 15,
+        "events_caught": 12,
+        "event_recall": 0.8,
+        "event_recall_lead_0": 0.8,
+        "at_global_cutoff": {
+          "cutoff": 0.022,
+          "brier": 0.0351,
+          "ece": 0.0485,
+          "f2": 0.2261,
+          "missed_flood_rate": 0.1067,
+          "precision": 0.057,
+          "recall": 0.893,
+          "alerts": 3544
+        },
+        "global_cutoff": 0.022,
+        "per_state": {
+          "Andhra Pradesh": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 6,
+            "alerted_days": 6,
+            "mean_probability_on_flood_days": 0.196,
+            "cutoff": 0.022
+          },
+          "Assam": {
+            "events": 4,
+            "events_caught": 4,
+            "event_recall": 1.0,
+            "flood_days": 145,
+            "alerted_days": 83,
+            "mean_probability_on_flood_days": 0.503,
+            "cutoff": 0.422
+          },
+          "Bihar": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 27,
+            "alerted_days": 19,
+            "mean_probability_on_flood_days": 0.049,
+            "cutoff": 0.017
+          },
+          "Himachal Pradesh": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 7,
+            "alerted_days": 2,
+            "mean_probability_on_flood_days": 0.249,
+            "cutoff": 0.336
+          },
+          "Karnataka": {
+            "events": 1,
+            "events_caught": 0,
+            "event_recall": 0.0,
+            "flood_days": 2,
+            "alerted_days": 0,
+            "mean_probability_on_flood_days": 0.018,
+            "cutoff": 0.018
+          },
+          "Kerala": {
+            "events": 3,
+            "events_caught": 3,
+            "event_recall": 1.0,
+            "flood_days": 19,
+            "alerted_days": 16,
+            "mean_probability_on_flood_days": 0.648,
+            "cutoff": 0.31
+          },
+          "Maharashtra": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 8,
+            "alerted_days": 8,
+            "mean_probability_on_flood_days": 0.478,
+            "cutoff": 0.06
+          },
+          "Sikkim": {
+            "events": 1,
+            "events_caught": 0,
+            "event_recall": 0.0,
+            "flood_days": 3,
+            "alerted_days": 0,
+            "mean_probability_on_flood_days": 0.018,
+            "cutoff": 0.022
+          },
+          "Telangana": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 6,
+            "alerted_days": 3,
+            "mean_probability_on_flood_days": 0.257,
+            "cutoff": 0.021
+          },
+          "Uttarakhand": {
+            "events": 1,
+            "events_caught": 0,
+            "event_recall": 0.0,
+            "flood_days": 2,
+            "alerted_days": 0,
+            "mean_probability_on_flood_days": 0.012,
+            "cutoff": 0.022
+          }
+        },
+        "missed_events": [
+          {
+            "event_id": "curated:2021-02-07:uttarakhand",
+            "state": "Uttarakhand",
+            "start": "2021-02-07",
+            "station": "Rishikesh",
+            "peak_probability": 0.012
+          },
+          {
+            "event_id": "curated:2022-09-05:karnataka",
+            "state": "Karnataka",
+            "start": "2022-09-05",
+            "station": "Bengaluru",
+            "peak_probability": 0.018
+          },
+          {
+            "event_id": "curated:2023-10-04:sikkim",
+            "state": "Sikkim",
+            "start": "2023-10-04",
+            "station": "Gangtok",
+            "peak_probability": 0.019
+          }
+        ]
+      }
+    },
+    "2022-07-25 -> 2024-12-31 (strict holdout)": {
+      "window": [
+        "2022-07-25",
+        "2024-12-31"
+      ],
+      "events_in_window": 7,
+      "events_imprecise_excluded": 0,
+      "events_matched": 7,
+      "events_unmatched": [],
+      "unmatched_count": 0,
+      "metrics": {
+        "roc_auc": 0.939,
+        "pr_auc": 0.154,
+        "rows": 4476,
+        "positive_rows": 78,
+        "background_rows": 4398,
+        "events": 7,
+        "events_caught": 5,
+        "event_recall": 0.714,
+        "event_recall_lead_0": 0.714,
+        "at_global_cutoff": {
+          "cutoff": 0.022,
+          "brier": 0.0362,
+          "ece": 0.0443,
+          "f2": 0.3142,
+          "missed_flood_rate": 0.1026,
+          "precision": 0.087,
+          "recall": 0.897,
+          "alerts": 802
+        },
+        "global_cutoff": 0.022,
+        "per_state": {
+          "Andhra Pradesh": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 6,
+            "alerted_days": 6,
+            "mean_probability_on_flood_days": 0.196,
+            "cutoff": 0.022
+          },
+          "Assam": {
+            "events": 2,
+            "events_caught": 2,
+            "event_recall": 1.0,
+            "flood_days": 57,
+            "alerted_days": 32,
+            "mean_probability_on_flood_days": 0.526,
+            "cutoff": 0.422
+          },
+          "Himachal Pradesh": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 7,
+            "alerted_days": 2,
+            "mean_probability_on_flood_days": 0.249,
+            "cutoff": 0.336
+          },
+          "Karnataka": {
+            "events": 1,
+            "events_caught": 0,
+            "event_recall": 0.0,
+            "flood_days": 2,
+            "alerted_days": 0,
+            "mean_probability_on_flood_days": 0.018,
+            "cutoff": 0.018
+          },
+          "Kerala": {
+            "events": 1,
+            "events_caught": 1,
+            "event_recall": 1.0,
+            "flood_days": 3,
+            "alerted_days": 3,
+            "mean_probability_on_flood_days": 0.947,
+            "cutoff": 0.31
+          },
+          "Sikkim": {
+            "events": 1,
+            "events_caught": 0,
+            "event_recall": 0.0,
+            "flood_days": 3,
+            "alerted_days": 0,
+            "mean_probability_on_flood_days": 0.018,
+            "cutoff": 0.022
+          }
+        },
+        "missed_events": [
+          {
+            "event_id": "curated:2022-09-05:karnataka",
+            "state": "Karnataka",
+            "start": "2022-09-05",
+            "station": "Bengaluru",
+            "peak_probability": 0.018
+          },
+          {
+            "event_id": "curated:2023-10-04:sikkim",
+            "state": "Sikkim",
+            "start": "2023-10-04",
+            "station": "Gangtok",
+            "peak_probability": 0.019
+          }
+        ]
+      }
+    }
+  },
+  "diagnostics": {
+    "canonical_file": "data\\processed\\flood_events_canonical.csv",
+    "events_loaded": 15,
+    "events_imprecise_excluded": 0,
+    "exact_only": true,
+    "lead_days": 1,
+    "policy_fitted_on": "validation window only (read from decision_policy.json)",
+    "stations_scored": 30,
+    "station_days_scored": 106920
+  }
+}

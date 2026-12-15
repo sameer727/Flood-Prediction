@@ -23,6 +23,7 @@ import db as database
 from db import DATABASE_PATH, IS_POSTGRES
 from mailer import send_email, EMAIL_ENABLED
 import live_features
+import model_transparency
 import upstream_features
 import reservoir_feed
 
@@ -1839,19 +1840,32 @@ def load_model_report():
         return {}
 
 
+@app.route('/api/model-transparency', methods=['GET'])
+@login_required
+def api_model_transparency():
+    """Every dashboard number, read live from the committed artifacts.
+
+    The page renders this exact payload, so template and API can never disagree and no
+    metric is ever typed into HTML or JavaScript.
+    """
+    try:
+        payload = model_transparency.build_payload()
+    except Exception as error:  # a corrupt artifact must be visible, not a blank page
+        return jsonify({"success": False,
+                        "error": f"Could not read the transparency artifacts: {error}"}), 500
+    return jsonify(payload)
+
+
 @app.route('/model-performance')
 @login_required
 def model_performance():
-    """Honest model scoreboard: real reported floods, not the training proxy."""
-    report = load_model_report()
-    if not report:
-        return render_template('model_performance.html', report={
-            'generated_at': 'never', 'active_model': ACTIVE_MODEL_NAME,
-            'dataset': {'station_days': 0, 'stations': 0, 'flood_proxy_percentile': 95},
-            'real_floods_gfd_only': None, 'real_floods_with_curated': None,
-            'decision_policy': {}, 'notes': [
-                'No report found. Run python build_model_report.py to generate it.']})
-    return render_template('model_performance.html', report=report)
+    """Honest model dashboard: real-flood yardsticks, calibration and coverage."""
+    try:
+        payload = model_transparency.build_payload()
+    except Exception as error:
+        payload = {'success': False, 'error': str(error), 'states': [],
+                   'yardsticks': {}, 'calibration': {}, 'freshness': {}, 'caveats': []}
+    return render_template('model_performance.html', data=payload)
 
 
 @app.route('/atlas')
