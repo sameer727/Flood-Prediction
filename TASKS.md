@@ -78,3 +78,13 @@ before any build runs. vercel.json is now minimal (`$schema` + `regions`) and
 
 The earlier "69.5% reduction" compared a local measurement with the hosted 919.60 MB. The
 defensible figure is local-to-local: 723.7 -> 280.3 MB, 61.3%. Hosted size remains unmeasured.
+
+## Deployment outcome (verified)
+
+Commit `ab868ad` deployed successfully: GitHub's Vercel status reports `success`, created 36 s
+after the push. It differs from the failing `c9a60bb` only in `vercel.json`, which confirms the
+`functions` / `maxDuration` block was the cause of the 5-6 second failures.
+
+Still unverified, and honestly labelled as such: the hosted function size (needs an authenticated
+`vercel inspect`) and any live route (the project answers every URL with Vercel's
+deployment-protection SSO page). Neither can be resolved from this environment.

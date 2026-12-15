@@ -1,9 +1,16 @@
 # Deploying RisingWaters on Vercel
 
-Status: two deployment failures have now been diagnosed and fixed. **No Vercel build has been
-run from this environment** — no deployment credentials exist here, so the hosted function size
-is still unmeasured. Everything labelled *measured* was measured locally with real Linux wheels;
-everything labelled *owner step* requires your account.
+Status: **the Vercel build succeeds** as of commit `ab868ad` — Vercel's own status for that commit
+is `success` ("Deployment has completed", 36 s after the push). Three separate causes were found
+and fixed, and the third one is confirmed by the contrast between the last failing commit and the
+first succeeding one.
+
+Two things are still not verified, and neither can be from here:
+
+* the **hosted function size**, because the build log needs an authenticated
+  `vercel inspect` (no deployment token exists in this environment);
+* **live route behaviour**, because every URL for this project answers with Vercel's
+  deployment-protection SSO page (see "Deployment protection" below).
 
 ### Deployment history (evidence from GitHub commit statuses)
 
@@ -12,6 +19,8 @@ everything labelled *owner step* requires your account.
 | `05dd7d7` | failed, `LAMBDA_SIZE_EXCEEDED` 919.60 MB | one requirements.txt installed everything |
 | `0a8d93d`, `5081db9` | failed | the bundle was still over the limit |
 | `50d88f6` | failed **5 seconds** after the push | *not* a size failure: the function could not be imported |
+| `c9a60bb` | failed **6 seconds** after the push | import crash fixed, so the `functions` block was the remaining suspect |
+| `ab868ad` | **success**, 36 s | only `vercel.json` changed vs `c9a60bb`: minimal config deploys |
 
 A five-second failure cannot be a dependency install.
 
@@ -21,12 +30,12 @@ A five-second failure cannot be a dependency install.
 can always import the app. Verified with
 `tests/test_deployment.py::test_vercel_build_import_never_raises`.
 
-**Cause 2 (fixed, hypothesis stated as such):** `c9a60bb` fixed cause 1 and still failed in
-6 seconds, so the remaining change from the same series is the `vercel.json` I introduced in
+**Cause 2 (confirmed by the successful deploy):** `c9a60bb` fixed cause 1 and still failed in
+6 seconds, so the remaining change from the same series was the `vercel.json` introduced in
 `50d88f6`: a `functions` block with `excludeFiles` and `maxDuration: 60`. Those properties are
-validated against the account plan at deploy time (a 60 s duration is not available on every
-plan), which fails before any build starts - exactly the 5-6 second signature. I cannot read the
-deployment log to confirm, so the configuration is now reduced to the minimum that cannot be
+validated against the account plan at deploy time, before any build starts - exactly the 5-6
+second signature. The evidence is now direct: `ab868ad` differs from the failing `c9a60bb` **only**
+by that reduction, and it deployed successfully. The configuration is the minimum that cannot be
 rejected for plan reasons:
 
 ```json
@@ -98,6 +107,30 @@ python deploy/build_bundle_audit.py --check   # fails above 500 MB, warns above 
 * **`/api/predict`** labels its units: `probability` is a percentage (`1.5` means 1.5%) while
   `decision_threshold` is a fraction, with `probability_fraction`, `decision_threshold_percent`,
   `probability_unit` and `conformal_unit` added so a client cannot compare the two by accident.
+
+### Deployment protection (blocks live verification)
+
+Every URL for this project currently returns Vercel's SSO page instead of the app, including the
+production alias:
+
+```
+https://flood-prediction-sameerkumar04022006-2419s-projects.vercel.app/healthz   -> Vercel login page
+https://flood-prediction-git-main-sameerkumar04022006-2419s-projects.vercel.app   -> Vercel login page
+https://flood-prediction.vercel.app/healthz                                      -> 404 (not this project)
+```
+
+That is a project setting, not an application fault: **Settings -> Deployment Protection**. For a
+public site, set Vercel Authentication to "Standard Protection" (previews only) or disabled for
+Production. Until that changes, no route on the live deployment can be verified — including
+`/readyz`, which is the endpoint that would tell you whether `DATABASE_URL` and `SECRET_KEY` are
+configured.
+
+To verify once it is reachable:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://<your-alias>/healthz   # expect 200
+curl -s https://<your-alias>/readyz | python -m json.tool               # expect status=ready
+```
 
 ### Degraded-but-honest production contract
 
@@ -208,4 +241,6 @@ build exceeds 500 MB, the first lever is `scipy`/`pandas` (171 MB combined), not
 | Production without `DATABASE_URL` gives `/readyz` 503 and DB routes 503 | PASS |
 | `/api/predict` unit labels agree with the threshold comparison | PASS |
 | `vercel.json` reduced to a minimal, unverifiable-property-free form | PASS |
-| Actual `vercel build` | **BLOCKED** — no deployment token in this environment |
+| Hosted deployment | **PASS** — commit `ab868ad`, Vercel state `success` |
+| Hosted function size | **NOT MEASURED** — needs `vercel inspect` with a token |
+| Live routes / auth / PostgreSQL persistence | **BLOCKED** — deployment protection returns the SSO page |
