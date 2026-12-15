@@ -18,7 +18,10 @@ Safety:
   registration or prediction does not collide;
 * a row whose primary key collides with an existing row of another account is NEVER dropped
   silently: conflicts are counted and reported;
-* a single transaction: a failure leaves the target untouched.
+* a single transaction: a failure leaves the target untouched;
+* everything is set-based: presence keys are read once per table and rows go in chunked
+  multi-row INSERTs, because a row-at-a-time loop over a serverless database is hundreds of
+  network round-trips and times the function out.
 """
 import argparse
 import os
@@ -30,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
-CODE_VERSION = 'legacy-import-v8'
+CODE_VERSION = 'legacy-import-v9'
 
 # order matters: parents before children (foreign keys)
 TABLES = (
@@ -54,6 +57,9 @@ PRIMARY_KEYS = {
     'predictions': 'Prediction_ID',
     'alert_subscriptions': 'Alert_ID',
 }
+
+# rows per multi-row INSERT: keeps the bound-parameter count far below the protocol limit
+CHUNK = 400
 
 
 def open_target(url):
@@ -95,16 +101,45 @@ def fetch_source(source, table):
     return columns, rows
 
 
-def already_present(connection, is_postgres, table, columns, row):
+def _normalise(value):
+    return value.lower() if isinstance(value, str) else value
+
+
+def existing_keys(connection, table):
+    """Every natural key already in the target, fetched in ONE query and normalised.
+
+    The set is what the row loop checks membership against; per-row SELECTs would cost one
+    network round-trip per row and time a serverless function out.
+    """
     key = NATURAL_KEYS[table]
-    idx = [columns.index(k) for k in key]
-    where = ' AND '.join(
-        f'lower({k}) = lower(?)' if k == 'Email' else f'{k} = ?' for k in key)
-    if is_postgres:
-        where = where.replace('?', '%s')
-    params = tuple(row[i] for i in idx)
-    return connection.execute(
-        f'SELECT 1 FROM {table} WHERE {where} LIMIT 1', params).fetchone() is not None
+    rows = connection.execute(f'SELECT {", ".join(key)} FROM {table}').fetchall()
+    if len(key) == 1:
+        return {_normalise(r[0]) for r in rows}
+    return {tuple(_normalise(v) for v in r) for r in rows}
+
+
+def insert_rows(connection, is_postgres, table, columns, rows):
+    """Insert rows in chunked multi-row statements; return how many actually landed.
+
+    ON CONFLICT DO NOTHING / INSERT OR IGNORE keeps a re-run harmless, and the returned count
+    (RETURNING 1 on PostgreSQL, total_changes on SQLite) is what exposes silent key conflicts.
+    """
+    inserted = 0
+    row_placeholder = '(' + ', '.join('%s' if is_postgres else '?' for _ in columns) + ')'
+    for start in range(0, len(rows), CHUNK):
+        chunk = rows[start:start + CHUNK]
+        values_clause = ', '.join([row_placeholder] * len(chunk))
+        sql = f'INSERT INTO {table} ({", ".join(columns)}) VALUES {values_clause}'
+        flat = [v for row in chunk for v in row]
+        if is_postgres:
+            sql += ' ON CONFLICT DO NOTHING RETURNING 1'
+            inserted += len(connection.execute(sql, flat).fetchall())
+        else:
+            sql = sql.replace('INSERT INTO', 'INSERT OR IGNORE INTO', 1)
+            before = connection.total_changes
+            connection.execute(sql, flat)
+            inserted += connection.total_changes - before
+    return inserted
 
 
 def reset_sequence(connection, table, column):
@@ -162,14 +197,14 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     # A dry run against a sqlite file that does not exist yet must not create it just to
     # report that every row would be inserted.
     if not apply and not target_exists:
+        out(f'{"table":<22}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
         for table in TABLES:
-            columns, rows = fetch_source(source, table)
-            out(f'{"table":<20}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
-            out(f'{table:<20}{len(rows):>8}{len(rows):>9}{0:>9}{"(dry run)":>10}')
+            _columns, rows = fetch_source(source, table)
+            out(f'{table:<22}{len(rows):>8}{len(rows):>9}{0:>9}{"(dry run)":>10}')
         out('')
         out('dry run: target does not exist yet; every row would be inserted.')
         source.close()
-        return {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0}
+        return {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
 
     target, is_pg = open_target(target_url)
     if is_pg:
@@ -188,6 +223,7 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     finally:
         database.IS_POSTGRES, database.DATABASE_READY = previous
 
+    keys = {table: existing_keys(target, table) for table in TABLES}
     plan = []
     for table in TABLES:
         columns, rows = fetch_source(source, table)
@@ -196,50 +232,33 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
         missing = [c for c in columns if c.lower() not in available]
         if missing:
             out(f'  ! {table}: target has no column(s) {missing}; they are left empty')
-        plan.append((table, usable, rows))
-
-    out(f'{"table":<20}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
-    totals = {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
-    for table, columns, rows in plan:
-        insertable = []
-        present = 0
+        key_indexes = [columns.index(k) for k in NATURAL_KEYS[table]]
+        present_rows, insertable = [], []
         for row in rows:
-            if already_present(target, is_pg, table, columns, row):
-                present += 1
-            else:
-                insertable.append(row)
-        totals['source'] += len(rows)
+            value = tuple(_normalise(row[i]) for i in key_indexes)
+            (present_rows if value in keys[table] else insertable).append(row)
+        plan.append((table, usable, insertable, len(present_rows), len(rows)))
+
+    out(f'{"table":<22}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
+    totals = {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
+    for table, columns, insertable, present, source_count in plan:
+        totals['source'] += source_count
         totals['present'] += present
         totals['copy'] += len(insertable)
 
         inserted = 0
         if apply and insertable:
-            placeholders = ', '.join('%s' if is_pg else '?' for _ in columns)
-            sql = f'INSERT INTO {table} ({", ".join(columns)}) VALUES ({placeholders})'
-            if is_pg:
-                sql += ' ON CONFLICT DO NOTHING'
-            else:
-                sql = sql.replace('INSERT INTO', 'INSERT OR IGNORE INTO', 1)
-            before = target.total_changes if not is_pg else None
-            for row in insertable:
-                cursor = target.execute(sql, tuple(row[:len(columns)]))
-                affected = cursor.rowcount
-                inserted += affected if affected is not None and affected > 0 else 0
-            if is_pg:
-                inserted_total = inserted
-            else:
-                inserted_total = target.total_changes - before
-            conflicts = len(insertable) - inserted_total
+            inserted = insert_rows(target, is_pg, table, columns, insertable)
+            conflicts = len(insertable) - inserted
             if conflicts:
                 # A primary-key collision means an existing row of another account already owns
                 # this id. Never silently drop data: name it and let the operator decide.
                 out(f'  ! {table}: {conflicts} row(s) skipped on a key conflict')
             totals['conflicts'] += conflicts
-            inserted = inserted_total
             if is_pg:
                 reset_sequence(target, table, PRIMARY_KEYS[table])
         totals['inserted'] += inserted
-        out(f'{table:<20}{len(rows):>8}{len(insertable):>9}{present:>9}'
+        out(f'{table:<22}{source_count:>8}{len(insertable):>9}{present:>9}'
             f'{"(dry run)" if not apply else inserted:>10}')
 
     if apply:
