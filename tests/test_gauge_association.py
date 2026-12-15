@@ -17,6 +17,9 @@ if ROOT not in sys.path:
 
 import gauge_association as ga
 
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
+
 LAT0, LON0 = 25.0, 85.0
 
 

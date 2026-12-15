@@ -1,4 +1,5 @@
 """Check saved model compatibility through the application's prediction endpoint."""
+import pytest
 import unittest
 
 import numpy as np
@@ -6,6 +7,9 @@ import pandas as pd
 
 import app as application
 from train_improved import FEATURES
+
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
 
 
 class ModelIntegrationTests(unittest.TestCase):

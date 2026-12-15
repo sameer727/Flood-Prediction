@@ -24,6 +24,9 @@ os.environ['RATE_LIMIT_DISABLED'] = '1'
 import app as application
 import model_transparency
 
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
+
 POLICY = os.path.join(ROOT, 'data', 'dated', 'decision_policy.json')
 PROFILES = os.path.join(ROOT, 'data', 'dated', 'state_profiles.json')
 

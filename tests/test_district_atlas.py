@@ -22,6 +22,9 @@ import app as application
 import atlas_service
 import build_district_atlas as builder
 
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
+
 ARTIFACT = os.path.join(ROOT, 'data', 'atlas', 'india_admin_hierarchy.json.gz')
 
 pytestmark = pytest.mark.skipif(not os.path.exists(ARTIFACT),

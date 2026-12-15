@@ -9,6 +9,9 @@ import pytest
 import app
 import calibrate_decision_policy as policy
 
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
+
 
 POLICY_PATH = os.path.join(app.project_path('data', 'dated'), 'decision_policy.json')
 VALID_PAYLOAD = {

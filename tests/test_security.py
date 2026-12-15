@@ -1,7 +1,11 @@
 """Security regression tests: CSRF guard, headers, input validation, throttling."""
+import pytest
 import unittest
 
 import app as application
+
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
 
 
 class SecurityHeaderTests(unittest.TestCase):

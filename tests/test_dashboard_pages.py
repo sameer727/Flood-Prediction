@@ -1,5 +1,9 @@
 """Model-performance dashboard and the flood atlas pages."""
+import pytest
 import app
+
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
 
 
 def _client(role='Normal User'):

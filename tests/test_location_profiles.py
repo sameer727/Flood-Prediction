@@ -1,7 +1,11 @@
 """Region profiles: choosing a state must change the inputs and the prediction."""
+import pytest
 import unittest
 
 import app as application
+
+pytestmark = pytest.mark.usefixtures("seeded_database")
+
 
 FEATURE_KEYS = [
     'Annual_Rainfall', 'Seasonal_Rainfall', 'Cloud_Cover', 'Humidity', 'Temperature',
