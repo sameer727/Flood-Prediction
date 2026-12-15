@@ -58,3 +58,7 @@ data/atlas/*.json
 
 # Vercel CLI project link (contains project/org ids, not secrets)
 .vercel/
+
+# local caches and a stray literal from a botched variable expansion
+.pytest_cache/
+%SystemDrive%/
