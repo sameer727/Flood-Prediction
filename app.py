@@ -454,17 +454,56 @@ try:
 except Exception:
     state_encoder = None
 
-ACTIVE_MODEL_NAME = "Random Forest"
+ACTIVE_MODEL_NAME = "flood model"
 MODEL_METADATA = {}
 if os.path.exists(MODEL_META_PATH):
     try:
         with open(MODEL_META_PATH, 'r', encoding='utf-8') as _mf:
             MODEL_METADATA = json.load(_mf)
-            ACTIVE_MODEL_NAME = MODEL_METADATA.get('best_model', ACTIVE_MODEL_NAME)
     except Exception:
-        pass
-elif model is not None:
-    ACTIVE_MODEL_NAME = type(model).__name__
+        MODEL_METADATA = {}
+
+
+def describe_model(model_object, metadata):
+    """Name the model that is actually loaded.
+
+    The old code started from the literal string "Random Forest" and only replaced it when
+    model_meta.json carried ``best_model``. models/flood_model.pkl has been a sigmoid-calibrated
+    XGBoost for a long time, so pages that printed the name showed the wrong classifier. The
+    name now comes from the artifact: the recorded best_model first, then the estimator class.
+    """
+    recorded = (metadata or {}).get('best_model')
+    if recorded:
+        return str(recorded)
+
+    estimator = model_object
+    # CalibratedClassifierCV -> FrozenEstimator -> the real classifier
+    for _ in range(4):
+        wrapped = getattr(estimator, 'estimator', None)
+        if wrapped is None:
+            classifiers = getattr(estimator, 'calibrated_classifiers_', None)
+            if classifiers:
+                wrapped = getattr(classifiers[0], 'estimator', None)
+        if wrapped is None or wrapped is estimator:
+            break
+        estimator = wrapped
+
+    kind = type(estimator).__name__ if estimator is not None else ''
+    for needle, label in (('XGB', 'XGBoost'), ('RandomForest', 'Random Forest'),
+                          ('DecisionTree', 'Decision Tree'),
+                          ('GradientBoosting', 'Gradient Boosting')):
+        if needle in kind:
+            return label
+    return 'flood model'
+
+
+ACTIVE_MODEL_NAME = describe_model(model, MODEL_METADATA)
+
+
+@app.context_processor
+def inject_active_model_name():
+    """Templates must print the model that is loaded, not a hardcoded label."""
+    return {'active_model_name': ACTIVE_MODEL_NAME}
 
 # Schema bootstrap is deferred to the first request instead of running at import time: the
 # platform imports this module while building the function, and a build must never need a

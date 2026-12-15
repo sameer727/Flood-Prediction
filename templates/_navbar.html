@@ -15,9 +15,9 @@
         {% endif %}
         <a href="/history" class="{{ 'active' if request.path == '/history' else '' }}">History</a>
         <a href="/atlas" class="{{ 'active' if request.path == '/atlas' else '' }}">Atlas</a>
-        <a href="/model-performance" class="{{ 'active' if request.path == '/model-performance' else '' }}">Model</a>
         <a href="/profile" class="{{ 'active' if request.path == '/profile' else '' }}">Profile</a>
         {% if session['role'] == 'Admin' %}
+          <a href="/model-dashboard" class="{{ 'active' if request.path == '/model-dashboard' else '' }}">Model</a>
           <a href="/manage-users" class="{{ 'active' if request.path == '/manage-users' else '' }}">Manage Users</a>
         {% endif %}
         <a href="/logout">Logout</a>

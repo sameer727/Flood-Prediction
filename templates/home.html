@@ -30,7 +30,7 @@
         <aside class="hero-telemetry-card" aria-label="System telemetry summary">
           <div class="telemetry-card-top">
             <span style="display: inline-flex; align-items: center; gap: 8px; color: #f8fafc; font-weight: 600;">
-              <span class="live-dot"></span> Model: Random Forest
+              <span class="live-dot"></span> Model: {{ active_model_name }}
             </span>
             <span style="font-family: var(--font-mono); color: var(--accent-cyan);">Live</span>
           </div>
@@ -93,7 +93,7 @@
             <p>Click anywhere on the map or use your GPS to auto-fill weather and land height in one step.</p>
             <ul class="schema-list">
               <li><strong>Auto Weather &amp; Height:</strong> Pulls a 7-day forecast, rain averages, and your pin's elevation.</li>
-              <li><strong>Instant Flood Score:</strong> Predicts flood risk percentage using our trained Random Forest model.</li>
+              <li><strong>Instant Flood Score:</strong> Predicts flood risk percentage using our trained {{ active_model_name }} model.</li>
               <li><strong>What-If Checks:</strong> Test drain cleaning, dam gate opening, and downstream arrival times.</li>
               <li><strong>Safety Plan:</strong> Shows nearby shelters, emergency helplines, bus estimates, and a printable summary.</li>
             </ul>

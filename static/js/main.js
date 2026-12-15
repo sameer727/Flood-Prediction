@@ -432,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
         probValEl.textContent = `${data.probability}%`;
         barFill.style.width = `${data.probability}%`;
         confidenceEl.textContent = data.confidence;
-        modelEl.textContent = data.model_name || 'Random Forest';
+        modelEl.textContent = data.model_name || 'active model';
         explanationEl.textContent = data.explanation;
 
         // Animate Radial Gauge, Risk Tier & Lifeline Estimator

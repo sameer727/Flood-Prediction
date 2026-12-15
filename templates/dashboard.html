@@ -65,7 +65,7 @@
             <a href="/Predict" style="text-decoration: none; color: inherit;">
               <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(56, 189, 248, 0.25);">
                 <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-cyan);">Run Prediction</h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary);">Load weather telemetry and score flood probability with the Random Forest model.</p>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Load weather telemetry and score flood probability with the {{ active_model_name }} model.</p>
               </div>
             </a>
           {% endif %}
@@ -96,7 +96,7 @@
             <a href="/model-dashboard" style="text-decoration: none; color: inherit;">
               <div class="feature-box" style="padding: 1.25rem; height: 100%; border-color: rgba(16, 185, 129, 0.25);">
                 <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--accent-neon-green);">Model Metrics</h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary);">Compare Random Forest, XGBoost, and Decision Tree accuracy and feature weights.</p>
+                <p style="font-size: 0.85rem; color: var(--text-secondary);">Compare the candidate models and inspect their accuracy and feature weights.</p>
               </div>
             </a>
           {% endif %}
