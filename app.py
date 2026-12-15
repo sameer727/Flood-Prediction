@@ -2803,7 +2803,7 @@ def legacy_import():
     if not expected or not provided or not secrets.compare_digest(expected, provided):
         return jsonify({"success": False, "error": "not found"}), 404
     import migrate_legacy_data as legacy_migration
-    source = project_path('data', 'legacy', 'flood_prediction.db')
+    source = project_path('data', 'legacy', 'flood_data.bin')
     if not os.path.exists(source):
         return jsonify({"success": False, "error": "legacy file missing"}), 500
     url = os.environ.get('DATABASE_URL_UNPOOLED') or os.environ.get('DATABASE_URL', '')
