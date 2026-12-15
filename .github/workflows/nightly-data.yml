@@ -43,6 +43,34 @@ jobs:
           python derive_state_profiles.py
           python derive_station_thresholds.py
 
+      - name: "Reservoir telemetry - probe, ingest, link, features (guarded)"
+        id: reservoir
+        continue-on-error: true
+        run: |
+          # No free verifiable reservoir feed exists today, so this step records the
+          # exact status of every source, ingests whatever the manual drop-zone holds,
+          # rebuilds the HydroBASINS dam->gauge links and regenerates the features.
+          python reservoir_telemetry.py --probe | tee reservoir_probe.txt
+          python reservoir_telemetry.py | tee reservoir_ingest.txt
+          python reservoir_basin_link.py | tee reservoir_links.txt
+          python reservoir_features.py | tee reservoir_features.txt
+
+      - name: Flag reservoir schema drift
+        if: always()
+        continue-on-error: true
+        run: python check_reservoir_drift.py | tee reservoir_drift_check.txt
+
+      - name: Open an issue when reservoir sources drift
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f reservoir_drift.txt ]; then
+            gh issue create               --title "Reservoir telemetry schema drift"               --body-file reservoir_drift.txt || true
+          else
+            echo 'no reservoir schema drift'
+          fi
+
       - name: Rebuild the decision policy
         run: python calibrate_decision_policy.py
 
@@ -63,6 +91,11 @@ jobs:
             cat real_flood_score.txt 2>/dev/null || echo 'no score produced'
             echo
             cat candidate_verdict.txt 2>/dev/null || echo 'no candidate verdict'
+            echo
+            echo '### Reservoir telemetry'
+            echo '```'
+            cat reservoir_probe.txt reservoir_ingest.txt reservoir_links.txt                 reservoir_features.txt 2>/dev/null || echo 'reservoir step did not run'
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -72,6 +105,13 @@ jobs:
           path: |
             real_flood_score.txt
             candidate_verdict.txt
+            reservoir_probe.txt
+            reservoir_ingest.txt
+            reservoir_links.txt
+            reservoir_features.txt
+            reservoir_drift.txt
+            data/processed/reservoir_telemetry_canonical.csv
+            data/processed/reservoir_telemetry_report.json
             data/dated/state_profiles.json
             data/dated/station_thresholds.json
             data/dated/decision_policy.json

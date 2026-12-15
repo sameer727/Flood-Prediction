@@ -1,0 +1,1 @@
+reservoir_id,reservoir_name,state,river_basin,lat,lon,date,storage_bcm,live_capacity_bcm,pct_full,water_level_m,frl_m,inflow_cusecs,outflow_cusecs,source,fetched_at

@@ -1,0 +1,14 @@
+reservoir_name,state,river_basin,lat,lon,live_capacity_bcm,frl_m,capacity_provenance
+Bhakra,Himachal Pradesh,Sutlej,31.412,76.434,7.19,512.06,roughly published live capacity; verify against CWC before safety use
+Pong,Himachal Pradesh,Beas,31.968,75.955,7.29,426.72,roughly published live capacity; verify against CWC before safety use
+Tehri,Uttarakhand,Bhagirathi,30.377,78.48,3.22,830.0,roughly published live capacity; verify against CWC before safety use
+Hirakud,Odisha,Mahanadi,21.53,83.87,5.82,195.0,roughly published live capacity; verify against CWC before safety use
+Rihand,Uttar Pradesh,Son,24.27,83.03,8.84,268.2,roughly published live capacity; verify against CWC before safety use
+Nagarjuna Sagar,Telangana,Krishna,16.575,79.312,6.94,179.83,roughly published live capacity; verify against CWC before safety use
+Srisailam,Andhra Pradesh,Krishna,16.085,78.9,5.94,269.75,roughly published live capacity; verify against CWC before safety use
+Sardar Sarovar,Gujarat,Narmada,21.83,73.75,5.8,138.68,roughly published live capacity; verify against CWC before safety use
+Ukai,Gujarat,Tapi,21.25,73.58,6.61,105.15,roughly published live capacity; verify against CWC before safety use
+Almatti,Karnataka,Krishna,16.33,75.88,3.49,519.6,roughly published live capacity; verify against CWC before safety use
+Mettur,Tamil Nadu,Kaveri,11.79,77.8,2.15,36.58,roughly published live capacity; verify against CWC before safety use
+Idukki,Kerala,Periyar,9.843,76.976,1.46,732.62,roughly published live capacity; verify against CWC before safety use
+Maithon,Jharkhand,Barakar,23.78,86.8,1.09,150.0,roughly published live capacity; verify against CWC before safety use

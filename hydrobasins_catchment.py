@@ -326,7 +326,9 @@ def build_station_mapping(stations: Sequence[Dict[str, Any]], topology: Dict[int
             continue
         mapping = banded_points(topology, lat, lon, hybas, near_km, far_km, top_k)
         mapping.update({'station': name, 'lat': lat, 'lon': lon, 'snap_km': snap,
-                        'state': station.get('state'), 'anchor_escalated': escalated})
+                        'state': station.get('state'), 'anchor_escalated': escalated,
+                        # full upstream set, so dam linkage never needs the raw shapefile
+                        'upstream_hybas_ids': sorted(upstream_ids(topology, hybas))})
         resolved[name] = mapping
     return {'stations': resolved, 'failures': failures}
 

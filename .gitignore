@@ -43,3 +43,6 @@ data/hydrobasins/*.cpg
 data/dated/upstream_rain_cells/
 data/dated/upstream_rain_parts/
 data/dated/upstream_features.csv
+# derived reservoir features (regenerated; all-NaN until a telemetry feed exists)
+data/dated/reservoir_features.csv
+reservoir_*.txt

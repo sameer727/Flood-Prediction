@@ -1,0 +1,891 @@
+{
+  "generated_from": [
+    "data\\reservoir\\reservoir_registry.csv",
+    "data\\hydrobasins\\station_upstream_basins.json"
+  ],
+  "rule": "reservoir HYBAS_ID must be in the gauge upstream set and within 400 km; downstream and adjacent-watershed dams are excluded",
+  "gauges": {
+    "Dibrugarh": {
+      "state": "Assam",
+      "hybas_id": 4070855790,
+      "lat": 27.473,
+      "lon": 94.912,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Guwahati": {
+      "state": "Assam",
+      "hybas_id": 4070886350,
+      "lat": 26.165,
+      "lon": 91.682,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Tezpur": {
+      "state": "Assam",
+      "hybas_id": 4070876190,
+      "lat": 26.633,
+      "lon": 92.8,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Jorhat": {
+      "state": "Assam",
+      "hybas_id": 4070870190,
+      "lat": 26.75,
+      "lon": 94.203,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Silchar": {
+      "state": "Assam",
+      "hybas_id": 4070929440,
+      "lat": 24.833,
+      "lon": 92.778,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Patna": {
+      "state": "Bihar",
+      "hybas_id": 4070909030,
+      "lat": 25.594,
+      "lon": 85.138,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "rihand",
+          "reservoir_name": "Rihand",
+          "distance_km": 258.6,
+          "hybas_id": 4070938340,
+          "live_capacity_bcm": 8.84,
+          "state": "Uttar Pradesh",
+          "river_basin": "Son"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 8.84
+    },
+    "Bhagalpur": {
+      "state": "Bihar",
+      "hybas_id": 4070911950,
+      "lat": 25.243,
+      "lon": 86.984,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Munger": {
+      "state": "Bihar",
+      "hybas_id": 4070909900,
+      "lat": 25.376,
+      "lon": 86.474,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "rihand",
+          "reservoir_name": "Rihand",
+          "distance_km": 368.7,
+          "hybas_id": 4070938340,
+          "live_capacity_bcm": 8.84,
+          "state": "Uttar Pradesh",
+          "river_basin": "Son"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 8.84
+    },
+    "Varanasi": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070909110,
+      "lat": 25.318,
+      "lon": 82.974,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Prayagraj": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070911450,
+      "lat": 25.436,
+      "lon": 81.846,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Kanpur": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070884830,
+      "lat": 26.45,
+      "lon": 80.332,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Farrukhabad": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070854010,
+      "lat": 27.383,
+      "lon": 79.583,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "tehri",
+          "reservoir_name": "Tehri",
+          "distance_km": 349.8,
+          "hybas_id": 4070760950,
+          "live_capacity_bcm": 3.22,
+          "state": "Uttarakhand",
+          "river_basin": "Bhagirathi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 3.22
+    },
+    "Haridwar": {
+      "state": "Uttarakhand",
+      "hybas_id": 4070782410,
+      "lat": 29.946,
+      "lon": 78.164,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "tehri",
+          "reservoir_name": "Tehri",
+          "distance_km": 56.7,
+          "hybas_id": 4070760950,
+          "live_capacity_bcm": 3.22,
+          "state": "Uttarakhand",
+          "river_basin": "Bhagirathi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 3.22
+    },
+    "Rishikesh": {
+      "state": "Uttarakhand",
+      "hybas_id": 4070782410,
+      "lat": 30.087,
+      "lon": 78.267,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "tehri",
+          "reservoir_name": "Tehri",
+          "distance_km": 38.2,
+          "hybas_id": 4070760950,
+          "live_capacity_bcm": 3.22,
+          "state": "Uttarakhand",
+          "river_basin": "Bhagirathi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 3.22
+    },
+    "Dehradun": {
+      "state": "Uttarakhand",
+      "hybas_id": 4070782410,
+      "lat": 30.317,
+      "lon": 78.032,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "tehri",
+          "reservoir_name": "Tehri",
+          "distance_km": 43.5,
+          "hybas_id": 4070760950,
+          "live_capacity_bcm": 3.22,
+          "state": "Uttarakhand",
+          "river_basin": "Bhagirathi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 3.22
+    },
+    "Delhi": {
+      "state": "Delhi",
+      "hybas_id": 4070816480,
+      "lat": 28.613,
+      "lon": 77.209,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Agra": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070855310,
+      "lat": 27.177,
+      "lon": 78.021,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Mathura": {
+      "state": "Uttar Pradesh",
+      "hybas_id": 4070855310,
+      "lat": 27.492,
+      "lon": 77.673,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Cuttack": {
+      "state": "Odisha",
+      "hybas_id": 4070027100,
+      "lat": 20.462,
+      "lon": 85.883,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "hirakud",
+          "reservoir_name": "Hirakud",
+          "distance_km": 240.4,
+          "hybas_id": 4071017890,
+          "live_capacity_bcm": 5.82,
+          "state": "Odisha",
+          "river_basin": "Mahanadi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 5.82
+    },
+    "Sambalpur": {
+      "state": "Odisha",
+      "hybas_id": 4071020130,
+      "lat": 21.467,
+      "lon": 83.981,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "hirakud",
+          "reservoir_name": "Hirakud",
+          "distance_km": 13.5,
+          "hybas_id": 4071017890,
+          "live_capacity_bcm": 5.82,
+          "state": "Odisha",
+          "river_basin": "Mahanadi"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 5.82
+    },
+    "Bhubaneswar": {
+      "state": "Odisha",
+      "hybas_id": 4070027280,
+      "lat": 20.296,
+      "lon": 85.825,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Raipur": {
+      "state": "Chhattisgarh",
+      "hybas_id": 4071012880,
+      "lat": 21.251,
+      "lon": 81.629,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Vijayawada": {
+      "state": "Andhra Pradesh",
+      "hybas_id": 4070027940,
+      "lat": 16.507,
+      "lon": 80.648,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "nagarjuna-sagar",
+          "reservoir_name": "Nagarjuna Sagar",
+          "distance_km": 142.6,
+          "hybas_id": 4071093540,
+          "live_capacity_bcm": 6.94,
+          "state": "Telangana",
+          "river_basin": "Krishna"
+        },
+        {
+          "reservoir_id": "srisailam",
+          "reservoir_name": "Srisailam",
+          "distance_km": 192.4,
+          "hybas_id": 4071096870,
+          "live_capacity_bcm": 5.94,
+          "state": "Andhra Pradesh",
+          "river_basin": "Krishna"
+        }
+      ],
+      "reservoir_count": 2,
+      "total_upstream_capacity_bcm": 12.88
+    },
+    "Hyderabad": {
+      "state": "Telangana",
+      "hybas_id": 4071083900,
+      "lat": 17.385,
+      "lon": 78.486,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Nashik": {
+      "state": "Maharashtra",
+      "hybas_id": 4071044290,
+      "lat": 19.997,
+      "lon": 73.789,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Nanded": {
+      "state": "Maharashtra",
+      "hybas_id": 4071063670,
+      "lat": 19.153,
+      "lon": 77.321,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Rajahmundry": {
+      "state": "Andhra Pradesh",
+      "hybas_id": 4070027780,
+      "lat": 17.005,
+      "lon": 81.777,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Nagpur": {
+      "state": "Maharashtra",
+      "hybas_id": 4071026750,
+      "lat": 21.146,
+      "lon": 79.088,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Chennai": {
+      "state": "Tamil Nadu",
+      "hybas_id": 4070028440,
+      "lat": 13.083,
+      "lon": 80.27,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Puducherry": {
+      "state": "Puducherry",
+      "hybas_id": 4070028560,
+      "lat": 11.913,
+      "lon": 79.814,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Surat": {
+      "state": "Gujarat",
+      "hybas_id": 4070031460,
+      "lat": 21.17,
+      "lon": 72.831,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Ahmedabad": {
+      "state": "Gujarat",
+      "hybas_id": 4070991430,
+      "lat": 23.023,
+      "lon": 72.571,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Vadodara": {
+      "state": "Gujarat",
+      "hybas_id": 4070031620,
+      "lat": 22.307,
+      "lon": 73.181,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Mumbai": {
+      "state": "Maharashtra",
+      "hybas_id": 4070031010,
+      "lat": 19.076,
+      "lon": 72.877,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Pune": {
+      "state": "Maharashtra",
+      "hybas_id": 4071068510,
+      "lat": 18.52,
+      "lon": 73.857,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Panaji": {
+      "state": "Goa",
+      "hybas_id": 4070030660,
+      "lat": 15.491,
+      "lon": 73.827,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Kochi": {
+      "state": "Kerala",
+      "hybas_id": 4070029730,
+      "lat": 9.931,
+      "lon": 76.267,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Aluva": {
+      "state": "Kerala",
+      "hybas_id": 4070029810,
+      "lat": 10.1,
+      "lon": 76.357,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "idukki",
+          "reservoir_name": "Idukki",
+          "distance_km": 73.6,
+          "hybas_id": 4070029810,
+          "live_capacity_bcm": 1.46,
+          "state": "Kerala",
+          "river_basin": "Periyar"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 1.46
+    },
+    "Thrissur": {
+      "state": "Kerala",
+      "hybas_id": 4070029820,
+      "lat": 10.527,
+      "lon": 76.214,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Coimbatore": {
+      "state": "Tamil Nadu",
+      "hybas_id": 4071148790,
+      "lat": 11.017,
+      "lon": 76.956,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "mettur",
+          "reservoir_name": "Mettur",
+          "distance_km": 125.9,
+          "hybas_id": 4071145190,
+          "live_capacity_bcm": 2.15,
+          "state": "Tamil Nadu",
+          "river_basin": "Kaveri"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 2.15
+    },
+    "Bengaluru": {
+      "state": "Karnataka",
+      "hybas_id": 4071140210,
+      "lat": 12.972,
+      "lon": 77.594,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Mysuru": {
+      "state": "Karnataka",
+      "hybas_id": 4071140230,
+      "lat": 12.295,
+      "lon": 76.639,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Hogenakkal": {
+      "state": "Tamil Nadu",
+      "hybas_id": 4071145190,
+      "lat": 11.934,
+      "lon": 77.9,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "mettur",
+          "reservoir_name": "Mettur",
+          "distance_km": 19.4,
+          "hybas_id": 4071145190,
+          "live_capacity_bcm": 2.15,
+          "state": "Tamil Nadu",
+          "river_basin": "Kaveri"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 2.15
+    },
+    "Srinagar": {
+      "state": "Jammu & Kashmir",
+      "hybas_id": 4070634760,
+      "lat": 34.084,
+      "lon": 74.797,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Jammu": {
+      "state": "Jammu & Kashmir",
+      "hybas_id": 4070716870,
+      "lat": 32.727,
+      "lon": 74.857,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Ludhiana": {
+      "state": "Punjab",
+      "hybas_id": 4070730900,
+      "lat": 30.901,
+      "lon": 75.857,
+      "upstream_reservoirs": [
+        {
+          "reservoir_id": "bhakra",
+          "reservoir_name": "Bhakra",
+          "distance_km": 79.0,
+          "hybas_id": 4070726490,
+          "live_capacity_bcm": 7.19,
+          "state": "Himachal Pradesh",
+          "river_basin": "Sutlej"
+        }
+      ],
+      "reservoir_count": 1,
+      "total_upstream_capacity_bcm": 7.19
+    },
+    "Amritsar": {
+      "state": "Punjab",
+      "hybas_id": 4070727410,
+      "lat": 31.634,
+      "lon": 74.872,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Chandigarh": {
+      "state": "Chandigarh",
+      "hybas_id": 4070768840,
+      "lat": 30.733,
+      "lon": 76.779,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Shimla": {
+      "state": "Himachal Pradesh",
+      "hybas_id": 4070779070,
+      "lat": 31.104,
+      "lon": 77.173,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Bhopal": {
+      "state": "Madhya Pradesh",
+      "hybas_id": 4070949400,
+      "lat": 23.259,
+      "lon": 77.413,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Indore": {
+      "state": "Madhya Pradesh",
+      "hybas_id": 4070957200,
+      "lat": 22.719,
+      "lon": 75.857,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Jabalpur": {
+      "state": "Madhya Pradesh",
+      "hybas_id": 4070982460,
+      "lat": 23.181,
+      "lon": 79.986,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Ranchi": {
+      "state": "Jharkhand",
+      "hybas_id": 4070981800,
+      "lat": 23.344,
+      "lon": 85.309,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Jamshedpur": {
+      "state": "Jharkhand",
+      "hybas_id": 4071003280,
+      "lat": 22.804,
+      "lon": 86.203,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Imphal": {
+      "state": "Manipur",
+      "hybas_id": 4070987270,
+      "lat": 24.817,
+      "lon": 93.937,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Shillong": {
+      "state": "Meghalaya",
+      "hybas_id": 4070886040,
+      "lat": 25.578,
+      "lon": 91.893,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Agartala": {
+      "state": "Tripura",
+      "hybas_id": 4070967140,
+      "lat": 23.831,
+      "lon": 91.286,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Aizawl": {
+      "state": "Mizoram",
+      "hybas_id": 4070929440,
+      "lat": 23.727,
+      "lon": 92.718,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Kohima": {
+      "state": "Nagaland",
+      "hybas_id": 4070878110,
+      "lat": 25.675,
+      "lon": 94.108,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Gangtok": {
+      "state": "Sikkim",
+      "hybas_id": 4070912240,
+      "lat": 27.331,
+      "lon": 88.613,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    },
+    "Itanagar": {
+      "state": "Arunachal Pradesh",
+      "hybas_id": 4070865800,
+      "lat": 27.084,
+      "lon": 93.605,
+      "upstream_reservoirs": [],
+      "reservoir_count": 0,
+      "total_upstream_capacity_bcm": 0
+    }
+  },
+  "diagnostics": {
+    "reservoirs_total": 13,
+    "reservoirs_mapped_to_basin": 13,
+    "reservoirs_linked": 8,
+    "gauges_total": 61,
+    "gauges_with_reservoir": 13,
+    "max_link_km": 400.0,
+    "unmapped": [
+      {
+        "reservoir_id": "pong",
+        "reservoir_name": "Pong",
+        "state": "Himachal Pradesh",
+        "river_basin": "Beas",
+        "lat": 31.968,
+        "lon": 75.955,
+        "live_capacity_bcm": 7.29,
+        "reason": "its basin is not upstream of any monitored gauge"
+      },
+      {
+        "reservoir_id": "tehri",
+        "reservoir_name": "Tehri",
+        "state": "Uttarakhand",
+        "river_basin": "Bhagirathi",
+        "lat": 30.377,
+        "lon": 78.48,
+        "live_capacity_bcm": 3.22,
+        "station": "Patna",
+        "reason": "upstream of Patna but 842 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "tehri",
+        "reservoir_name": "Tehri",
+        "state": "Uttarakhand",
+        "river_basin": "Bhagirathi",
+        "lat": 30.377,
+        "lon": 78.48,
+        "live_capacity_bcm": 3.22,
+        "station": "Bhagalpur",
+        "reason": "upstream of Bhagalpur but 1012 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "tehri",
+        "reservoir_name": "Tehri",
+        "state": "Uttarakhand",
+        "river_basin": "Bhagirathi",
+        "lat": 30.377,
+        "lon": 78.48,
+        "live_capacity_bcm": 3.22,
+        "station": "Munger",
+        "reason": "upstream of Munger but 962 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "tehri",
+        "reservoir_name": "Tehri",
+        "state": "Uttarakhand",
+        "river_basin": "Bhagirathi",
+        "lat": 30.377,
+        "lon": 78.48,
+        "live_capacity_bcm": 3.22,
+        "station": "Varanasi",
+        "reason": "upstream of Varanasi but 715 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "tehri",
+        "reservoir_name": "Tehri",
+        "state": "Uttarakhand",
+        "river_basin": "Bhagirathi",
+        "lat": 30.377,
+        "lon": 78.48,
+        "live_capacity_bcm": 3.22,
+        "station": "Kanpur",
+        "reason": "upstream of Kanpur but 473 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "rihand",
+        "reservoir_name": "Rihand",
+        "state": "Uttar Pradesh",
+        "river_basin": "Son",
+        "lat": 24.27,
+        "lon": 83.03,
+        "live_capacity_bcm": 8.84,
+        "station": "Bhagalpur",
+        "reason": "upstream of Bhagalpur but 414 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "sardar-sarovar",
+        "reservoir_name": "Sardar Sarovar",
+        "state": "Gujarat",
+        "river_basin": "Narmada",
+        "lat": 21.83,
+        "lon": 73.75,
+        "live_capacity_bcm": 5.8,
+        "reason": "its basin is not upstream of any monitored gauge"
+      },
+      {
+        "reservoir_id": "ukai",
+        "reservoir_name": "Ukai",
+        "state": "Gujarat",
+        "river_basin": "Tapi",
+        "lat": 21.25,
+        "lon": 73.58,
+        "live_capacity_bcm": 6.61,
+        "reason": "its basin is not upstream of any monitored gauge"
+      },
+      {
+        "reservoir_id": "almatti",
+        "reservoir_name": "Almatti",
+        "state": "Karnataka",
+        "river_basin": "Krishna",
+        "lat": 16.33,
+        "lon": 75.88,
+        "live_capacity_bcm": 3.49,
+        "station": "Vijayawada",
+        "reason": "upstream of Vijayawada but 509 km away (> 400 km)"
+      },
+      {
+        "reservoir_id": "maithon",
+        "reservoir_name": "Maithon",
+        "state": "Jharkhand",
+        "river_basin": "Barakar",
+        "lat": 23.78,
+        "lon": 86.8,
+        "live_capacity_bcm": 1.09,
+        "reason": "its basin is not upstream of any monitored gauge"
+      }
+    ]
+  },
+  "reservoir_basins": {
+    "bhakra": {
+      "hybas_id": 4070726490,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "pong": {
+      "hybas_id": 4070700890,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "tehri": {
+      "hybas_id": 4070760950,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "hirakud": {
+      "hybas_id": 4071017890,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "rihand": {
+      "hybas_id": 4070938340,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "nagarjuna-sagar": {
+      "hybas_id": 4071093540,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "srisailam": {
+      "hybas_id": 4071096870,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "sardar-sarovar": {
+      "hybas_id": 4071007920,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "ukai": {
+      "hybas_id": 4070031520,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "almatti": {
+      "hybas_id": 4071098680,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "mettur": {
+      "hybas_id": 4071145190,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "idukki": {
+      "hybas_id": 4070029810,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    },
+    "maithon": {
+      "hybas_id": 4070963930,
+      "snap_km": 0.0,
+      "anchor_escalated": false
+    }
+  }
+}

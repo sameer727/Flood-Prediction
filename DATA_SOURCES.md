@@ -166,3 +166,43 @@ Reading: the upstream features genuinely help - against the same-rows baseline t
 The promotion gate refuses them for two honest reasons: ECE is 13.8% worse than the locked
 model (0.0404 vs 0.0355) and this is a partial backfill (12 of 56 gauges), so no
 full-station model can be trained yet. Nothing was promoted; the locked model stands.
+
+## Reservoir / dam telemetry (Task #2): endpoint probe, 2026
+
+Probed with a browser user-agent, 10-15 s timeouts, and no certificate checks disabled.
+
+| endpoint | HTTP | payload | historical depth | verdict |
+|---|---|---|---|---|
+| `indiawris.gov.in/` (India-WRIS) | 200 | HTML portal | none | **TLS chain does not validate** with a standard CA store; reachable only with verification off, which this project refuses to ship |
+| `indiawris.gov.in/geoserver/indiawris/ows` (WFS) | 301 | redirect loop | none | no endpoint |
+| `indiawris.gov.in/Dataset/ReservoirDaily` (guessed REST) | TLS error | - | none | no documented API |
+| `ffs.india-water.gov.in/` (CWC flood forecast) | 200 | HTML (JS app) | live-only | `/iam/api/*` paths return 404; nothing documented |
+| `cwc.gov.in/` | 200 | HTML | none | `/reservoir-level` returns 404 |
+| `nwdp.nwic.gov.in/` | 200 (10.6 s) | HTML | none | `/api/reservoir` returns 404 |
+
+**Conclusion: no free, documented, verifiable multi-year daily reservoir feed is available.**
+Nothing is scraped, nothing is fabricated, and no level is ever imputed as 0.
+
+What the project does instead:
+
+* `data/reservoir/reservoir_registry.csv` - a *static* registry of 13 major dams (name,
+  state, basin, coordinates, published live capacity). Facts, not telemetry.
+* `data/reservoir/reservoir_levels.csv` - the manual drop-zone contract; when it holds
+  rows they are validated and ingested.
+* `reservoir_telemetry.py` - canonical schema (`data/processed/reservoir_telemetry_canonical.csv`),
+  `SchemaDriftError` carrying the HTTP status and the missing keys/selectors, idempotent
+  upsert on `(reservoir_id, date, source)`, and adapters written against recorded response
+  shapes (`tests/fixtures/`). `--probe` records exactly what every source returned today.
+* `reservoir_basin_link.py` - links dams to gauges only when the dam's HydroBASINS polygon is
+  in the gauge's upstream set *and* the two are within 400 km, so downstream dams and
+  adjacent watersheds are excluded (13 dams: 8 linked, 5 excluded with a stated reason).
+* `reservoir_features.py` - causal features (`up_res_pct_full_weighted`, `_max`,
+  `_delta_3d`, `up_res_outflow_total`, `up_res_outflow_ratio_7d` with a floored denominator,
+  `up_res_spill_risk` at 85 %, `up_res_telemetry_available`). With no telemetry the feature
+  columns are NaN and availability is 0 - by design, never zeros.
+
+Because only a live snapshot could be obtained even if the portals opened up, there is no
+backfill and therefore **no ablation and no promotion**: the locked model is untouched, and
+`reservoir_features.csv` is regenerated but not consumed by training yet. Daily accumulation
+would start the day a source is actually wired (see the nightly workflow's guarded
+reservoir step, which fails into a GitHub issue on schema drift).

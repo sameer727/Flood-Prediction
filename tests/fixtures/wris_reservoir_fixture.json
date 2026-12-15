@@ -1,0 +1,28 @@
+{
+  "reservoir_data": [
+    {
+      "reservoir_name": "Hirakud",
+      "state": "Orissa",
+      "latitude": 21.53,
+      "longitude": 83.87,
+      "date": "2024-08-20",
+      "storage_bcm": 4.85,
+      "live_capacity_bcm": 5.82,
+      "water_level_m": 189.4,
+      "inflow_cusecs": 62000,
+      "outflow_cusecs": 58000
+    },
+    {
+      "reservoir_name": "Bhakra",
+      "state": "Himachal Pradesh",
+      "latitude": 31.412,
+      "longitude": 76.434,
+      "date": "2024-08-20",
+      "storage_bcm": 6.1,
+      "live_capacity_bcm": 7.19,
+      "water_level_m": 505.2,
+      "inflow_cusecs": null,
+      "outflow_cusecs": 31000
+    }
+  ]
+}
