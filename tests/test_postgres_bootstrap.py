@@ -173,3 +173,42 @@ def test_connection_strings_are_redacted_in_setup_output(capsys, monkeypatch):
     db_setup.setup_database = db_setup.setup_database  # keep the reference explicit
     printed = db_setup.redact_dsn(database.DATABASE_URL)
     assert 'SuperSecret123' not in printed
+
+
+# ------------------------------------------------- connector behaviour parity
+
+
+def test_postgres_rows_are_case_insensitive():
+    """PostgreSQL folds identifiers to lower case; the app reads the source casing.
+
+    Without this, the first production login failed with KeyError: 'Password'.
+    """
+    import db as database
+
+    row = database.CaseInsensitiveRow([('user_id', 7), ('password', 'hash'),
+                                       ('email_verified', 1), ('user_name', 'QA')])
+    assert row['User_ID'] == 7
+    assert row['Password'] == 'hash'
+    assert row['Email_Verified'] == 1
+    assert row['user_id'] == 7 and row['password'] == 'hash'
+    assert row.get('Email', 'missing') == 'missing'
+    assert 'User_Name' in row and 'absent' not in row
+    with pytest.raises(KeyError):
+        row['not_a_column']
+
+
+def test_row_factory_maps_the_selected_columns():
+    import db as database
+
+    class _Column:
+        def __init__(self, name):
+            self.name = name
+
+    class _Cursor:
+        description = [_Column('user_id'), _Column('password')]
+
+    make_row = database._case_insensitive_row_factory(_Cursor())
+    row = make_row((11, 'secret-hash'))
+    assert row['User_ID'] == 11
+    assert row['Password'] == 'secret-hash'
+    assert dict(row) == {'user_id': 11, 'password': 'secret-hash'}

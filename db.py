@@ -174,6 +174,56 @@ def close_quietly(connection):
         pass
 
 
+class CaseInsensitiveRow(dict):
+    """A row readable with either the SQL casing or the folded PostgreSQL casing.
+
+    PostgreSQL folds unquoted identifiers to lower case, so ``SELECT User_ID, Password FROM
+    users`` comes back as ``user_id`` / ``password``. The application indexes rows with the
+    source casing (``row['Password']``), which SQLite's Row preserves - and that mismatch crashed
+    the first production login with ``KeyError: 'Password'``. Resolving both spellings here fixes
+    every call site at once instead of editing hundreds of queries.
+    """
+
+    __slots__ = ()
+
+    def _folded(self, key):
+        folded = str(key).lower()
+        for name in dict.keys(self):
+            if name.lower() == folded:
+                return name
+        return None
+
+    def __getitem__(self, key):
+        try:
+            return dict.__getitem__(self, key)
+        except KeyError:
+            actual = self._folded(key)
+            if actual is None:
+                raise
+            return dict.__getitem__(self, actual)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __contains__(self, key):
+        if dict.__contains__(self, key):
+            return True
+        return self._folded(key) is not None
+
+
+def _case_insensitive_row_factory(cursor):
+    """psycopg row factory: same mapping type, tolerant of identifier folding."""
+    names = [column.name for column in cursor.description]
+
+    def make_row(values):
+        return CaseInsensitiveRow(zip(names, values))
+
+    return make_row
+
+
 class _PostgresCursor:
     """Cursor wrapper that translates placeholders before execution."""
 
@@ -236,9 +286,9 @@ def connect(timeout=10.0):
         raise DatabaseUnavailable(DATABASE_REASON or 'no database is configured')
     if IS_POSTGRES:
         import psycopg
-        from psycopg.rows import dict_row
         return _PostgresConnection(psycopg.connect(
-            DATABASE_URL, row_factory=dict_row, connect_timeout=int(timeout)))
+            DATABASE_URL, row_factory=_case_insensitive_row_factory,
+            connect_timeout=int(timeout)))
 
     connection = sqlite3.connect(DATABASE_PATH, timeout=timeout)
     connection.execute('PRAGMA busy_timeout=5000;')
@@ -288,6 +338,14 @@ def ensure_schema(connection=None):
     own_connection = connection is None
     connection = connection or connect()
     try:
+        # PostgreSQL's CREATE TABLE IF NOT EXISTS is not fully race-free: two cold starts can
+        # both miss the catalog row and then collide on pg_type (UniqueViolation on
+        # pg_type_typname_nsp_index, observed in production on the first deployment). A
+        # transaction-scoped advisory lock makes concurrent bootstraps take turns; the lock is
+        # released automatically when this transaction commits or rolls back.
+        if IS_POSTGRES:
+            connection.execute("SELECT pg_advisory_xact_lock(hashtext('risingwaters_schema'))")
+
         # The base tables live in db_setup (shared with the CLI setup script). The import is
         # deferred because db_setup imports this module.
         import db_setup
@@ -333,6 +391,16 @@ def ensure_schema(connection=None):
         connection.execute(
             'CREATE INDEX IF NOT EXISTS idx_alert_subscriptions_state ON alert_subscriptions(State);')
         connection.commit()
+    except Exception as error:
+        # A concurrent creator may have won the race between the lock check and the DDL. If the
+        # tables exist now, the bootstrap has effectively succeeded - do not report a failure.
+        try:
+            connection.rollback()
+        except Exception:
+            pass
+        if base_tables_present(connection):
+            return
+        raise error
     finally:
         if own_connection:
             connection.close()

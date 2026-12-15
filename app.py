@@ -483,6 +483,15 @@ def _bootstrap_schema_once():
         database.ensure_schema()
         _SCHEMA_STATE['done'] = True
     except Exception as error:  # recorded, surfaced by /readyz, never fatal to a request
+        # Two instances bootstrapping at once can collide in the PostgreSQL catalog. If the
+        # schema is there now, the other instance created it and this is not a failure.
+        try:
+            present, _detail = database.schema_status()
+        except Exception:
+            present = False
+        if present:
+            _SCHEMA_STATE['done'] = True
+            return
         _SCHEMA_STATE['error'] = f'{type(error).__name__}: {error}'
         print(f"Schema check failed: {_SCHEMA_STATE['error']}")
 
