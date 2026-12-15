@@ -14,10 +14,14 @@ Usage:
 Safety:
 * dry run is the default; nothing is written without --apply;
 * rows already present are skipped, so it can be run twice without duplicating anything;
-* ids are preserved and PostgreSQL sequences are moved past the highest copied id, so the next
-  registration or prediction does not collide;
-* a row whose primary key collides with an existing row of another account is NEVER dropped
-  silently: conflicts are counted and reported;
+* imported ids are shifted by a FIXED offset (ID_OFFSET) so they cannot collide with rows an
+  existing account already owns; the offset is a constant, so a re-run recomputes the same ids
+  and stays idempotent;
+* users are matched by email: an account that already exists in the target keeps its id, and
+  every imported prediction or weather row is re-pointed at the account the target actually
+  has, so no foreign key is left dangling;
+* a row whose primary key still collides is NEVER dropped silently: conflicts are counted and
+  reported;
 * a single transaction: a failure leaves the target untouched;
 * everything is set-based: presence keys are read once per table and rows go in chunked
   multi-row INSERTs, because a row-at-a-time loop over a serverless database is hundreds of
@@ -33,7 +37,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
-CODE_VERSION = 'legacy-import-v10'
+CODE_VERSION = 'legacy-import-v11'
+
+# Fixed, deterministic shift for imported primary keys. Large enough to clear any realistic
+# serial-assigned id, constant so a re-run maps every row to the same id it inserted before.
+ID_OFFSET = 1000
+
+# rows per multi-row INSERT: keeps the bound-parameter count far below the protocol limit
+CHUNK = 400
 
 # order matters: parents before children (foreign keys)
 TABLES = (
@@ -57,9 +68,6 @@ PRIMARY_KEYS = {
     'predictions': 'Prediction_ID',
     'alert_subscriptions': 'Alert_ID',
 }
-
-# rows per multi-row INSERT: keeps the bound-parameter count far below the protocol limit
-CHUNK = 400
 
 
 def open_target(url):
@@ -183,6 +191,10 @@ def purge_test_accounts(connection, is_postgres, prefix='qa.', out=print):
     return counts
 
 
+def _shift(value):
+    return value + ID_OFFSET if isinstance(value, int) else value
+
+
 def migrate(sqlite_path, target_url, apply=False, out=print, connection=None, is_postgres=None):
     """Copy the legacy rows into the target.
 
@@ -233,32 +245,82 @@ def migrate(sqlite_path, target_url, apply=False, out=print, connection=None, is
     finally:
         database.IS_POSTGRES, database.DATABASE_READY = previous
 
+    # Accounts are matched by email: an email the target already has keeps its existing id, and
+    # everything the legacy data says about that user is re-pointed at the surviving account.
+    user_id_by_email = {}
+    for row in target.execute('SELECT User_ID, Email FROM users').fetchall():
+        user_id_by_email[str(row[1]).lower()] = row[0]
+
+    user_columns, user_rows = fetch_source(source, 'users')
+    uid_index = user_columns.index('User_ID')
+    email_index = user_columns.index('Email')
+    email_of_legacy_uid = {r[uid_index]: r[email_index] for r in user_rows}
+
+    def target_user_id(legacy_uid):
+        email = email_of_legacy_uid.get(legacy_uid)
+        if email is None:
+            return None
+        return user_id_by_email.get(str(email).lower())
+
     keys = {table: existing_keys(target, table) for table in TABLES}
     plan = []
     for table in TABLES:
         columns, rows = fetch_source(source, table)
         available = target_columns(target, is_pg, table)
         usable = [c for c in columns if c.lower() in available]
+        usable_indexes = [columns.index(c) for c in usable]
         missing = [c for c in columns if c.lower() not in available]
         if missing:
             out(f'  ! {table}: target has no column(s) {missing}; they are left empty')
-        key_indexes = [columns.index(k) for k in NATURAL_KEYS[table]]
-        present_rows, insertable = [], []
+
+        pk_index = columns.index(PRIMARY_KEYS[table]) if PRIMARY_KEYS[table] in columns else None
+        uid_index_t = columns.index('User_ID') if 'User_ID' in columns else None
+        weather_index = (columns.index('Weather_Data_ID')
+                         if 'Weather_Data_ID' in columns else None)
+
+        present_count, insertable = 0, []
         for row in rows:
-            value = tuple(_normalise(row[i]) for i in key_indexes)
-            (present_rows if value in keys[table] else insertable).append(row)
-        plan.append((table, usable, insertable, len(present_rows), len(rows)))
+            values = list(row)
+            if table == 'users':
+                email = str(values[email_index]).lower()
+                if email in user_id_by_email:
+                    present_count += 1  # the account already exists; its id stays
+                    continue
+                if pk_index is not None:
+                    values[pk_index] = _shift(values[pk_index])
+                user_id_by_email[email] = values[pk_index]
+            else:
+                if uid_index_t is not None:
+                    mapped = target_user_id(values[uid_index_t])
+                    if mapped is None:
+                        out(f'  ! {table}: skipped one row whose user is missing from the '
+                            f'legacy accounts (User_ID={values[uid_index_t]!r})')
+                        continue
+                    values[uid_index_t] = mapped
+                if pk_index is not None:
+                    values[pk_index] = _shift(values[pk_index])
+                if table == 'predictions' and weather_index is not None:
+                    values[weather_index] = _shift(values[weather_index])
+                key = NATURAL_KEYS[table]
+                key_indexes = [columns.index(k) for k in key]
+                value = tuple(_normalise(values[i]) for i in key_indexes)
+                if value in keys[table]:
+                    present_count += 1
+                    continue
+            insertable.append(values)
+        plan.append((table, usable, usable_indexes, insertable, present_count, len(rows)))
 
     out(f'{"table":<22}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
     totals = {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
-    for table, columns, insertable, present, source_count in plan:
+    for table, usable, usable_indexes, insertable, present, source_count in plan:
         totals['source'] += source_count
         totals['present'] += present
         totals['copy'] += len(insertable)
 
         inserted = 0
         if apply and insertable:
-            inserted = insert_rows(target, is_pg, table, columns, insertable)
+            shaped = [[row[i] for i in usable_indexes] for row in insertable]
+            inserted = insert_rows(target, is_pg, table, usable, shaped)
             conflicts = len(insertable) - inserted
             if conflicts:
                 # A primary-key collision means an existing row of another account already owns

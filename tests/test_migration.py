@@ -154,3 +154,76 @@ def test_purge_removes_only_the_test_accounts():
     assert remaining == [('real@example.com',)]
     assert conn.execute('SELECT COUNT(*) FROM predictions').fetchone()[0] == 0
     conn.close()
+
+
+def test_ids_are_shifted_to_avoid_collisions():
+    legacy = _legacy_database()
+    target = os.path.join(tempfile.mkdtemp(), 'occupied.db')
+    conn = sqlite3.connect(target)
+    conn.executescript("""
+        CREATE TABLE users (User_ID INTEGER PRIMARY KEY AUTOINCREMENT, User_Name TEXT,
+            Email TEXT UNIQUE, Password TEXT, Role TEXT, Phone_Number TEXT, Organization TEXT,
+            Created_At DATETIME, Updated_At DATETIME, Email_Verified INTEGER DEFAULT 0);
+        CREATE TABLE weather_data (Weather_Data_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Annual_Rainfall REAL, Seasonal_Rainfall REAL, Cloud_Cover REAL,
+            Humidity REAL, Temperature REAL, River_Water_Level REAL, Drainage_Capacity REAL,
+            Water_Flow REAL, Reservoir_Level REAL, Soil_Moisture REAL, Date TEXT, Time TEXT,
+            Location TEXT, Prediction_Status TEXT);
+        CREATE TABLE predictions (Prediction_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Weather_Data_ID INTEGER, Prediction INTEGER, Probability REAL,
+            Confidence TEXT, Prediction_Date DATETIME);
+        CREATE TABLE alert_subscriptions (Alert_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, State TEXT, Min_Band TEXT, Last_Sent_On TEXT, Created_At DATETIME);
+        INSERT INTO users (User_ID, Email, Role) VALUES (1, 'someone.else@example.com', 'Normal User');
+        INSERT INTO weather_data (Weather_Data_ID, User_ID, Date, Time, Location,
+            Prediction_Status) VALUES (1, 1, '2026-02-02', '11:00', 'Bihar', 'Done');
+        INSERT INTO predictions (Prediction_ID, User_ID, Weather_Data_ID, Prediction, Probability,
+            Confidence, Prediction_Date) VALUES (1, 1, 1, 0, 10.0, 'Low', '2026-02-02 11:00:00');
+    """)
+    conn.commit()
+
+    migration.migrate(legacy, target, apply=True, out=lambda *_: None, connection=conn,
+                      is_postgres=False)
+    assert conn.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 2
+    # the pre-existing rows are untouched
+    assert conn.execute('SELECT Email FROM users WHERE User_ID = 1').fetchone()[0]         == 'someone.else@example.com'
+    assert conn.execute('SELECT Probability FROM predictions WHERE Prediction_ID = 1')         .fetchone()[0] == 10.0
+    # the legacy rows landed at id + ID_OFFSET with consistent foreign keys
+    assert conn.execute('SELECT User_ID FROM users WHERE Email = ?',         ('admin@flood.com',)).fetchone()[0] == 1 + migration.ID_OFFSET
+    row = conn.execute('SELECT User_ID, Weather_Data_ID FROM predictions'
+                       ' WHERE Prediction_ID = ?', (1 + migration.ID_OFFSET,)).fetchone()
+    assert row == (1 + migration.ID_OFFSET, 1 + migration.ID_OFFSET), row
+    conn.close()
+
+
+def test_existing_email_reattaches_children_to_the_surviving_account():
+    legacy = _legacy_database()
+    target = os.path.join(tempfile.mkdtemp(), 'reattach.db')
+    conn = sqlite3.connect(target)
+    conn.executescript("""
+        CREATE TABLE users (User_ID INTEGER PRIMARY KEY AUTOINCREMENT, User_Name TEXT,
+            Email TEXT UNIQUE, Password TEXT, Role TEXT, Phone_Number TEXT, Organization TEXT,
+            Created_At DATETIME, Updated_At DATETIME, Email_Verified INTEGER DEFAULT 0);
+        CREATE TABLE weather_data (Weather_Data_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Annual_Rainfall REAL, Seasonal_Rainfall REAL, Cloud_Cover REAL,
+            Humidity REAL, Temperature REAL, River_Water_Level REAL, Drainage_Capacity REAL,
+            Water_Flow REAL, Reservoir_Level REAL, Soil_Moisture REAL, Date TEXT, Time TEXT,
+            Location TEXT, Prediction_Status TEXT);
+        CREATE TABLE predictions (Prediction_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, Weather_Data_ID INTEGER, Prediction INTEGER, Probability REAL,
+            Confidence TEXT, Prediction_Date DATETIME);
+        CREATE TABLE alert_subscriptions (Alert_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER, State TEXT, Min_Band TEXT, Last_Sent_On TEXT, Created_At DATETIME);
+        INSERT INTO users (User_ID, Email, Role) VALUES (5, 'admin@flood.com', 'Admin');
+    """)
+    conn.commit()
+
+    migration.migrate(legacy, target, apply=True, out=lambda *_: None, connection=conn,
+                      is_postgres=False)
+    # the account was not duplicated and the legacy rows point at its real id
+    assert conn.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 1
+    row = conn.execute('SELECT User_ID, Weather_Data_ID FROM predictions').fetchone()
+    assert row == (5, 1 + migration.ID_OFFSET), row
+    weather_user = conn.execute('SELECT User_ID FROM weather_data').fetchone()[0]
+    assert weather_user == 5
+    conn.close()
