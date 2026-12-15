@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db as database  # noqa: E402
 import db_setup  # noqa: E402
 
-CODE_VERSION = 'legacy-import-v9'
+CODE_VERSION = 'legacy-import-v10'
 
 # order matters: parents before children (foreign keys)
 TABLES = (
@@ -183,7 +183,13 @@ def purge_test_accounts(connection, is_postgres, prefix='qa.', out=print):
     return counts
 
 
-def migrate(sqlite_path, target_url, apply=False, out=print):
+def migrate(sqlite_path, target_url, apply=False, out=print, connection=None, is_postgres=None):
+    """Copy the legacy rows into the target.
+
+    ``connection``/``is_postgres`` let a caller supply the live application connection so the
+    migration is guaranteed to run against exactly the database the app reads and writes -
+    never a similarly-named branch reached through a different environment variable.
+    """
     try:
         source = sqlite3.connect(f'file:{sqlite_path}?mode=ro', uri=True)
         source.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
@@ -195,8 +201,8 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
                                        else target_url))
 
     # A dry run against a sqlite file that does not exist yet must not create it just to
-    # report that every row would be inserted.
-    if not apply and not target_exists:
+    # report that every row would be inserted. A caller-supplied connection always exists.
+    if connection is None and not apply and not target_exists:
         out(f'{"table":<22}{"source":>8}{"to copy":>9}{"present":>9}{"inserted":>10}')
         for table in TABLES:
             _columns, rows = fetch_source(source, table)
@@ -206,7 +212,11 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
         source.close()
         return {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0, 'conflicts': 0}
 
-    target, is_pg = open_target(target_url)
+    if connection is not None:
+        target, is_pg, owns_target = connection, bool(is_postgres), False
+    else:
+        target, is_pg = open_target(target_url)
+        owns_target = True
     if is_pg:
         probe = target.execute(
             'SELECT current_schema(), current_database(), current_user').fetchone()
@@ -264,7 +274,8 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
     if apply:
         target.commit()
     source.close()
-    target.close()
+    if owns_target:
+        target.close()
 
     verb = 'inserted' if apply else 'would insert'
     out(f'\n{verb}: {totals["copy"] if not apply else totals["inserted"]} row(s)'
