@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T13:39:28Z",
+  "generated_at": "2026-12-15T14:00:45Z",
   "method": "Linux cp312 wheels downloaded with pip and unpacked in memory; sizes are the sum of file sizes inside each wheel. Repository footprint from git ls-files filtered by .vercelignore.",
   "platforms": [
     "manylinux_2_28_x86_64",
@@ -731,14 +731,14 @@
     }
   },
   "repository_footprint": {
-    "tracked_files": 177,
-    "uploaded_files": 122,
-    "ignored_files": 55,
-    "uploaded_mb": 2.41,
-    "ignored_mb": 110.17,
+    "tracked_files": 193,
+    "uploaded_files": 125,
+    "ignored_files": 68,
+    "uploaded_mb": 2.42,
+    "ignored_mb": 110.23,
     "by_top_level": {
       "models": 0.8,
-      "(root files)": 0.75,
+      "(root files)": 0.76,
       "data": 0.49,
       "static": 0.21,
       "templates": 0.15
@@ -758,7 +758,7 @@
       },
       {
         "path": "app.py",
-        "mb": 0.119
+        "mb": 0.122
       },
       {
         "path": "static/js/main.js",

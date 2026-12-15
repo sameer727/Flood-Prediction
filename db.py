@@ -43,6 +43,15 @@ def _writable(path):
         return False
 
 
+class DatabaseUnavailable(RuntimeError):
+    """Raised when production has no persistent database configured.
+
+    Import must never raise: Vercel imports the module while building the function, and an
+    import-time failure shows up there as an opaque deployment failure. The contract is instead
+    "the app boots, /readyz says the database is down, and database routes answer 503".
+    """
+
+
 def _resolve_sqlite_path():
     """Pick a SQLite file that can actually be written, or fail loudly.
 
@@ -60,22 +69,32 @@ def _resolve_sqlite_path():
         return requested
     if _writable(DEFAULT_SQLITE_PATH):
         return DEFAULT_SQLITE_PATH
-    if IS_PRODUCTION:
-        raise RuntimeError(
-            'DATABASE_URL is not set but APP_ENV=production. The production filesystem is '
-            'read-only and ephemeral, so SQLite cannot persist users, predictions or alerts. '
-            'Set DATABASE_URL to a PostgreSQL connection string (see deploy/VERCEL_DEPLOYMENT.md).')
     fallback = os.path.join(tempfile.gettempdir(), 'flood_prediction.db')
     print(f'WARNING: {DEFAULT_SQLITE_PATH} is not writable; using {fallback} instead. '
           'Data will not persist.', file=sys.stderr)
     return fallback
 
 
-if IS_PRODUCTION and not IS_POSTGRES:
-    raise RuntimeError(
-        'APP_ENV=production requires DATABASE_URL (postgresql://...). Silent SQLite fallback '
-        'is disabled because it loses data on every serverless cold start.')
-DATABASE_PATH = _resolve_sqlite_path()
+# Import must never raise: Vercel imports this module while building the function, so an
+# exception here is reported as an opaque deployment failure. Missing configuration is instead
+# carried as state, answered honestly by /readyz, and every database call refuses to invent a
+# throwaway store.
+DATABASE_READY = bool(IS_POSTGRES)
+DATABASE_REASON = None
+if IS_POSTGRES:
+    DATABASE_PATH = os.path.join(tempfile.gettempdir(), 'flood_prediction.db')
+elif IS_PRODUCTION or ON_SERVERLESS:
+    DATABASE_READY = False
+    DATABASE_REASON = (
+        'DATABASE_URL is not set. A serverless filesystem is read-only and ephemeral, so '
+        'SQLite cannot persist users, predictions or alerts. Set DATABASE_URL to a '
+        'PostgreSQL connection string (see deploy/VERCEL_DEPLOYMENT.md).')
+    DATABASE_PATH = os.path.join(tempfile.gettempdir(), 'flood_prediction.db')
+    print(f'WARNING: {DATABASE_REASON}', file=sys.stderr)
+else:
+    # Local development and tests: SQLite on a writable filesystem is a real database.
+    DATABASE_READY = True
+    DATABASE_PATH = _resolve_sqlite_path()
 
 
 _QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"", re.S)
@@ -100,7 +119,12 @@ def backend_name():
 
 def serverless_safe():
     """True when the configured backend can persist data on a read-only, ephemeral host."""
-    return IS_POSTGRES or not (IS_PRODUCTION or ON_SERVERLESS)
+    return DATABASE_READY
+
+
+def health_reason():
+    """Why the database is unavailable, or None when it is fine."""
+    return None if DATABASE_READY else DATABASE_REASON
 
 
 def insert_id(connection, sql, params, column='User_ID'):
@@ -121,7 +145,9 @@ def insert_id(connection, sql, params, column='User_ID'):
 
 
 def health(connection=None, timeout=5.0):
-    """One cheap round trip used by the readiness probe."""
+    """One cheap round trip used by the readiness probe; False when nothing is configured."""
+    if not DATABASE_READY and connection is None:
+        return False
     own = connection is None
     try:
         connection = connection or connect(timeout=timeout)
@@ -206,6 +232,8 @@ class _PostgresConnection:
 
 def connect(timeout=10.0):
     """Open a database connection for whichever backend is configured."""
+    if not DATABASE_READY:
+        raise DatabaseUnavailable(DATABASE_REASON or 'no database is configured')
     if IS_POSTGRES:
         import psycopg
         from psycopg.rows import dict_row
@@ -230,8 +258,11 @@ def _sqlite_columns(connection, table):
 def ensure_schema(connection=None):
     """Create the auth tables and columns added after the original schema.
 
-    Safe to run repeatedly and on both backends.
+    Safe to run repeatedly and on both backends. A no-op when no database is configured, so
+    app import stays safe on a build machine.
     """
+    if not DATABASE_READY:
+        return
     own_connection = connection is None
     connection = connection or connect()
     try:

@@ -174,6 +174,8 @@ def build() -> Dict:
         ],
     }
 
+    local_before = round((old_total or 0) + 112.6, 1)
+    local_after = round((new_total or 0) + upload['uploaded_mb'], 1)
     report = {
         'generated_at': audit['generated_at'],
         'commands': [
@@ -192,11 +194,23 @@ def build() -> Dict:
                   'tracked_upload_mb': upload['uploaded_mb'],
                   'measured_packages_plus_upload_mb': new_estimate,
                   'limit_mb': 500, 'target_mb': 350},
+        # Local measurements are compared with local measurements. The hosted 919.60 MB is a
+        # different quantity (it includes the runtime layer and Vercel's own bookkeeping), so it
+        # is reported separately and never used as the denominator of a claimed reduction.
         'reduction': {
+            'basis': 'local measurement before vs local measurement after',
+            'local_before_mb': local_before,
+            'local_after_mb': local_after,
             'dependency_mb': round((old_total or 0) - (new_total or 0), 1),
             'upload_mb': round(112.6 - upload['uploaded_mb'], 1),
-            'total_mb': round(old_estimate - new_estimate, 1),
-            'percent_of_reported': round(100 * (1 - new_estimate / reported), 1),
+            'total_mb': round(local_before - local_after, 1),
+            'percent': round(100 * (1 - local_after / local_before), 1) if local_before else None,
+        },
+        'hosted': {
+            'reported_before_mb': reported,
+            'measured_after_mb': None,
+            'status': 'NOT MEASURED: no authenticated Vercel build was run from this '
+                      'environment, so no hosted function size exists for this commit.',
         },
         'largest_remaining': (new or {}).get('packages', [])[:6],
         'acceptance': {
@@ -235,6 +249,9 @@ def main(argv=None) -> int:
     print(f"  production packages : {payload['audit']['package_sizes']['production_requirements']} MB")
     print(f"  upload footprint    : {payload['audit']['repository_footprint']['uploaded_mb']} MB")
     print(f"  measured total      : {payload['report']['after']['measured_packages_plus_upload_mb']} MB")
+    red = payload['report']['reduction']
+    print(f"  local reduction     : {red['local_before_mb']} -> {red['local_after_mb']} MB "
+          f"({red['percent']}%)")
     return 0
 
 

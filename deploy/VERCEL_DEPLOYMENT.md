@@ -1,9 +1,34 @@
 # Deploying RisingWaters on Vercel
 
-Status: the bundle has been reduced from **919.60 MB to a measured 280.3 MB** (packages +
-upload), but **no Vercel build has been run from this environment** — there are no Vercel
-credentials here. Everything below that is labelled *measured* was measured locally with real
-Linux wheels. Everything labelled *owner step* requires your account.
+Status: two deployment failures have now been diagnosed and fixed. **No Vercel build has been
+run from this environment** — no deployment credentials exist here, so the hosted function size
+is still unmeasured. Everything labelled *measured* was measured locally with real Linux wheels;
+everything labelled *owner step* requires your account.
+
+### Deployment history (evidence from GitHub commit statuses)
+
+| Commit | Outcome | What it proved |
+|---|---|---|
+| `05dd7d7` | failed, `LAMBDA_SIZE_EXCEEDED` 919.60 MB | one requirements.txt installed everything |
+| `0a8d93d`, `5081db9` | failed | the bundle was still over the limit |
+| `50d88f6` | failed **5 seconds** after the push | *not* a size failure: the function could not be imported |
+
+A five-second failure cannot be a dependency install. Reproduced locally: the platform sets
+`VERCEL=1` while building the function, and the previous commit raised `RuntimeError` at import
+time from `_load_secret_key()`. `APP_ENV=production` without `DATABASE_URL` raised from `db.py`
+the same way. Both now degrade instead of crashing, so the builder can always import the app.
+
+### Corrected reduction figures
+
+The earlier "69.5% reduction" compared a locally measured 280.3 MB with the *hosted* 919.60 MB,
+which are different quantities (the hosted figure includes the Python runtime layer). The
+defensible statement is local-to-local:
+
+| | Before | After |
+|---|---|---|
+| Measured packages + upload (local) | 723.7 MB | **280.3 MB** |
+| Reduction | | **443.4 MB, 61.3%** |
+| Hosted function size | 919.60 MB (reported by Vercel) | **NOT MEASURED** |
 
 ## 1. Why the deployment failed
 
@@ -37,11 +62,25 @@ python deploy/build_bundle_audit.py --check   # fails above 500 MB, warns above 
   `requirements-loadtest.txt`. `deploy/legacy_requirements.txt` is kept only for the audit.
 * **`vercel.json`** sets `excludeFiles` for the function; **`.vercelignore`** keeps 110.2 MB of
   archives and raw geodata out of the upload; **`.python-version`** pins 3.12.
-* **`db.py`** refuses to start in production without `DATABASE_URL` (a read-only, ephemeral
-  filesystem would silently lose every user and prediction) and falls back to the temp directory
-  only outside production.
-* **`app.py`** refuses to generate a `SECRET_KEY` on a serverless host: sessions must survive cold
-  starts, so the key has to come from the environment.
+* **`db.py`** never raises at import. In production without `DATABASE_URL` it reports
+  `DATABASE_READY = False` with a reason, `/readyz` returns 503 naming the missing variable, and
+  every database call raises `DatabaseUnavailable` (answered as 503) instead of writing to a
+  throwaway file. Outside production, SQLite on a writable filesystem works as before.
+* **`app.py`** never raises at import either. Without `SECRET_KEY` it generates an ephemeral key,
+  warns, records `SECRET_KEY_SOURCE = 'generated_ephemeral'`, and `/readyz` reports
+  `secret_key.ok = false`, so the misconfiguration is visible instead of fatal.
+* **`/api/predict`** labels its units: `probability` is a percentage (`1.5` means 1.5%) while
+  `decision_threshold` is a fraction, with `probability_fraction`, `decision_threshold_percent`,
+  `probability_unit` and `conformal_unit` added so a client cannot compare the two by accident.
+
+### Degraded-but-honest production contract
+
+| Situation | Behaviour |
+|---|---|
+| No `SECRET_KEY` | boots with an ephemeral key; `/readyz` `secret_key.ok=false`; sessions do not survive a restart |
+| No `DATABASE_URL` | boots; `/readyz` 503 with the reason; database routes 503; public pages work |
+| Atlas artifact absent (licensed data) | atlas page shows an explicit empty state; no fabricated risk |
+| Forecast cache cold | "no cached forecast" instead of calling Open-Meteo on a page load |
 
 ## 3. Model compatibility (measured here, not assumed)
 
@@ -95,11 +134,19 @@ connection string is wrong — check `/readyz`, which reports the database compo
 ### 4.3 Deploy
 
 ```bash
+# 0. verify the configuration offline before spending a build (no credentials needed)
+python deploy/validate_config.py
+python deploy/build_bundle_audit.py --check
+
+# 1. link, build and deploy
 npx vercel@latest link            # or use the dashboard import
 npx vercel pull --yes --environment=production
 npx vercel build --prod           # prints the function size, must stay under 500 MB
 npx vercel deploy --prebuilt --prod
 ```
+
+If the build fails, the log is the only source of truth:
+`npx vercel inspect dpl_<id> --logs`.
 
 Watch the build log for the reported function size. It should be in the ~285–320 MB range
 (280.3 MB measured inputs + the Python 3.12 runtime layer).
@@ -130,4 +177,8 @@ build exceeds 500 MB, the first lever is `scipy`/`pandas` (171 MB combined), not
 | Production artifact hashes unchanged | PASS (model `e16d1326`, scaler `6e7bf8e8`, policy `71cda69c`) |
 | Python test suite | 271 passed |
 | JavaScript tests | 4 passed |
+| `deploy/validate_config.py` (schema, entrypoint, pin, ignore rules, secrets) | PASS |
+| Build-time import with `VERCEL=1` and an empty environment | PASS (this was the `50d88f6` failure) |
+| Production without `DATABASE_URL` gives `/readyz` 503 and DB routes 503 | PASS |
+| `/api/predict` unit labels agree with the threshold comparison | PASS |
 | Actual `vercel build` | **NOT TESTED** — no credentials in this environment |

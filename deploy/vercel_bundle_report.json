@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T13:39:28Z",
+  "generated_at": "2026-12-15T14:00:45Z",
   "commands": [
     "python deploy/build_bundle_audit.py",
     "pip download -r requirements.txt --python-version 312 --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64",
@@ -14,16 +14,24 @@
   },
   "after": {
     "production_packages_mb": 277.9,
-    "tracked_upload_mb": 2.41,
+    "tracked_upload_mb": 2.42,
     "measured_packages_plus_upload_mb": 280.3,
     "limit_mb": 500,
     "target_mb": 350
   },
   "reduction": {
+    "basis": "local measurement before vs local measurement after",
+    "local_before_mb": 723.7,
+    "local_after_mb": 280.3,
     "dependency_mb": 333.2,
     "upload_mb": 110.2,
     "total_mb": 443.4,
-    "percent_of_reported": 69.5
+    "percent": 61.3
+  },
+  "hosted": {
+    "reported_before_mb": 919.6,
+    "measured_after_mb": null,
+    "status": "NOT MEASURED: no authenticated Vercel build was run from this environment, so no hosted function size exists for this commit."
   },
   "largest_remaining": [
     {

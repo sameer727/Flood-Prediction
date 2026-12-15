@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 import pytest
 
@@ -51,6 +52,29 @@ def test_measured_bundle_is_under_the_vercel_limit(report):
 def test_report_states_that_no_vercel_build_was_run(report):
     """The honesty check: a measured estimate is not a deployment."""
     assert report['build_status'].startswith('NOT RUN')
+
+
+def test_reduction_is_computed_local_against_local(report):
+    """Local 280.3 MB must not be compared with the hosted 919.60 MB as a 'verified' cut."""
+    reduction = report['reduction']
+    assert reduction['basis'].startswith('local measurement before vs local measurement after')
+    before, after = reduction['local_before_mb'], reduction['local_after_mb']
+    assert reduction['total_mb'] == pytest.approx(before - after, abs=0.1)
+    assert reduction['percent'] == pytest.approx(100 * (1 - after / before), abs=0.2)
+    assert 55 <= reduction['percent'] <= 65, f"expected ~61%, got {reduction['percent']}"
+    assert reduction['percent'] < 69.5, 'the old 69.5% figure compared two different quantities'
+    hosted = report['hosted']
+    assert hosted['measured_after_mb'] is None
+    assert 'NOT MEASURED' in hosted['status']
+    assert hosted['reported_before_mb'] == 919.60
+
+
+def test_deployment_config_validator_passes():
+    result = subprocess.run([sys.executable, 'deploy/validate_config.py'], cwd=ROOT,
+                            capture_output=True, text=True, timeout=600)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for label in ('vercel.json schema', 'entrypoint import', 'python runtime', 'vercelignore'):
+        assert f'PASS  {label}' in result.stdout
 
 
 def test_production_requirements_stay_small_and_complete():
@@ -143,56 +167,139 @@ def test_python_runtime_is_pinned():
     assert all(len(part) <= 2 for part in content.split('.')[:2])
 
 
-# ------------------------------------------------------- serverless compatibility
+def _run(script: str, timeout: int = 180):
+    result = subprocess.run([sys.executable, '-c', textwrap.dedent(script)], cwd=ROOT,
+                            capture_output=True, text=True, timeout=timeout)
+    return result
 
 
-def test_production_refuses_to_boot_without_a_database_url():
-    script = ("import os\n"
-              "os.environ.update(APP_ENV='production', SECRET_KEY='k' * 48)\n"
-              "os.environ.pop('DATABASE_URL', None)\n"
-              "import db\n"
-              "print('STARTED')\n")
-    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True,
-                            text=True, timeout=180)
-    assert result.returncode != 0, 'a silent SQLite fallback would lose data on Vercel'
-    assert 'DATABASE_URL' in result.stderr
-    assert 'STARTED' not in result.stdout
+def test_vercel_build_import_never_raises():
+    """Vercel imports this module to build the function; an exception is a failed deployment.
+
+    This is the regression that broke the deployment five seconds after the push.
+    """
+    result = _run("""
+        import os
+        os.environ['VERCEL'] = '1'
+        os.environ.pop('SECRET_KEY', None)
+        os.environ.pop('DATABASE_URL', None)
+        os.environ.pop('APP_ENV', None)
+        import app
+        import db
+        print('IMPORT_OK', app.SECRET_KEY_SOURCE, db.DATABASE_READY)
+        """)
+    assert result.returncode == 0, result.stderr[-800:]
+    assert 'IMPORT_OK' in result.stdout
+    assert 'generated_ephemeral' in result.stdout, (
+        'without SECRET_KEY the app must boot with an ephemeral key and warn, not crash')
+    assert 'False' in result.stdout, 'without DATABASE_URL the database must report not-ready'
 
 
-def test_production_refuses_to_generate_a_secret_key():
-    script = ("import os\n"
-              "os.environ.update(APP_ENV='production',\n"
-              "                  DATABASE_URL='postgresql://u:p@127.0.0.1:5432/t')\n"
-              "os.environ.pop('SECRET_KEY', None)\n"
-              "import app\n"
-              "print('STARTED')\n")
-    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True,
-                            text=True, timeout=180)
-    assert result.returncode != 0, 'a per-cold-start key would invalidate every session'
-    assert 'SECRET_KEY' in result.stderr
-    assert 'STARTED' not in result.stdout
+def test_production_without_a_database_answers_503_instead_of_writing_nowhere():
+    """No silent SQLite in production: boot, say what is wrong, refuse database work."""
+    result = _run("""
+        import json, os
+        os.environ.update(APP_ENV='production', SECRET_KEY='k' * 48, VERCEL='1')
+        os.environ.pop('DATABASE_URL', None)
+        import app as a, db
+        a.app.config.update(TESTING=True)
+        client = a.app.test_client()
+        home = client.get('/')
+        ready = client.get('/readyz')
+        payload = ready.get_json()
+        print(json.dumps({
+            'home': home.status_code,
+            'ready': ready.status_code,
+            'db_ok': payload['components']['database']['ok'],
+            'has_reason': bool(payload['components']['database'].get('reason')),
+            'ready_flag': db.DATABASE_READY,
+        }))
+        """)
+    assert result.returncode == 0, result.stderr[-800:]
+    payload = json.loads(result.stdout.strip().splitlines()[-1])
+    assert payload['home'] == 200, 'public pages must still load'
+    assert payload['ready'] == 503, 'readiness must fail loudly, not claim to be ready'
+    assert payload['db_ok'] is False
+    assert payload['has_reason'] is True
+    assert payload['ready_flag'] is False
 
 
-def test_read_only_checkout_falls_back_to_a_temp_database(monkeypatch):
-    """A read-only checkout must still run locally, but never in production."""
+def test_database_calls_refuse_a_throwaway_store_in_production():
     import db as db_module
 
-    monkeypatch.delenv('DATABASE_PATH', raising=False)
-    monkeypatch.setattr(db_module, 'IS_PRODUCTION', False)
-    monkeypatch.setattr(db_module, '_writable', lambda path: False)
-    fallback = db_module._resolve_sqlite_path()
-    assert fallback == os.path.join(tempfile.gettempdir(), 'flood_prediction.db')
-
-    # the same read-only filesystem in production is a hard error, not a silent temp database
-    monkeypatch.setattr(db_module, 'IS_PRODUCTION', True)
-    with pytest.raises(RuntimeError, match='DATABASE_URL'):
-        db_module._resolve_sqlite_path()
+    monkey = pytest.MonkeyPatch()
+    try:
+        monkey.setattr(db_module, 'DATABASE_READY', False)
+        monkey.setattr(db_module, 'DATABASE_REASON', 'DATABASE_URL is not set')
+        with pytest.raises(db_module.DatabaseUnavailable, match='DATABASE_URL'):
+            db_module.connect()
+        assert db_module.health() is False
+        assert 'DATABASE_URL' in db_module.health_reason()
+    finally:
+        monkey.undo()
 
 
 def test_serverless_safety_reports_the_real_state():
     import db as db_module
 
     assert db_module.serverless_safe() is True, 'SQLite keeps working for local development'
+
+
+# --------------------------------------------------------------- API unit contract
+
+
+def test_predict_api_states_its_units():
+    """`probability` is a percentage and the policy threshold is a fraction. Say so."""
+    result = _run("""
+        import json, os
+        os.environ.setdefault('APP_ENV', 'development')
+        os.environ.setdefault('SECRET_KEY', 'unit-contract-key-0123456789abcdef')
+        os.environ.setdefault('DATABASE_PATH',
+                              os.path.join(os.environ.get('TEMP', '/tmp'), 'units_test.db'))
+        import app as a, db, db_setup
+        conn = db.connect()
+        db_setup.create_schema(conn)
+        db.ensure_schema(conn)
+        row = conn.execute('SELECT User_ID FROM users WHERE Email = ?',
+                           ('u@example.com',)).fetchone()
+        if row is None:
+            conn.execute('INSERT INTO users (User_Name, Email, Password, Role, Email_Verified) '
+                         'VALUES (?, ?, ?, ?, 1)', ('U', 'u@example.com', 'x', 'Admin'))
+            conn.commit()
+        uid = conn.execute('SELECT User_ID FROM users WHERE Email = ?',
+                           ('u@example.com',)).fetchone()['User_ID']
+        conn.close()
+        a.app.config.update(TESTING=True)
+        payload = {k: round(lo + (hi - lo) * 0.42, 4)
+                   for k, (lo, hi) in a.INPUT_BOUNDS.items()}
+        payload['State'] = 'Assam'
+        payload['log_run'] = False
+        with a.app.test_client() as client:
+            with client.session_transaction() as session:
+                session['user_id'] = uid
+                session['role'] = 'Admin'
+                session['email'] = 'u@example.com'
+            body = client.post('/api/predict', json=payload).get_json()
+        keys = ('probability', 'probability_unit', 'probability_fraction',
+                'decision_threshold', 'decision_threshold_unit', 'decision_threshold_percent',
+                'conformal_lower', 'conformal_upper', 'conformal_unit', 'prediction')
+        print(json.dumps({k: body.get(k) for k in keys}))
+        """, timeout=300)
+    assert result.returncode == 0, result.stderr[-900:]
+    body = json.loads(result.stdout.strip().splitlines()[-1])
+    assert body['probability_unit'] == 'percent'
+    assert body['decision_threshold_unit'] == 'fraction'
+    assert body['conformal_unit'] == 'percent'
+    assert 0.0 <= body['probability'] <= 100.0, 'a probability above 100% is a unit bug'
+    assert 0.0 <= body['probability_fraction'] <= 1.0
+    assert body['probability_fraction'] == pytest.approx(body['probability'] / 100, abs=0.001)
+    assert body['decision_threshold'] < 1.0
+    assert body['decision_threshold_percent'] == pytest.approx(
+        body['decision_threshold'] * 100, abs=0.1)
+    expected = int(body['probability_fraction'] > body['decision_threshold'])
+    assert body['prediction'] == expected, (
+        'prediction must follow fraction > threshold; 1.5% must never be read as 1.5')
+    assert body['conformal_lower'] <= body['probability'] <= body['conformal_upper']
 
 
 # ---------------------------------------------------------------- documentation

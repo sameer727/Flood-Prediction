@@ -18,7 +18,8 @@ Conflicting task numbering arrived from two briefs (a "Task #8 sequence model" r
 | P7 | Atlas interface improvements | PARTIAL: basin association badge + warning shipped; basin/river names and per-gauge multiple-context still open (need HydroRIVERS + P4) | this commit |
 | P8 | Data licensing and provenance | DONE (`DATA_LICENSES.md`, `data_provenance.json`, GADM artifacts de-tracked) | this commit |
 | P9 | Tests and regression protection | CONTINUOUS (281 Python + 4 JS) | — |
-| D1 | Vercel deployment: 919.60 MB -> 280.3 MB measured | DONE pending a hosted build (no credentials here) | this commit |
+| D1 | Vercel deployment: bundle 723.7 -> 280.3 MB measured (61.3%) | DONE locally; hosted build BLOCKED (no credentials) | 50d88f6 + this commit |
+| D2 | Fix the import-time crash that failed dpl_8uaxVeVb8Nvbzz | DONE (build-time import is now safe) | this commit |
 
 ## Why T8 is deferred
 
@@ -59,3 +60,16 @@ of duplicate model archives tracked in git. Dependencies are now split, the prod
 Not yet done: an actual hosted `vercel build` (no credentials in this environment), and the
 lazy-import refactor of app.py's research module imports (they cost no bundle size, but they are
 why `pandas`/`pyshp` are still runtime dependencies).
+
+## Deployment failure D2 (commit 50d88f6)
+
+GitHub records the Vercel status as failed 5 seconds after the push (13:48:05 -> 13:48:10 UTC),
+which is far too fast to be a dependency install. Cause: `_load_secret_key()` raised at import
+when `VERCEL=1` (the platform sets it during the build), and `db.py` raised at import when
+`APP_ENV=production` had no `DATABASE_URL`. Both are now non-fatal: the app boots, `/readyz`
+reports the exact missing configuration, and database routes answer 503 instead of writing to a
+throwaway file. `deploy/validate_config.py` checks this offline, and
+`tests/test_deployment.py::test_vercel_build_import_never_raises` pins it.
+
+The earlier "69.5% reduction" compared a local measurement with the hosted 919.60 MB. The
+defensible figure is local-to-local: 723.7 -> 280.3 MB, 61.3%. Hosted size remains unmeasured.

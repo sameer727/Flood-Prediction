@@ -45,8 +45,11 @@ On Linux/macOS serve it with gunicorn instead: `gunicorn -c deploy/gunicorn.conf
 
 ## Deploying to Vercel
 
-The Vercel function bundle is measured at **280.3 MB** (277.9 MB of dependencies + 2.41 MB of
-application files), down from the 919.60 MB that failed with `LAMBDA_SIZE_EXCEEDED`. Two things
+The Vercel function bundle measures **280.3 MB locally** (277.9 MB of dependencies + 2.4 MB of
+application files), down from a locally measured 723.7 MB, a 61.3% cut. The hosted function size
+is not yet measured: no authenticated build has run from this environment. Verify with
+`python deploy/validate_config.py` and `python deploy/build_bundle_audit.py --check`, then
+`npx vercel build --prod`. Two things
 made the difference: `requirements.txt` now contains only what `app.py` imports, and
 `xgboost-cpu` replaces the GPU-capable `xgboost` wheel (18.6 MB instead of 191.8 MB, with
 bit-identical predictions).

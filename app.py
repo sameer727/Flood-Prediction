@@ -6,6 +6,7 @@ import os
 import re
 import json
 import secrets
+import sys
 import sqlite3
 import threading
 import time
@@ -37,6 +38,9 @@ def project_path(*parts):
     return os.path.join(BASE_DIR, *parts)
 
 
+SECRET_KEY_SOURCE = 'environment'
+
+
 def _load_secret_key():
     """Use SECRET_KEY from the environment, else persist a generated key.
 
@@ -47,12 +51,18 @@ def _load_secret_key():
     if env_key:
         return env_key
 
+    # Never raise here. Vercel imports this module to build the function, so an exception at
+    # import time is reported as a failed deployment with no useful message. A generated key
+    # still lets the deployment boot; the consequence (sessions invalidated on each cold start
+    # when several instances exist) is reported by /readyz and logged loudly below.
     if IS_PRODUCTION or os.environ.get('VERCEL'):
-        # A generated key on a read-only serverless filesystem cannot be persisted, so every
-        # cold start would silently invalidate all sessions. Require the environment instead.
-        raise RuntimeError(
-            'SECRET_KEY must be set in the environment (APP_ENV=production or a serverless '
-            'host). Generate one with: python -c "import secrets; print(secrets.token_hex(32))"')
+        generated = secrets.token_hex(32)
+        print('WARNING: SECRET_KEY is not set. Generated an ephemeral key for this instance; '
+              'sessions will not survive a restart. Set SECRET_KEY in the environment '
+              '(python -c "import secrets; print(secrets.token_hex(32))").', file=sys.stderr)
+        global SECRET_KEY_SOURCE
+        SECRET_KEY_SOURCE = 'generated_ephemeral'
+        return generated
 
     key_file = project_path('.secret_key')
     try:
@@ -1953,6 +1963,21 @@ def healthz():
     })
 
 
+@app.errorhandler(database.DatabaseUnavailable)
+def _handle_database_unavailable(error):
+    """No persistent database in production: say so instead of writing to a throwaway file."""
+    message = str(error)
+    if request.path.startswith('/api/'):
+        return jsonify({"success": False, "error": message,
+                        "database": {"ok": False, "reason": message}}), 503
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Database not configured</title></head><body style="font-family:system-ui;max-width:42rem;margin:4rem auto;line-height:1.6">
+<h1>Database not configured</h1>
+<p>{message}</p>
+<p>Public pages still work. Registration, login, prediction history and alerts need a
+persistent database.</p></body></html>""", 503
+
+
 @app.route('/readyz')
 def readyz():
     """Readiness: can this instance actually serve a prediction right now?
@@ -1965,9 +1990,20 @@ def readyz():
 
     try:
         components['database'] = {'ok': database.health(), 'backend': database.backend_name()}
+        reason = database.health_reason() if hasattr(database, 'health_reason') else None
+        if reason:
+            components['database']['reason'] = reason
     except Exception as error:
         components['database'] = {'ok': False, 'backend': database.backend_name(),
                                   'error': f'{type(error).__name__}: {error}'}
+
+    components['secret_key'] = {
+        'ok': SECRET_KEY_SOURCE == 'environment',
+        'source': SECRET_KEY_SOURCE,
+        **({} if SECRET_KEY_SOURCE == 'environment' else
+           {'reason': 'SECRET_KEY is not set in the environment: sessions will not survive a '
+                      'restart or a second instance. Set it in the deployment settings.'}),
+    }
 
     components['model'] = {
         'ok': model is not None and scaler is not None,
@@ -2615,9 +2651,16 @@ def api_predict():
     return jsonify({
         "success": True,
         "prediction": prediction,
+        # `probability` stays a percentage (the UI appends '%'): 1.5 means 1.5%, not a
+        # probability above one. Every field below states its unit explicitly so a client can
+        # never compare a percentage against a 0-1 threshold by accident.
         "probability": prob_val,
+        "probability_unit": "percent",
+        "probability_fraction": round(prob_val / 100.0, 4),
         "risk_band": risk_band,
         "decision_threshold": round(decision_threshold, 3),
+        "decision_threshold_unit": "fraction",
+        "decision_threshold_percent": round(decision_threshold * 100.0, 2),
         "upstream_context": getattr(_run_inference_and_log, 'last_upstream', {}).get(
             'context', 'not_used'),
         "upstream_station": getattr(_run_inference_and_log, 'last_upstream', {}).get('station'),
@@ -2625,6 +2668,7 @@ def api_predict():
         "decision_threshold_source": threshold_source,
         "conformal_lower": round(max(0.0, prob_val / 100.0 - conformal_half_width) * 100.0, 1),
         "conformal_upper": round(min(1.0, prob_val / 100.0 + conformal_half_width) * 100.0, 1),
+        "conformal_unit": "percent",
         "state": state_key,
         "location_source": location_source,
         "explanation": explanation,

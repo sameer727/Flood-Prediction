@@ -89,5 +89,8 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pytest -q --ignore=tests/test_provenance.py || python -m pytest -q
 
+      - name: Deployment configuration (schema, entrypoint, ignore rules)
+        run: python deploy/validate_config.py
+
       - name: Function bundle budget
         run: python deploy/build_bundle_audit.py --check
