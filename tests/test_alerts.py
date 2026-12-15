@@ -1,7 +1,39 @@
-"""Alert subscription endpoints and the sender."""
+"""Alert subscription endpoints and the sender, against a temporary database."""
+import os
+import sqlite3
+import tempfile
+
+import pytest
+
 import app
+import db as database
+import db_setup
 import mailer
 import send_flood_alerts
+
+
+@pytest.fixture(autouse=True)
+def temp_database():
+    """Hermetic DB: the real application database must never leak into these tests."""
+    tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    path = os.path.join(tmp.name, 'alerts.db')
+    connection = sqlite3.connect(path)
+    db_setup.create_schema(connection)
+    connection.execute(
+        "INSERT INTO users (User_Name, Email, Password, Role) VALUES (?,?,?,?)",
+        ('Alert Tester', 'alert@example.com', 'x', 'Normal User'))
+    connection.commit()
+    connection.close()
+    original_path, original_pg = database.DATABASE_PATH, database.IS_POSTGRES
+    database.DATABASE_PATH, database.IS_POSTGRES = path, False
+    database.ensure_schema()
+    with app._RATE_LOCK:
+        app._RATE_BUCKETS.clear()
+    yield path
+    database.DATABASE_PATH, database.IS_POSTGRES = original_path, original_pg
+    with app._RATE_LOCK:
+        app._RATE_BUCKETS.clear()
+    tmp.cleanup()
 
 
 def _client(user_id=1, email='alert@example.com'):
@@ -40,6 +72,7 @@ def test_sender_sends_once_per_day(monkeypatch):
     monkeypatch.setattr(app, 'state_outlook_band',
                         lambda state: ({'band': 'warn', 'reason': 'test', 'discharge': 40000.0,
                                         'gauge': 'Tezpur'}, 'ok'))
+    monkeypatch.setattr(app, 'state_gauge', lambda state: 'Tezpur')
     sent = []
     monkeypatch.setattr(mailer, 'send_email', lambda to, subject, body: sent.append((to, subject)))
 
@@ -58,6 +91,7 @@ def test_sender_stays_quiet_below_the_requested_band(monkeypatch):
     monkeypatch.setattr(app, 'state_outlook_band',
                         lambda state: ({'band': 'watch', 'reason': 'test', 'discharge': 1.0,
                                         'gauge': 'X'}, 'ok'))
+    monkeypatch.setattr(app, 'state_gauge', lambda state: 'Tezpur')
     sent = []
     monkeypatch.setattr(mailer, 'send_email', lambda to, subject, body: sent.append(to))
     count, _ = send_flood_alerts.run(today='2026-12-16')

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15 05:45:17Z",
+  "generated_at": "2026-12-15 06:15:25Z",
   "active_model": "XGBoost regularized",
   "model_features": [
     "Annual Rainfall",
@@ -88,19 +88,6 @@
       "flood_days": 1110
     },
     "states": {
-      "Arunachal Pradesh": {
-        "supported": true,
-        "f2_cutoff": 0.111,
-        "cost_cutoff": 0.044,
-        "precision": 0.37,
-        "recall": 1.0,
-        "missed_flood_rate": 0.0,
-        "brier": 0.0183,
-        "ece": 0.0265,
-        "rows": 534,
-        "flood_days": 20,
-        "via_station": "Dibrugarh"
-      },
       "Assam": {
         "supported": true,
         "f2_cutoff": 0.422,
@@ -179,19 +166,6 @@
         "flood_days": 24,
         "via_station": "Ahmedabad"
       },
-      "Haryana": {
-        "supported": true,
-        "f2_cutoff": 0.082,
-        "cost_cutoff": 0.082,
-        "precision": 0.812,
-        "recall": 0.684,
-        "missed_flood_rate": 0.316,
-        "brier": 0.0214,
-        "ece": 0.0132,
-        "rows": 535,
-        "flood_days": 19,
-        "via_station": "Delhi"
-      },
       "Himachal Pradesh": {
         "supported": true,
         "f2_cutoff": 0.336,
@@ -220,16 +194,16 @@
       },
       "Karnataka": {
         "supported": true,
-        "f2_cutoff": 0.054,
-        "cost_cutoff": 0.054,
-        "precision": 0.8,
-        "recall": 1.0,
-        "missed_flood_rate": 0.0,
-        "brier": 0.02,
-        "ece": 0.0372,
+        "f2_cutoff": 0.024,
+        "cost_cutoff": 0.018,
+        "precision": 0.438,
+        "recall": 0.977,
+        "missed_flood_rate": 0.023,
+        "brier": 0.0372,
+        "ece": 0.0299,
         "rows": 535,
-        "flood_days": 40,
-        "via_station": "Panaji"
+        "flood_days": 43,
+        "via_station": "Bengaluru"
       },
       "Kerala": {
         "supported": true,
@@ -283,19 +257,6 @@
         "flood_days": 19,
         "via_station": "Shillong"
       },
-      "Nagaland": {
-        "supported": true,
-        "f2_cutoff": 0.047,
-        "cost_cutoff": 0.047,
-        "precision": 0.517,
-        "recall": 1.0,
-        "missed_flood_rate": 0.0,
-        "brier": 0.0109,
-        "ece": 0.016,
-        "rows": 535,
-        "flood_days": 15,
-        "via_station": "Jorhat"
-      },
       "Punjab": {
         "supported": true,
         "f2_cutoff": 0.017,
@@ -308,32 +269,6 @@
         "rows": 534,
         "flood_days": 16,
         "via_station": "Ludhiana"
-      },
-      "Rajasthan": {
-        "supported": true,
-        "f2_cutoff": 0.082,
-        "cost_cutoff": 0.082,
-        "precision": 0.812,
-        "recall": 0.684,
-        "missed_flood_rate": 0.316,
-        "brier": 0.0214,
-        "ece": 0.0132,
-        "rows": 535,
-        "flood_days": 19,
-        "via_station": "Delhi"
-      },
-      "Sikkim": {
-        "supported": true,
-        "f2_cutoff": 0.264,
-        "cost_cutoff": 0.042,
-        "precision": 0.407,
-        "recall": 1.0,
-        "missed_flood_rate": 0.0,
-        "brier": 0.0162,
-        "ece": 0.0212,
-        "rows": 534,
-        "flood_days": 22,
-        "via_station": "Bhagalpur"
       },
       "Tamil Nadu": {
         "supported": true,
@@ -373,19 +308,6 @@
         "rows": 534,
         "flood_days": 22,
         "via_station": "Kanpur"
-      },
-      "West Bengal": {
-        "supported": true,
-        "f2_cutoff": 0.124,
-        "cost_cutoff": 0.124,
-        "precision": 0.667,
-        "recall": 0.889,
-        "missed_flood_rate": 0.111,
-        "brier": 0.0056,
-        "ece": 0.02,
-        "rows": 535,
-        "flood_days": 9,
-        "via_station": "Jamshedpur"
       }
     },
     "conformal": {

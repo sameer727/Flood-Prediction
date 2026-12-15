@@ -37,12 +37,21 @@
           <div class="atlas-card" data-lat="{{ entry.lat }}" data-lon="{{ entry.lon }}">
             <h3>{{ entry.state }}</h3>
             <div class="atlas-meta">
+              {% if entry.supported %}
               Gauge: {{ entry.gauge }} ({{ entry.distance_km }} km)<br>
               p80 {{ '{:,}'.format(entry.p80) }} m&sup3;/s &middot; p95 {{ '{:,}'.format(entry.p95) }} m&sup3;/s<br>
               State flood cutoff: {{ entry.cost_cutoff }}<br>
+              {% else %}
+              <strong>No in-state gauge yet</strong><br>
+              {{ entry.support_reason }}<br>
+              {% endif %}
               Helpline: {{ entry.helpline }}
             </div>
+            {% if entry.supported %}
             <span class="band-badge band-pending" id="band-{{ loop.index }}">outlook pending</span>
+            {% else %}
+            <span class="band-badge band-pending" style="background: rgba(255,255,255,.06); color: var(--text-secondary);">not covered</span>
+            {% endif %}
           </div>
           {% endfor %}
         </div>

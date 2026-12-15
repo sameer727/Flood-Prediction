@@ -16,19 +16,6 @@
     "flood_days": 1110
   },
   "states": {
-    "Arunachal Pradesh": {
-      "supported": true,
-      "f2_cutoff": 0.111,
-      "cost_cutoff": 0.044,
-      "precision": 0.37,
-      "recall": 1.0,
-      "missed_flood_rate": 0.0,
-      "brier": 0.0183,
-      "ece": 0.0265,
-      "rows": 534,
-      "flood_days": 20,
-      "via_station": "Dibrugarh"
-    },
     "Assam": {
       "supported": true,
       "f2_cutoff": 0.422,
@@ -107,19 +94,6 @@
       "flood_days": 24,
       "via_station": "Ahmedabad"
     },
-    "Haryana": {
-      "supported": true,
-      "f2_cutoff": 0.082,
-      "cost_cutoff": 0.082,
-      "precision": 0.812,
-      "recall": 0.684,
-      "missed_flood_rate": 0.316,
-      "brier": 0.0214,
-      "ece": 0.0132,
-      "rows": 535,
-      "flood_days": 19,
-      "via_station": "Delhi"
-    },
     "Himachal Pradesh": {
       "supported": true,
       "f2_cutoff": 0.336,
@@ -148,16 +122,16 @@
     },
     "Karnataka": {
       "supported": true,
-      "f2_cutoff": 0.054,
-      "cost_cutoff": 0.054,
-      "precision": 0.8,
-      "recall": 1.0,
-      "missed_flood_rate": 0.0,
-      "brier": 0.02,
-      "ece": 0.0372,
+      "f2_cutoff": 0.024,
+      "cost_cutoff": 0.018,
+      "precision": 0.438,
+      "recall": 0.977,
+      "missed_flood_rate": 0.023,
+      "brier": 0.0372,
+      "ece": 0.0299,
       "rows": 535,
-      "flood_days": 40,
-      "via_station": "Panaji"
+      "flood_days": 43,
+      "via_station": "Bengaluru"
     },
     "Kerala": {
       "supported": true,
@@ -211,19 +185,6 @@
       "flood_days": 19,
       "via_station": "Shillong"
     },
-    "Nagaland": {
-      "supported": true,
-      "f2_cutoff": 0.047,
-      "cost_cutoff": 0.047,
-      "precision": 0.517,
-      "recall": 1.0,
-      "missed_flood_rate": 0.0,
-      "brier": 0.0109,
-      "ece": 0.016,
-      "rows": 535,
-      "flood_days": 15,
-      "via_station": "Jorhat"
-    },
     "Punjab": {
       "supported": true,
       "f2_cutoff": 0.017,
@@ -236,32 +197,6 @@
       "rows": 534,
       "flood_days": 16,
       "via_station": "Ludhiana"
-    },
-    "Rajasthan": {
-      "supported": true,
-      "f2_cutoff": 0.082,
-      "cost_cutoff": 0.082,
-      "precision": 0.812,
-      "recall": 0.684,
-      "missed_flood_rate": 0.316,
-      "brier": 0.0214,
-      "ece": 0.0132,
-      "rows": 535,
-      "flood_days": 19,
-      "via_station": "Delhi"
-    },
-    "Sikkim": {
-      "supported": true,
-      "f2_cutoff": 0.264,
-      "cost_cutoff": 0.042,
-      "precision": 0.407,
-      "recall": 1.0,
-      "missed_flood_rate": 0.0,
-      "brier": 0.0162,
-      "ece": 0.0212,
-      "rows": 534,
-      "flood_days": 22,
-      "via_station": "Bhagalpur"
     },
     "Tamil Nadu": {
       "supported": true,
@@ -301,19 +236,62 @@
       "rows": 534,
       "flood_days": 22,
       "via_station": "Kanpur"
+    }
+  },
+  "unsupported_states": {
+    "Arunachal Pradesh": {
+      "supported": false,
+      "reason": "in-state gauge defined but not collected",
+      "collect_defined": [
+        "Itanagar"
+      ],
+      "add_new": "Itanagar (27.08 N, 93.61 E) is already defined in build_dated_dataset.STATIONS - collect it.",
+      "nearest_unusable_station": "Dibrugarh",
+      "nearest_unusable_distance_km": 85.0
+    },
+    "Haryana": {
+      "supported": false,
+      "reason": "no gauge inside this state in the dataset",
+      "collect_defined": [],
+      "add_new": "Add an in-state gauge, e.g. Karnal (29.69 N, 76.99 E) on the Yamuna canal command or Gurugram (28.46 N, 77.03 E).",
+      "nearest_unusable_station": "Delhi",
+      "nearest_unusable_distance_km": 120.0
+    },
+    "Nagaland": {
+      "supported": false,
+      "reason": "in-state gauge defined but not collected",
+      "collect_defined": [
+        "Kohima"
+      ],
+      "add_new": "Kohima (25.57 N, 94.11 E) is already defined - collect it.",
+      "nearest_unusable_station": "Jorhat",
+      "nearest_unusable_distance_km": 75.0
+    },
+    "Rajasthan": {
+      "supported": false,
+      "reason": "no gauge inside this state in the dataset",
+      "collect_defined": [],
+      "add_new": "Add an in-state gauge, e.g. Kota (25.21 N, 75.86 E) on the Chambal, or Jaipur (26.91 N, 75.79 E).",
+      "nearest_unusable_station": "Delhi",
+      "nearest_unusable_distance_km": 343.0
+    },
+    "Sikkim": {
+      "supported": false,
+      "reason": "in-state gauge defined but not collected",
+      "collect_defined": [
+        "Gangtok"
+      ],
+      "add_new": "Gangtok (27.33 N, 88.61 E) is already defined - collect it.",
+      "nearest_unusable_station": "Bhagalpur",
+      "nearest_unusable_distance_km": 296.0
     },
     "West Bengal": {
-      "supported": true,
-      "f2_cutoff": 0.124,
-      "cost_cutoff": 0.124,
-      "precision": 0.667,
-      "recall": 0.889,
-      "missed_flood_rate": 0.111,
-      "brier": 0.0056,
-      "ece": 0.02,
-      "rows": 535,
-      "flood_days": 9,
-      "via_station": "Jamshedpur"
+      "supported": false,
+      "reason": "no gauge inside this state in the dataset",
+      "collect_defined": [],
+      "add_new": "Add an in-state gauge, e.g. Kolkata (22.57 N, 88.36 E) on the Hooghly or Siliguri (26.73 N, 88.40 E) on the Teesta.",
+      "nearest_unusable_station": "Jamshedpur",
+      "nearest_unusable_distance_km": 171.0
     }
   },
   "conformal": {

@@ -159,8 +159,24 @@ def main():
 
     profiles = json.load(open(PROFILES, encoding='utf-8'))
     references = profiles.get('references', {})
+    # Only states with an in-state gauge may carry a cutoff. A state whose reference is
+    # unsupported (or missing) is listed explicitly so the app, the atlas and the alert
+    # sender can say "not covered" instead of applying a neighbour's policy.
     station_for_state = {state: ref['station'] for state, ref in references.items()
-                         if ref.get('station') and not ref.get('skipped')}
+                         if ref.get('station') and ref.get('supported', True)
+                         and not ref.get('skipped')}
+    unsupported_states = {}
+    for state, ref in references.items():
+        if state in station_for_state:
+            continue
+        unsupported_states[state] = {
+            'supported': False,
+            'reason': ref.get('reason') or 'no in-state gauge',
+            'collect_defined': ref.get('collect_defined') or [],
+            'add_new': ref.get('add_new'),
+            'nearest_unusable_station': ref.get('nearest_unusable_station'),
+            'nearest_unusable_distance_km': ref.get('nearest_unusable_distance_km'),
+        }
 
     overall, states, half_width, holdout = build_policy(frame, probabilities, station_for_state)
 
@@ -172,6 +188,7 @@ def main():
         'cost_false_alarm': COST_FALSE_ALARM,
         'overall': overall,
         'states': states,
+        'unsupported_states': unsupported_states,
         'conformal': {
             'coverage': COVERAGE,
             'half_width': round(half_width, 3),
@@ -195,7 +212,10 @@ def main():
         print(f"holdout {holdout['window'][0]} to {holdout['window'][1]}: "
               f"F2 {row['f2']} missed-flood rate {row['missed_flood_rate']} "
               f"Brier {row['brier']} ECE {row['ece']}")
-    print(f"states with a supported cutoff: {len(states)} of {len(station_for_state)}")
+    total_states = len(states) + len(unsupported_states)
+    print(f"states with a supported cutoff: {len(states)} of {total_states}"
+          + (f" | unsupported (no in-state gauge): {', '.join(sorted(unsupported_states))}"
+             if unsupported_states else ''))
 
 
 if __name__ == '__main__':

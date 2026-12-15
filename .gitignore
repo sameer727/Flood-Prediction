@@ -33,3 +33,4 @@ data/dated/flood_real_labels_seq.csv
 data/dated/flood_dated.csv
 candidate_verdict.txt
 candidate_models/
+data/geo/

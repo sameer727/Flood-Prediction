@@ -1539,9 +1539,33 @@ def band_rank(band):
 
 
 def state_gauge(state):
-    """The gauge that represents a state, from the profile references."""
+    """The in-state gauge that represents a state, or None when it has none.
+
+    derive_state_profiles.py only assigns a gauge that physically sits inside the
+    state, so None here means "not covered" - never a neighbour's river.
+    """
     reference = (_STATE_PROFILE_REFERENCES or {}).get(state) or {}
+    if reference.get('supported') is False:
+        return None
     return reference.get('station')
+
+
+def supported_states():
+    """States with an in-state gauge; everything else is explicitly uncovered."""
+    return {state for state in STATES if state_gauge(state)}
+
+
+def state_support_reason(state):
+    """Why a state has no gauge, for the UI and API to explain instead of guessing."""
+    reference = (_STATE_PROFILE_REFERENCES or {}).get(state) or {}
+    if reference.get('supported') is not False:
+        return None
+    reason = reference.get('reason') or 'no in-state gauge'
+    collect = reference.get('collect_defined') or []
+    if collect:
+        return f'{reason}: {", ".join(collect)} is defined but not collected yet'
+    add_new = reference.get('add_new')
+    return f'{reason}. {add_new}' if add_new else reason
 
 
 def state_outlook_band(state):
@@ -1586,6 +1610,10 @@ def api_alert_subscribe():
     state = str(data.get('state') or '').strip()
     if state not in STATES:
         return jsonify({"success": False, "error": "Unknown state."}), 400
+    if not state_gauge(state):
+        return jsonify({"success": False,
+                        "error": f"{state} has no in-state river gauge yet, so no flood "
+                                 f"outlook can be issued for it: {state_support_reason(state)}"}), 400
     min_band = str(data.get('min_band') or 'watch').strip().lower()
     if min_band not in ALERT_BANDS:
         return jsonify({"success": False, "error": "min_band must be 'watch' or 'warn'."}), 400
@@ -1722,6 +1750,8 @@ def atlas():
                      state, STATE_EMERGENCY_CONTACTS['Default'])['helpline']}
         state_policy = (DECISION_POLICY.get('states') or {}).get(state) or {}
         entry['cost_cutoff'] = state_policy.get('cost_cutoff', '-')
+        entry['supported'] = bool(state_gauge(state))
+        entry['support_reason'] = state_support_reason(state)
         entries.append(entry)
     return render_template('atlas.html', states=entries)
 

@@ -139,7 +139,8 @@ def load_state_stations(path=STATE_PROFILES):
         payload = json.load(handle)
     references = payload.get('references') or {}
     return {state: {'station': values['station'],
-                    'distance_km': float(values.get('distance_km') or 0.0)}
+                    'distance_km': float(values.get('distance_km') or 0.0),
+                    'supported': values.get('supported', True)}
             for state, values in references.items()
             if isinstance(values, dict) and values.get('station')}
 
@@ -205,7 +206,10 @@ def match_events_to_station_days(events, frame, state_stations,
             fallback_station = fallback.get('station')
             fallback_distance = float(fallback.get('distance_km') or 0.0)
             if fallback_station and fallback_station in available:
-                if fallback_distance > max_reference_km:
+                # derive_state_profiles.py guarantees a supported reference sits inside
+                # the state; the distance guard only backstops reference files written
+                # before that rule existed.
+                if fallback.get('supported') is not True and fallback_distance > max_reference_km:
                     unmatched.append({
                         'event_id': event['event_id'], 'state': event['state'],
                         'reason': f'state reference gauge {fallback_station} is '
