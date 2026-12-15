@@ -1828,7 +1828,21 @@ def _parse_prediction_inputs(raw):
         if val < low or val > high:
             raise ValueError(f"{key} must be between {low} and {high}.")
         parsed[key] = val
-    location = str(raw.get('State') or 'Custom Region').strip()[:80] or 'Custom Region'
+    # Accept 'State' (what the form sends) or 'Location' (what older callers send),
+    # and case-insensitive matches. An unknown name is an error, not a silent
+    # downgrade to 'Custom Region' - a caller would otherwise lose the state's
+    # decision policy without any signal.
+    raw_location = raw.get('State') or raw.get('Location') or ''
+    location = str(raw_location).strip()[:80]
+    if not location:
+        location = 'Custom Region'
+    elif location not in STATES and location != 'Custom Region':
+        matches = [name for name in STATES if name.lower() == location.lower()]
+        if not matches:
+            raise ValueError(
+                f"Unknown state '{location}'. Use a state name from the list, "
+                "or omit it for a custom region.")
+        location = matches[0]
     return parsed, location
 
 

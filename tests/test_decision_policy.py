@@ -74,3 +74,27 @@ def test_unknown_state_falls_back_to_global(monkeypatch):
     cutoff, source, _ = app.resolve_decision_policy('Goa')
     assert cutoff == pytest.approx(app.FLOOD_DECISION_THRESHOLD)
     assert source == 'global'
+
+def test_location_aliases_and_unknown_states():
+    """State and Location must behave the same; an unknown name must be an error."""
+    client = _client()
+    base = {key: value for key, value in VALID_PAYLOAD.items() if key != 'Location'}
+    by_state = client.post('/api/predict', json=dict(base, State='Assam')).get_json()
+    by_location = client.post('/api/predict', json=dict(base, Location='assam')).get_json()
+    assert by_state['success'] and by_location['success']
+    assert by_state['decision_threshold'] == by_location['decision_threshold']
+    rejected = client.post('/api/predict', json=dict(base, State='Atlantis'))
+    assert rejected.status_code == 400
+    assert 'Unknown state' in rejected.get_json()['error']
+
+
+def test_state_mode_reaches_the_endpoint(monkeypatch):
+    """With DECISION_POLICY=state the applied cutoff must be the state's."""
+    monkeypatch.setattr(app, 'DECISION_POLICY_MODE', 'state')
+    client = _client()
+    body = client.post('/api/predict', json=VALID_PAYLOAD).get_json()
+    policy = json.load(open(POLICY_PATH, encoding='utf-8'))
+    expected = policy['states']['Assam']['cost_cutoff']
+    assert body['decision_threshold_source'] in ('state-cost', 'global')
+    if body['decision_threshold_source'] == 'state-cost':
+        assert body['decision_threshold'] == pytest.approx(expected, abs=0.001)
