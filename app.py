@@ -2823,8 +2823,15 @@ def legacy_import():
             for table in ('predictions', 'weather_data', 'alert_subscriptions'):
                 counts[table] = connection.execute(
                     f'SELECT COUNT(*) FROM {table}').fetchone()[0]
-            return jsonify({"success": True, "users": [list(u) for u in users],
-                            "counts": counts})
+            ranges = {}
+            for table, column in (('predictions', 'Prediction_ID'),
+                                  ('weather_data', 'Weather_Data_ID'),
+                                  ('users', 'User_ID')):
+                row = connection.execute(
+                    f'SELECT MIN({column}), MAX({column}) FROM {table}').fetchone()
+                ranges[table] = [row[0], row[1]]
+            return jsonify({"success": True, "users": users, "counts": counts,
+                            "id_ranges": ranges})
         finally:
             database.close_quietly(connection)
 
@@ -2839,6 +2846,9 @@ def legacy_import():
 
     lines = []
     apply = request.args.get('apply') == '1'
+    # Run through the application's own connection: the migration must land in exactly the
+    # database the app reads and writes, not a similarly-named branch behind another variable.
+    connection = database.connect()
     try:
         # the deployed filesystem is read-only; sqlite needs to open a writable copy
         import shutil
@@ -2846,9 +2856,13 @@ def legacy_import():
         writable = os.path.join(tempfile.gettempdir(), 'legacy_import.db')
         shutil.copyfile(source, writable)
         lines.append(f'copied {os.path.getsize(writable)} bytes to {writable}')
-        totals = legacy_migration.migrate(writable, url, apply=apply, out=lines.append)
+        totals = legacy_migration.migrate(writable, url, apply=apply, out=lines.append,
+                                          connection=connection,
+                                          is_postgres=database.IS_POSTGRES)
+        return jsonify({"success": True, "applied": apply, "code": legacy_migration.CODE_VERSION,
+                        "totals": totals, "log": lines})
     except Exception as err:
-        return jsonify({"success": False, "error": f"{type(err).__name__}: {err}", "log": lines}), 500
-    import migrate_legacy_data as _ml
-    return jsonify({"success": True, "applied": apply, "code": _ml.CODE_VERSION,
-                    "totals": totals, "log": lines})
+        return jsonify({"success": False, "error": f"{type(err).__name__}: {err}",
+                        "log": lines}), 500
+    finally:
+        database.close_quietly(connection)
