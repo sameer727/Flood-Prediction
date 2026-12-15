@@ -41,3 +41,8 @@ Gauge association is now basin- and flow-path-aware, but the evidence stops at t
 level-07 polygon: HydroRIVERS is **not installed**, so no reach identity and no network distance
 in kilometres exist. `network_distance_km` is therefore `null` everywhere rather than estimated
 from degrees. The atlas is the only consumer; the production scorer is untouched.
+
+**Known weakness to fix next in P3:** tier 4 (`same_main_basin`) has no distance cap, so a
+same-basin gauge hundreds of kilometres away can win over a nearer cross-watershed one —
+Madhya Pradesh's Dhar went from Indore (77 km) to Jabalpur (503 km). Either cap tier 4 at a
+stated distance or require a shared river order, and record the rule in the artifact.

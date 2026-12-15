@@ -128,6 +128,10 @@ on the validation window, and the holdout is never used for fitting.
    Only 35% of districts are hydrologically connected (same sub-basin or on the flow path);
    30% fall back to a same-basin gauge and 34% to an in-state gauge in another watershed, which
    is flagged. Reassigning away from the closest gauge costs a mean +120 km in district terms.
+   Tier 4 has no distance cap, and that hurts: Madhya Pradesh's Dhar moved from Indore (77 km,
+   different watershed) to Jabalpur (503 km, same MAIN_BAS). Defensible hydrologically, poor as
+   operator context. Capping tier 4 (or requiring a shared river order) is the next refinement,
+   and it is deliberately not done silently here.
 9. LGD (Local Government Directory) codes are not bundled either - `import_lgd.py` consumes an
    export you obtain yourself, and until then every `lgd_code` is `null` with an explicit
    `unavailable` status.
