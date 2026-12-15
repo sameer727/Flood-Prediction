@@ -115,9 +115,24 @@ def seed_admin(connection):
         print('Set ADMIN_PASSWORD (and ADMIN_EMAIL) to control this in future runs.')
 
 
+def redact_dsn(value):
+    """Never print a connection string: it carries the database password."""
+    if not value:
+        return value
+    match = __import__('re').match(r'(?P<scheme>[a-z+]+://)(?P<user>[^:@/]+)?(:[^@/]*)?@(?P<host>[^/]+)',
+                                   value)
+    if not match:
+        return '<redacted>'
+    scheme = match.group('scheme')
+    user = match.group('user') or ''
+    host = match.group('host')
+    return f'{scheme}{user}:***@{host}'
+
+
 def setup_database():
     backend = 'PostgreSQL' if database.IS_POSTGRES else 'SQLite'
-    target = database.DATABASE_URL if database.IS_POSTGRES else database.DATABASE_PATH
+    target = (redact_dsn(database.DATABASE_URL) if database.IS_POSTGRES
+              else database.DATABASE_PATH)
     print(f'Setting up {backend} at: {target}')
 
     if not database.IS_POSTGRES:

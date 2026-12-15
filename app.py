@@ -466,11 +466,31 @@ if os.path.exists(MODEL_META_PATH):
 elif model is not None:
     ACTIVE_MODEL_NAME = type(model).__name__
 
-# Tables and columns added after the original schema (email verification, resets).
-try:
-    database.ensure_schema()
-except Exception as _schema_error:
-    print(f"Schema check failed: {_schema_error}")
+# Schema bootstrap is deferred to the first request instead of running at import time: the
+# platform imports this module while building the function, and a build must never need a
+# database connection. This also means a brand-new managed PostgreSQL (no tables at all) is
+# initialised on the first request rather than requiring a manual setup step.
+_SCHEMA_STATE = {'done': False, 'error': None}
+
+
+def _bootstrap_schema_once():
+    """Create the schema if it is missing. Idempotent, non-destructive, once per process."""
+    if _SCHEMA_STATE['done']:
+        return
+    if not getattr(database, 'DATABASE_READY', True):
+        return
+    try:
+        database.ensure_schema()
+        _SCHEMA_STATE['done'] = True
+    except Exception as error:  # recorded, surfaced by /readyz, never fatal to a request
+        _SCHEMA_STATE['error'] = f'{type(error).__name__}: {error}'
+        print(f"Schema check failed: {_SCHEMA_STATE['error']}")
+
+
+@app.before_request
+def _ensure_schema_on_first_request():
+    if not _SCHEMA_STATE['done']:
+        _bootstrap_schema_once()
 
 # List of states supported by the model
 STATES = sorted([
@@ -1993,6 +2013,14 @@ def readyz():
         reason = database.health_reason() if hasattr(database, 'health_reason') else None
         if reason:
             components['database']['reason'] = reason
+        else:
+            schema_ok, schema_detail = database.schema_status()
+            components['database']['schema'] = {'ok': schema_ok}
+            if schema_detail:
+                components['database']['schema']['reason'] = schema_detail
+            if _SCHEMA_STATE['error']:
+                components['database']['schema']['bootstrap_error'] = _SCHEMA_STATE['error']
+            components['database']['ok'] = bool(components['database']['ok'] and schema_ok)
     except Exception as error:
         components['database'] = {'ok': False, 'backend': database.backend_name(),
                                   'error': f'{type(error).__name__}: {error}'}

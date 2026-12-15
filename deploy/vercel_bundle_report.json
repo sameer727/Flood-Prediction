@@ -31,7 +31,7 @@
   "hosted": {
     "reported_before_mb": 919.6,
     "measured_after_mb": null,
-    "status": "NOT MEASURED: no authenticated Vercel build was run from this environment, so no hosted function size exists for this commit."
+    "status": "NOT MEASURED: the deployment now succeeds, but the function size is only printed by \"vercel inspect <deployment> --logs\", which needs an authenticated account. The local measurement is 280.3 MB."
   },
   "largest_remaining": [
     {
@@ -69,5 +69,13 @@
     "below_500_mb": true,
     "below_350_mb_target": true,
     "note": "Function size is only proven by a Vercel build; these are the measured inputs to it."
+  },
+  "deployment": {
+    "status": "success",
+    "commits": [
+      "ab868ad",
+      "bc3d0bb"
+    ],
+    "evidence": "GitHub commit statuses report \"Deployment has completed\""
   }
 }

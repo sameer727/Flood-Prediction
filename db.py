@@ -255,17 +255,44 @@ def _sqlite_columns(connection, table):
     return {row[1] for row in rows}
 
 
-def ensure_schema(connection=None):
-    """Create the auth tables and columns added after the original schema.
+def base_tables_present(connection):
+    """True when the application's own tables exist on this connection."""
+    if IS_POSTGRES:
+        row = connection.execute(
+            "SELECT to_regclass('public.users') AS present").fetchone()
+        value = None
+        if row is not None:
+            try:
+                value = row['present']
+            except (KeyError, IndexError, TypeError):
+                value = list(row)[0] if row else None
+        return value is not None
+    row = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+    return row is not None
 
-    Safe to run repeatedly and on both backends. A no-op when no database is configured, so
-    app import stays safe on a build machine.
+
+def ensure_schema(connection=None):
+    """Create the whole schema if needed, idempotently, on either backend.
+
+    A fresh managed PostgreSQL database has no tables at all, so this must run before the auth
+    queries do their first ``SELECT ... FROM users``. Every statement is ``IF NOT EXISTS``; no
+    DROP, no data rewrite, so it is safe to call on every cold start and safe under concurrent
+    invocations (PostgreSQL serialises the redundant CREATEs; the UNIQUE(Email) constraint is
+    what actually prevents duplicate accounts).
+
+    A no-op when no database is configured, so importing the app on a build machine stays safe.
     """
     if not DATABASE_READY:
         return
     own_connection = connection is None
     connection = connection or connect()
     try:
+        # The base tables live in db_setup (shared with the CLI setup script). The import is
+        # deferred because db_setup imports this module.
+        import db_setup
+        db_setup.create_schema(connection)
+
         if IS_POSTGRES:
             connection.execute(
                 'ALTER TABLE users ADD COLUMN IF NOT EXISTS Email_Verified SMALLINT NOT NULL DEFAULT 0')
@@ -309,3 +336,19 @@ def ensure_schema(connection=None):
     finally:
         if own_connection:
             connection.close()
+
+
+def schema_status():
+    """(ok, detail) describing whether the application tables exist - used by /readyz."""
+    if not DATABASE_READY:
+        return False, DATABASE_REASON or 'no database is configured'
+    connection = None
+    try:
+        connection = connect()
+        if base_tables_present(connection):
+            return True, None
+        return False, 'the database is reachable but the schema is missing'
+    except Exception as error:
+        return False, f'{type(error).__name__}: {error}'
+    finally:
+        close_quietly(connection)

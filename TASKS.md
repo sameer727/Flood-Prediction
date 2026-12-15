@@ -88,3 +88,15 @@ after the push. It differs from the failing `c9a60bb` only in `vercel.json`, whi
 Still unverified, and honestly labelled as such: the hosted function size (needs an authenticated
 `vercel inspect`) and any live route (the project answers every URL with Vercel's
 deployment-protection SSO page). Neither can be resolved from this environment.
+
+## Production database (D5)
+
+Connecting a Neon/Postgres database used to leave a fresh instance with no tables: the runtime only
+created the auth/alert tables, assuming `users` already existed. `db.ensure_schema()` now creates the
+full schema from `db_setup.create_schema` (IF NOT EXISTS only, no destructive statements), invoked
+once per process from a `before_request` hook so that build-time import never needs a database
+connection. `/readyz` reports `database.schema.ok` separately from connectivity.
+
+Blocked on the owner: Vercel environment variables and the Neon integration require an
+authenticated account (`vercel whoami` is "Logged out"; no token in this environment). The exact
+steps are in `deploy/PRODUCTION_VERIFICATION.md`.
