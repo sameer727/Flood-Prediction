@@ -2805,7 +2805,10 @@ def legacy_import():
     import migrate_legacy_data as legacy_migration
     source = project_path('data', 'legacy', 'flood_data.bin')
     if not os.path.exists(source):
-        return jsonify({"success": False, "error": "legacy file missing"}), 500
+        parent = os.path.dirname(source)
+        return jsonify({"success": False, "error": "legacy file missing", "source": source,
+                        "parent_exists": os.path.isdir(parent),
+                        "siblings": sorted(os.listdir(parent))[:10] if os.path.isdir(parent) else []}), 500
     url = os.environ.get('DATABASE_URL_UNPOOLED') or os.environ.get('DATABASE_URL', '')
     if not url:
         return jsonify({"success": False, "error": "no database configured"}), 500

@@ -90,7 +90,12 @@ def reset_sequence(connection, table, column):
 
 
 def migrate(sqlite_path, target_url, apply=False, out=print):
-    source = sqlite3.connect(f'file:{sqlite_path}?mode=ro', uri=True)
+    try:
+        source = sqlite3.connect(f'file:{sqlite_path}?mode=ro', uri=True)
+        source.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
+    except sqlite3.Error:
+        # read-only URI mode needs a writable temp dir for the journal on some hosts
+        source = sqlite3.connect(sqlite_path)
     target_exists = (target_url.startswith(('postgres://', 'postgresql://'))
                      or os.path.exists(target_url[7:] if target_url.startswith('sqlite:///')
                                        else target_url))
