@@ -301,6 +301,7 @@ def send_password_reset_email(email, user_name, token):
 
 # Load the saved model, scaler, and state label encoder
 MODEL_PATH = project_path('models', 'flood_model.pkl')
+REGIONAL_CALIBRATOR_PATH = project_path('models', 'regional_calibrator.pkl')
 SCALER_PATH = project_path('models', 'scaler.save')
 ENCODER_PATH = project_path('models', 'state_encoder.save')
 MODEL_META_PATH = project_path('models', 'model_meta.json')
@@ -1865,6 +1866,48 @@ RISK_WARN_THRESHOLD = float(os.environ.get('RISK_WARN_THRESHOLD', '0.25'))
 # the per-state cost-weighted cutoffs from calibrate_decision_policy.py.
 DECISION_POLICY_MODE = os.environ.get('DECISION_POLICY', 'global').strip().lower()
 DECISION_POLICY = load_decision_policy()
+
+
+_REGIONAL_CALIBRATOR = None
+_REGIONAL_CALIBRATOR_CHECKED = False
+
+
+def regional_calibrator():
+    """The per-state calibrator, loaded once, and only if it was actually promoted.
+
+    regional_calibrator.py writes models/regional_calibrator.pkl together with a report
+    whose ``promoted`` flag is set by the ablation gate. When the gate refused it (and it
+    did: per-state curves improved proxy holdout calibration but degraded real-flood
+    ranking), this returns None and the locked sigmoid stays in charge.
+    """
+    global _REGIONAL_CALIBRATOR, _REGIONAL_CALIBRATOR_CHECKED
+    if _REGIONAL_CALIBRATOR_CHECKED:
+        return _REGIONAL_CALIBRATOR
+    _REGIONAL_CALIBRATOR_CHECKED = True
+    try:
+        import regional_calibrator as regional
+        calibrator = regional.RegionalCalibrator.load(REGIONAL_CALIBRATOR_PATH)
+        if calibrator is not None and (calibrator.report or {}).get('promoted'):
+            _REGIONAL_CALIBRATOR = calibrator
+            print('Regional per-state calibrator active')
+        elif calibrator is not None:
+            print('Regional calibrator present but not promoted; using the locked sigmoid')
+    except Exception as err:  # a missing or unreadable artifact must never break serving
+        print(f'Regional calibrator unavailable: {err}')
+        _REGIONAL_CALIBRATOR = None
+    return _REGIONAL_CALIBRATOR
+
+
+def calibrate_probability(raw_probability, state):
+    """Apply the per-state calibrator when it is active; otherwise pass the value through.
+
+    ``state`` may be None or an unseen name: the calibrator routes those to its global
+    curve, and with no active calibrator this is the identity function.
+    """
+    calibrator = regional_calibrator()
+    if calibrator is None:
+        return raw_probability
+    return float(calibrator.apply(raw_probability, state)[0])
 
 
 def resolve_decision_policy(state):

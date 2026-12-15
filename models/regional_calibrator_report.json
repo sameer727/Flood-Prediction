@@ -1,0 +1,415 @@
+{
+  "selection": {
+    "method": "chronological half-split inside the validation window",
+    "fit_rows": 14969,
+    "assess_rows": 14969,
+    "fit_window": [
+      "2021-02-05",
+      "2021-10-30"
+    ],
+    "assess_window": [
+      "2021-10-30",
+      "2022-07-24"
+    ],
+    "global_assess": {
+      "brier": 0.01739,
+      "ece": 0.00794
+    }
+  },
+  "states": {
+    "Andhra Pradesh": {
+      "val_rows": 1070,
+      "val_positives": 26,
+      "fit_rows": 535,
+      "fit_positives": 18,
+      "assess_rows": 535,
+      "assess_positives": 8,
+      "selection_assess": {
+        "brier": 0.01207,
+        "ece": 0.01533
+      },
+      "method_selected": "sigmoid",
+      "val_brier_before": 0.01913,
+      "val_brier_after": 0.0115,
+      "val_ece_before": 0.00551,
+      "val_ece_after": 0.00756
+    },
+    "Assam": {
+      "val_rows": 2673,
+      "val_positives": 75,
+      "fit_rows": 1337,
+      "fit_positives": 14,
+      "assess_rows": 1336,
+      "assess_positives": 61,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.02797,
+      "val_brier_after": 0.02797,
+      "val_ece_before": 0.05294,
+      "val_ece_after": 0.05294
+    },
+    "Bihar": {
+      "val_rows": 1605,
+      "val_positives": 80,
+      "fit_rows": 803,
+      "fit_positives": 79,
+      "assess_rows": 802,
+      "assess_positives": 1,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.03308,
+      "val_brier_after": 0.03308,
+      "val_ece_before": 0.01725,
+      "val_ece_after": 0.01725
+    },
+    "Chandigarh": {
+      "val_rows": 535,
+      "val_positives": 25,
+      "fit_rows": 268,
+      "fit_positives": 13,
+      "assess_rows": 267,
+      "assess_positives": 12,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.0422,
+      "val_brier_after": 0.0422,
+      "val_ece_before": 0.0302,
+      "val_ece_after": 0.0302
+    },
+    "Chhattisgarh": {
+      "val_rows": 535,
+      "val_positives": 19,
+      "fit_rows": 267,
+      "fit_positives": 7,
+      "assess_rows": 268,
+      "assess_positives": 12,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01873,
+      "val_brier_after": 0.01873,
+      "val_ece_before": 0.02038,
+      "val_ece_after": 0.02038
+    },
+    "Delhi": {
+      "val_rows": 534,
+      "val_positives": 19,
+      "fit_rows": 267,
+      "fit_positives": 19,
+      "assess_rows": 267,
+      "assess_positives": 0,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.02167,
+      "val_brier_after": 0.02167,
+      "val_ece_before": 0.01617,
+      "val_ece_after": 0.01617
+    },
+    "Goa": {
+      "val_rows": 534,
+      "val_positives": 40,
+      "fit_rows": 267,
+      "fit_positives": 24,
+      "assess_rows": 267,
+      "assess_positives": 16,
+      "selection_assess": {
+        "brier": 0.00397,
+        "ece": 0.00433
+      },
+      "method_selected": "sigmoid",
+      "val_brier_before": 0.02073,
+      "val_brier_after": 0.00752,
+      "val_ece_before": 0.04109,
+      "val_ece_after": 0.00816
+    },
+    "Gujarat": {
+      "val_rows": 1604,
+      "val_positives": 64,
+      "fit_rows": 802,
+      "fit_positives": 42,
+      "assess_rows": 802,
+      "assess_positives": 22,
+      "selection_assess": {
+        "brier": 0.01268,
+        "ece": 0.00485
+      },
+      "method_selected": "isotonic",
+      "val_brier_before": 0.03316,
+      "val_brier_after": 0.01901,
+      "val_ece_before": 0.01908,
+      "val_ece_after": 0.0
+    },
+    "Himachal Pradesh": {
+      "val_rows": 535,
+      "val_positives": 20,
+      "fit_rows": 268,
+      "fit_positives": 20,
+      "assess_rows": 267,
+      "assess_positives": 0,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.00147,
+      "val_brier_after": 0.00147,
+      "val_ece_before": 0.0214,
+      "val_ece_after": 0.0214
+    },
+    "Jammu & Kashmir": {
+      "val_rows": 1068,
+      "val_positives": 22,
+      "fit_rows": 534,
+      "fit_positives": 14,
+      "assess_rows": 534,
+      "assess_positives": 8,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01339,
+      "val_brier_after": 0.01339,
+      "val_ece_before": 0.0059,
+      "val_ece_after": 0.0059
+    },
+    "Jharkhand": {
+      "val_rows": 1069,
+      "val_positives": 33,
+      "fit_rows": 535,
+      "fit_positives": 33,
+      "assess_rows": 534,
+      "assess_positives": 0,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01377,
+      "val_brier_after": 0.01377,
+      "val_ece_before": 0.01008,
+      "val_ece_after": 0.01008
+    },
+    "Karnataka": {
+      "val_rows": 1069,
+      "val_positives": 109,
+      "fit_rows": 535,
+      "fit_positives": 53,
+      "assess_rows": 534,
+      "assess_positives": 56,
+      "method_selected": "global_fallback",
+      "reason": "local curve did not beat the global calibrator",
+      "val_brier_before": 0.0706,
+      "val_brier_after": 0.0706,
+      "val_ece_before": 0.06264,
+      "val_ece_after": 0.06264
+    },
+    "Kerala": {
+      "val_rows": 1604,
+      "val_positives": 74,
+      "fit_rows": 802,
+      "fit_positives": 28,
+      "assess_rows": 802,
+      "assess_positives": 46,
+      "method_selected": "global_fallback",
+      "reason": "local curve did not beat the global calibrator",
+      "val_brier_before": 0.025,
+      "val_brier_after": 0.025,
+      "val_ece_before": 0.03967,
+      "val_ece_after": 0.03967
+    },
+    "Madhya Pradesh": {
+      "val_rows": 1604,
+      "val_positives": 34,
+      "fit_rows": 802,
+      "fit_positives": 27,
+      "assess_rows": 802,
+      "assess_positives": 7,
+      "selection_assess": {
+        "brier": 0.00785,
+        "ece": 0.00779
+      },
+      "method_selected": "sigmoid",
+      "val_brier_before": 0.01404,
+      "val_brier_after": 0.01172,
+      "val_ece_before": 0.01589,
+      "val_ece_after": 0.00578
+    },
+    "Maharashtra": {
+      "val_rows": 2674,
+      "val_positives": 125,
+      "fit_rows": 1336,
+      "fit_positives": 58,
+      "assess_rows": 1338,
+      "assess_positives": 67,
+      "selection_assess": {
+        "brier": 0.0165,
+        "ece": 0.0269
+      },
+      "method_selected": "sigmoid",
+      "val_brier_before": 0.02319,
+      "val_brier_after": 0.02234,
+      "val_ece_before": 0.01255,
+      "val_ece_after": 0.00802
+    },
+    "Manipur": {
+      "val_rows": 535,
+      "val_positives": 2,
+      "fit_rows": 268,
+      "fit_positives": 0,
+      "assess_rows": 267,
+      "assess_positives": 2,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01088,
+      "val_brier_after": 0.01088,
+      "val_ece_before": 0.0356,
+      "val_ece_after": 0.0356
+    },
+    "Meghalaya": {
+      "val_rows": 534,
+      "val_positives": 19,
+      "fit_rows": 267,
+      "fit_positives": 11,
+      "assess_rows": 267,
+      "assess_positives": 8,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.02194,
+      "val_brier_after": 0.02194,
+      "val_ece_before": 0.00896,
+      "val_ece_after": 0.00896
+    },
+    "Mizoram": {
+      "val_rows": 534,
+      "val_positives": 0,
+      "fit_rows": 267,
+      "fit_positives": 0,
+      "assess_rows": 267,
+      "assess_positives": 0,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": NaN,
+      "val_brier_after": NaN,
+      "val_ece_before": NaN,
+      "val_ece_after": NaN
+    },
+    "Odisha": {
+      "val_rows": 1603,
+      "val_positives": 20,
+      "fit_rows": 800,
+      "fit_positives": 18,
+      "assess_rows": 803,
+      "assess_positives": 2,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.00876,
+      "val_brier_after": 0.00876,
+      "val_ece_before": 0.0164,
+      "val_ece_after": 0.0164
+    },
+    "Punjab": {
+      "val_rows": 1069,
+      "val_positives": 61,
+      "fit_rows": 535,
+      "fit_positives": 39,
+      "assess_rows": 534,
+      "assess_positives": 22,
+      "method_selected": "global_fallback",
+      "reason": "local curve did not beat the global calibrator",
+      "val_brier_before": 0.05184,
+      "val_brier_after": 0.05184,
+      "val_ece_before": 0.03995,
+      "val_ece_after": 0.03995
+    },
+    "Tamil Nadu": {
+      "val_rows": 1068,
+      "val_positives": 82,
+      "fit_rows": 533,
+      "fit_positives": 24,
+      "assess_rows": 535,
+      "assess_positives": 58,
+      "method_selected": "global_fallback",
+      "reason": "local curve did not beat the global calibrator",
+      "val_brier_before": 0.05613,
+      "val_brier_after": 0.05613,
+      "val_ece_before": 0.04647,
+      "val_ece_after": 0.04647
+    },
+    "Telangana": {
+      "val_rows": 535,
+      "val_positives": 21,
+      "fit_rows": 268,
+      "fit_positives": 8,
+      "assess_rows": 267,
+      "assess_positives": 13,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01965,
+      "val_brier_after": 0.01965,
+      "val_ece_before": 0.01401,
+      "val_ece_after": 0.01401
+    },
+    "Tripura": {
+      "val_rows": 535,
+      "val_positives": 3,
+      "fit_rows": 268,
+      "fit_positives": 0,
+      "assess_rows": 267,
+      "assess_positives": 3,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.0183,
+      "val_brier_after": 0.0183,
+      "val_ece_before": 0.06262,
+      "val_ece_after": 0.06262
+    },
+    "Uttar Pradesh": {
+      "val_rows": 3208,
+      "val_positives": 113,
+      "fit_rows": 1603,
+      "fit_positives": 113,
+      "assess_rows": 1605,
+      "assess_positives": 0,
+      "method_selected": "global_fallback",
+      "reason": "insufficient validation support",
+      "val_brier_before": 0.01444,
+      "val_brier_after": 0.01444,
+      "val_ece_before": 0.01784,
+      "val_ece_after": 0.01784
+    },
+    "Uttarakhand": {
+      "val_rows": 1604,
+      "val_positives": 24,
+      "fit_rows": 802,
+      "fit_positives": 20,
+      "assess_rows": 802,
+      "assess_positives": 4,
+      "selection_assess": {
+        "brier": 0.00129,
+        "ece": 0.0037
+      },
+      "method_selected": "sigmoid",
+      "val_brier_before": 0.00995,
+      "val_brier_after": 0.00642,
+      "val_ece_before": 0.01361,
+      "val_ece_after": 0.00328
+    }
+  },
+  "validation_overall": {
+    "before": {
+      "brier": 0.02376,
+      "ece": 0.00685
+    },
+    "after_global": {
+      "brier": 0.02407,
+      "ece": 0.00463
+    },
+    "after_hierarchical": {
+      "brier": 0.02241,
+      "ece": 0.00374
+    }
+  },
+  "fitted_on": "validation window (60-75% of the timeline) only",
+  "base_model": "models\\flood_model.pkl",
+  "clip": [
+    0.0001,
+    0.9999
+  ],
+  "promoted": false,
+  "promotion_reasons": [
+    "pooled holdout ROC AUC fell from 0.9489 to 0.9338 (per-state maps are not monotone across states)",
+    "2018 GFD reference broke: 0.904 / 0.3755",
+    "canonical 2019+ ROC AUC degraded on real floods"
+  ]
+}

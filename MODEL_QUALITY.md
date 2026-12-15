@@ -497,3 +497,57 @@ until it looks right.
 23 of 30 states now have their own supported cutoff (at least 60 validation rows and
 8 flood days); the other seven fall back to the global cutoff instead of shipping a
 cutoff fitted on a handful of points.
+
+
+## 16. Per-state calibration: built, measured on real floods, refused (2026-12-15)
+
+`regional_calibrator.py` implements the hierarchical calibrator: a global Platt scaling on
+the base tree scores plus per-state curves in three tiers (isotonic for >= 30 validation
+positives and >= 300 rows, Platt for >= 15, global fallback below that or whenever the
+local curve loses). Probabilities are clipped to [1e-4, 1 - 1e-4].
+
+Zero-leakage design: the base model is the shipped one (trained on the first 60% of the
+timeline). Every calibrator is fitted on the 60-75% validation window. Type selection uses
+a chronological half-split *inside* that window - the first half fits each candidate, the
+second half scores it - so selection never sees the holdout, and no candidate is scored on
+rows it was fitted to. The chosen family is then refitted on the full validation window.
+
+Tiers selected on the real data: 1 isotonic (Gujarat), 5 Platt (Andhra Pradesh, Goa,
+Madhya Pradesh, Maharashtra, Uttarakhand), 19 global fallback.
+
+| holdout (75-100%) | Brier | ECE | ROC AUC | PR AUC | mid-band ECE [0.10,0.70] |
+|---|---|---|---|---|---|
+| locked global sigmoid | 0.03914 | 0.01836 | 0.9489 | 0.5927 | 0.13258 |
+| hierarchical per-state | 0.03784 | 0.01582 | 0.9338 | 0.5783 | 0.10670 |
+
+On the proxy holdout it looks like a clean win: Brier and ECE both improve, and mid-band
+optimism drops 20%. Against real reported floods it falls apart:
+
+| benchmark | ROC AUC | PR AUC | Brier | ECE |
+|---|---|---|---|---|
+| 2018 GFD | 0.880 -> 0.904 | 0.438 -> 0.376 | 0.00282 -> 0.00304 | 0.01099 -> 0.01078 |
+| canonical 2019+ | 0.932 -> 0.921 | 0.138 -> 0.094 | 0.02740 -> 0.03930 | 0.03910 -> 0.05230 |
+| canonical holdout 2022-07-25+ | 0.954 -> 0.952 | 0.226 -> 0.199 | 0.03010 -> 0.03480 | 0.03510 -> 0.04350 |
+
+Verdict: NOT PROMOTED. Three independent reasons, all recorded in
+`models/regional_calibrator_report.json`:
+
+1. Pooled holdout ROC AUC falls 0.949 -> 0.934. A per-state map is monotone inside its
+   state, but not across states, so cross-state ranking degrades. The app, the atlas and
+   the canonical evaluator all rank across states.
+2. The 2018 GFD reference breaks: PR 0.438 -> 0.376, below the 0.435 gate, even though
+   AUC rises.
+3. Canonical 2019+ loses both ranking and calibration (PR 0.138 -> 0.094, Brier 0.027 -> 0.039).
+
+Why: the per-state curves learn the monsoon behaviour of their own validation years and do
+not carry to 2022-2024. States that drifted on holdout: Andhra Pradesh (Brier 0.0557 ->
+0.0566, ECE 0.0440 -> 0.0493), Madhya Pradesh (0.0426 -> 0.0450, 0.0264 -> 0.0368) and
+Uttarakhand (Brier improved 0.0341 -> 0.0325 but ECE worsened 0.0219 -> 0.0292). Gujarat's
+isotonic curve was the notable winner (Brier 0.0551 -> 0.0339, ECE 0.0480 -> 0.0226) and
+Maharashtra/Goa improved slightly - three improved, three degraded.
+
+The artifact stays in the repository with `promoted: false`; `app.py` loads it only when
+that flag is true, so serving continues on the locked global sigmoid (verified: the
+inference path is the identity function while the flag is false). The module and this
+diagnostic are kept so the idea can be revisited when the holdout covers more monsoon
+seasons and the gauge backfill is complete.
