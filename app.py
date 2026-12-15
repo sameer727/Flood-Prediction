@@ -2815,7 +2815,13 @@ def legacy_import():
     lines = []
     apply = request.args.get('apply') == '1'
     try:
-        totals = legacy_migration.migrate(source, url, apply=apply, out=lines.append)
+        # the deployed filesystem is read-only; sqlite needs to open a writable copy
+        import shutil
+        import tempfile
+        writable = os.path.join(tempfile.gettempdir(), 'legacy_import.db')
+        shutil.copyfile(source, writable)
+        lines.append(f'copied {os.path.getsize(writable)} bytes to {writable}')
+        totals = legacy_migration.migrate(writable, url, apply=apply, out=lines.append)
     except Exception as err:
         return jsonify({"success": False, "error": f"{type(err).__name__}: {err}", "log": lines}), 500
     return jsonify({"success": True, "applied": apply, "totals": totals, "log": lines})
