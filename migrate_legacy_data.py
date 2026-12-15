@@ -65,8 +65,12 @@ def target_columns(connection, is_postgres, table):
                 ' (SELECT count(*) FROM information_schema.tables'
                 '  WHERE table_schema NOT IN (%s, %s))',
                 ('pg_catalog', 'information_schema')).fetchone()
-            print(f'  ! {table}: no columns visible; schema={where[0]} db={where[1]}'
-                  f' user_tables={where[2]}')
+            tables = connection.execute(
+                'SELECT tablename FROM pg_tables WHERE schemaname NOT IN (%s, %s) LIMIT 8',
+                ('pg_catalog', 'information_schema')).fetchall()
+            raise RuntimeError(
+                f'no columns visible for {table}; schema={where[0]} db={where[1]}'
+                f' user_tables={where[2]} t={tables}')
         return {r[0] for r in rows}
     return {r[1] for r in connection.execute(f'PRAGMA table_info({table})')}
 
@@ -121,6 +125,10 @@ def migrate(sqlite_path, target_url, apply=False, out=print):
         return {'source': 0, 'copy': 0, 'present': 0, 'inserted': 0}
 
     target, is_pg = open_target(target_url)
+    if is_pg:
+        probe = target.execute(
+            'SELECT current_schema(), current_database(), current_user').fetchone()
+        out(f'connected: schema={probe[0]} db={probe[1]} user={probe[2]}')
 
     # create_schema picks its dialect from the module flag; ensure_schema creates the remaining
     # tables (auth_tokens, alert_subscriptions) and is a no-op unless DATABASE_READY is set.
