@@ -2793,3 +2793,26 @@ if __name__ == '__main__':
     bind_port = int(os.environ.get('PORT', '5001'))
     print(f" * Starting on http://{bind_host}:{bind_port} (debug={debug_enabled})")
     app.run(host=bind_host, port=bind_port, debug=debug_enabled)
+
+
+# --- TEMPORARY: one-shot import of the legacy SQLite data. Removed after the migration. ---
+@app.route('/admin/legacy-import', methods=['POST'])
+def legacy_import():
+    expected = os.environ.get('LEGACY_IMPORT_TOKEN', '')
+    provided = request.headers.get('X-Legacy-Import-Token', '')
+    if not expected or not provided or not secrets.compare_digest(expected, provided):
+        return jsonify({"success": False, "error": "not found"}), 404
+    import migrate_legacy_data as legacy_migration
+    source = project_path('data', 'legacy', 'flood_prediction.db')
+    if not os.path.exists(source):
+        return jsonify({"success": False, "error": "legacy file missing"}), 500
+    url = os.environ.get('DATABASE_URL_UNPOOLED') or os.environ.get('DATABASE_URL', '')
+    if not url:
+        return jsonify({"success": False, "error": "no database configured"}), 500
+    lines = []
+    apply = request.args.get('apply') == '1'
+    try:
+        totals = legacy_migration.migrate(source, url, apply=apply, out=lines.append)
+    except Exception as err:
+        return jsonify({"success": False, "error": f"{type(err).__name__}: {err}", "log": lines}), 500
+    return jsonify({"success": True, "applied": apply, "totals": totals, "log": lines})
