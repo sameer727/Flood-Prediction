@@ -57,8 +57,16 @@ def open_target(url):
 def target_columns(connection, is_postgres, table):
     if is_postgres:
         rows = connection.execute(
-            'SELECT column_name FROM information_schema.columns'
-            ' WHERE table_schema = current_schema() AND table_name = %s', (table,)).fetchall()
+            'SELECT column_name FROM information_schema.columns WHERE table_name = %s',
+            (table,)).fetchall()
+        if not rows:
+            where = connection.execute(
+                'SELECT current_schema(), current_database(),'
+                ' (SELECT count(*) FROM information_schema.tables'
+                '  WHERE table_schema NOT IN (%s, %s))',
+                ('pg_catalog', 'information_schema')).fetchone()
+            print(f'  ! {table}: no columns visible; schema={where[0]} db={where[1]}'
+                  f' user_tables={where[2]}')
         return {r[0] for r in rows}
     return {r[1] for r in connection.execute(f'PRAGMA table_info({table})')}
 
