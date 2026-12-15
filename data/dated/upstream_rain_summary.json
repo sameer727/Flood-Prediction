@@ -159,7 +159,7 @@
   ],
   "max_missing_rate": 0.05,
   "stations": [],
-  "generated_at": "2026-12-15T08:43:04Z",
+  "generated_at": "2026-12-15T08:51:17Z",
   "stations_selected": 64,
   "stations_rejected_missingness": [],
   "cells_missing_before": 116,
@@ -169,7 +169,7 @@
   "rate_limited": true,
   "complete": false,
   "backfill": {
-    "generated_at": "2026-12-15T08:43:04Z",
+    "generated_at": "2026-12-15T08:51:17Z",
     "stations_complete": [
       "Ahmedabad",
       "Aluva",

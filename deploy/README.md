@@ -69,3 +69,55 @@ the SMTP secrets (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`), the
 - Run `python -m pytest tests -q` (63+ tests).
 - Re-measure the operating point: `python evaluate_on_real_floods.py`.
 - Read `SECURITY_AUDIT.md` and `DATA_SOURCES.md` for what is still assumed.
+
+## 4. Health and readiness
+
+| endpoint | meaning | use it for |
+|---|---|---|
+| `/healthz` | process is up; touches nothing else | container/platform **liveness** |
+| `/readyz` | `SELECT 1` on the database, model + scaler loaded, decision policy and state profiles parse | load-balancer **readiness** (returns 503 with a per-component body) |
+
+A 503 from `/readyz` means a dependency is broken, not that the process died — restarting
+will not fix it. Read the `components` object in the response.
+
+## 5. Error tracking (Sentry, optional)
+
+Set `SENTRY_DSN` and the SDK initialises at import time; leave it empty and nothing happens
+(no import cost, no network). What is configured:
+
+- `environment` = `APP_ENV`, `release` = `APP_VERSION` or the git SHA;
+- `traces_sample_rate` = `SENTRY_TRACES_SAMPLE_RATE` (default `0.05`);
+- `send_default_pii=False`, so subscriber emails, coordinates and alert bodies never leave
+  the server;
+- handled 4xx (400/401/404/429) are dropped by a `before_send` filter, while unhandled 500s
+  and background job failures are captured.
+
+## 6. PostgreSQL parity notes
+
+The application is written in portable SQL and `db.py` adapts the rest:
+
+- `?` placeholders are rewritten to `%s` **outside quoted text**;
+- generated ids come from `db.insert_id()`, which uses `RETURNING` on PostgreSQL (a bare
+  `lastrowid` is `None` there, which silently broke prediction logging before);
+- upserts use `ON CONFLICT ... DO UPDATE`, valid on SQLite 3.24+ and PostgreSQL;
+- every request-scoped connection is closed in `teardown_appcontext`, so a PostgreSQL
+  backend slot cannot leak when a handler raises.
+
+Run the app against PostgreSQL with:
+
+    DATABASE_URL=postgresql://user:pass@host:5432/flood python db_setup.py
+
+`ensure_schema()` is idempotent on both backends (`CREATE TABLE IF NOT EXISTS`,
+`ADD COLUMN IF NOT EXISTS` on PostgreSQL, a `PRAGMA table_info` probe on SQLite).
+
+## 7. Docker
+
+    docker build -f deploy/Dockerfile -t risingwaters:latest .
+    docker run --rm -p 8000:8000 --env-file .env risingwaters:latest
+
+Or the full stack (app + PostgreSQL) with `deploy/docker-compose.yml`:
+
+    cp .env.example .env    # set SECRET_KEY and POSTGRES_PASSWORD
+    docker compose -f deploy/docker-compose.yml up --build
+
+The image runs as a non-root user and its Docker health check uses `/healthz`.

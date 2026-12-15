@@ -16,7 +16,8 @@ import numpy as np
 import joblib
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-from flask import Flask, request, redirect, render_template, url_for, jsonify, session, flash, Response, make_response
+from flask import (Flask, request, redirect, render_template, url_for, jsonify, session,
+                   flash, Response, make_response, g)
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import db as database
@@ -63,6 +64,29 @@ def _load_secret_key():
         return secrets.token_hex(32)
 
 
+APP_ENV = (os.environ.get('APP_ENV') or os.environ.get('FLASK_ENV') or 'development').lower()
+IS_PRODUCTION = APP_ENV in ('production', 'prod')
+DEV_SECRET_KEYS = {'dev', 'change-me', 'changeme', 'secret', 'flask-secret-key'}
+
+
+def _assert_production_secrets():
+    """Refuse to start in production with a placeholder secret key.
+
+    A guessable SECRET_KEY lets anyone forge a session cookie and become an admin, so this
+    is a hard stop rather than a warning. It is inert outside production.
+    """
+    if not IS_PRODUCTION:
+        return
+    key = str(app.secret_key or '')
+    lowered = key.strip().lower()
+    if (len(key) < 32 or lowered in DEV_SECRET_KEYS or 'change-me' in lowered
+            or lowered.startswith('dev-')):
+        raise RuntimeError(
+            'SECRET_KEY is a development placeholder or shorter than 32 characters while '
+            f'APP_ENV={APP_ENV}. Generate one with: python -c "import secrets; '
+            'print(secrets.token_hex(32))"')
+
+
 app = Flask(__name__)
 app.secret_key = _load_secret_key()
 app.config.update(
@@ -74,6 +98,80 @@ app.config.update(
     # Cap request bodies so one client cannot exhaust server memory.
     MAX_CONTENT_LENGTH=1 * 1024 * 1024,
 )
+
+# Fail loudly rather than boot a production instance with a forgeable session key.
+_assert_production_secrets()
+
+
+# --- Error tracking (optional) ----------------------------------------------
+def _git_release():
+    """A short release identifier: APP_VERSION first, then the git SHA, else None."""
+    version = os.environ.get('APP_VERSION')
+    if version:
+        return version.strip()
+    head = os.path.join(BASE_DIR, '.git', 'HEAD')
+    try:
+        with open(head, encoding='utf-8') as handle:
+            ref = handle.read().strip()
+        if ref.startswith('ref: '):
+            with open(os.path.join(BASE_DIR, '.git', ref[5:].strip()), encoding='utf-8') as handle:
+                ref = handle.read().strip()
+        return ref[:12] or None
+    except OSError:
+        return None
+
+
+SENTRY_DSN = (os.environ.get('SENTRY_DSN') or '').strip()
+SENTRY_ENABLED = bool(SENTRY_DSN)
+
+
+def _sentry_before_send(event, hint):
+    """Drop handled 4xx noise, keep 5xx and background failures.
+
+    A 404 or a 429 is a client doing something ordinary; sending them would bury real
+    faults. Unhandled exceptions carry no HTTPException and always go through.
+    """
+    from werkzeug.exceptions import HTTPException
+    exception = (hint or {}).get('exc_info', (None, None, None))[1]
+    if isinstance(exception, HTTPException) and 400 <= (exception.code or 500) < 500:
+        return None
+    status = ((event.get('contexts') or {}).get('response') or {}).get('status_code')
+    if isinstance(status, int) and 400 <= status < 500:
+        return None
+    return event
+
+
+def init_sentry(dsn=None, environment=None, traces_sample_rate=None):
+    """Initialise Sentry only when a DSN is configured; a no-op in dev and tests."""
+    dsn = SENTRY_DSN if dsn is None else (dsn or '').strip()
+    if not dsn:
+        return False
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.flask import FlaskIntegration
+    except ImportError:  # the package is optional at runtime
+        print('SENTRY_DSN is set but sentry-sdk is not installed; continuing without it.')
+        return False
+    rate = traces_sample_rate
+    if rate is None:
+        try:
+            rate = float(os.environ.get('SENTRY_TRACES_SAMPLE_RATE', '0.05'))
+        except ValueError:
+            rate = 0.05
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=environment or APP_ENV,
+        traces_sample_rate=max(0.0, min(1.0, rate)),
+        # Never ship subscriber emails, coordinates or alert bodies to a third party.
+        send_default_pii=False,
+        release=_git_release(),
+        integrations=[FlaskIntegration()],
+        before_send=_sentry_before_send,
+    )
+    return True
+
+
+SENTRY_ACTIVE = init_sentry()
 
 # Trust one reverse proxy hop (X-Forwarded-For/Proto/Host) when deployed behind
 # nginx, Render, Azure, etc. Without it every client shares the proxy address.
@@ -522,8 +620,26 @@ STATE_EMERGENCY_CONTACTS = {
 
 # Database Connection Helper
 def get_db_connection():
-    """Open a connection on whichever backend is configured (SQLite or PostgreSQL)."""
-    return database.connect()
+    """Open a connection on whichever backend is configured (SQLite or PostgreSQL).
+
+    Every connection is also registered on ``flask.g`` so a teardown closes whatever a
+    request left open. Under PostgreSQL an leaked connection is a leaked backend slot, and
+    the app opens connections in several error paths.
+    """
+    connection = database.connect()
+    try:
+        tracked = g.setdefault('_db_connections', [])
+        tracked.append(connection)
+    except (RuntimeError, AttributeError):
+        pass  # outside an application context (scripts, tests): caller owns the close
+    return connection
+
+
+@app.teardown_appcontext
+def _close_request_connections(exception=None):
+    """Close every connection this request opened, even after an unhandled error."""
+    for connection in g.pop('_db_connections', []) or []:
+        database.close_quietly(connection)
 
 # Authentication Decorators
 def login_required(f):
@@ -1754,7 +1870,10 @@ def api_alert_subscribe():
                            (min_band, existing['Alert_ID']))
         else:
             cursor.execute(
-                'INSERT INTO alert_subscriptions (User_ID, State, Min_Band) VALUES (?, ?, ?)',
+                # ON CONFLICT works on SQLite 3.24+ and PostgreSQL alike: subscribing
+                # twice updates the band instead of raising a 500 on the unique key.
+                'INSERT INTO alert_subscriptions (User_ID, State, Min_Band) VALUES (?, ?, ?) '
+                'ON CONFLICT (User_ID, State) DO UPDATE SET Min_Band = excluded.Min_Band',
                 (session['user_id'], state, min_band))
         conn.commit()
         return jsonify({"success": True, "state": state, "min_band": min_band,
@@ -1816,16 +1935,59 @@ def api_alert_mine():
 
 @app.route('/healthz')
 def healthz():
-    """Cheap liveness probe for uptime monitors and load balancers.
-
-    No authentication and no database touch, so it stays fast and cannot leak
-    anything beyond whether the model is loaded.
-    """
+    """Cheap liveness probe: process is up. Deliberately touches nothing else."""
     return jsonify({
         "status": "ok",
         "model_loaded": model is not None,
         "model_name": ACTIVE_MODEL_NAME,
+        "database_backend": database.backend_name(),
+        "sentry": SENTRY_ACTIVE,
     })
+
+
+@app.route('/readyz')
+def readyz():
+    """Readiness: can this instance actually serve a prediction right now?
+
+    Checks the database round trip, the model artifacts, and the JSON policy/profile files
+    the decision layer depends on. Returns 503 with per-component detail so a load balancer
+    takes the instance out of rotation instead of sending it traffic it cannot answer.
+    """
+    components = {}
+
+    try:
+        components['database'] = {'ok': database.health(), 'backend': database.backend_name()}
+    except Exception as error:
+        components['database'] = {'ok': False, 'backend': database.backend_name(),
+                                  'error': f'{type(error).__name__}: {error}'}
+
+    components['model'] = {
+        'ok': model is not None and scaler is not None,
+        'loaded': model is not None,
+        'features': len(MODEL_FEATURES),
+        'name': ACTIVE_MODEL_NAME,
+    }
+
+    artifacts = {}
+    for label, path in (('decision_policy',
+                         os.environ.get('DECISION_POLICY_PATH')
+                         or project_path('data', 'dated', 'decision_policy.json')),
+                        ('state_profiles',
+                         os.environ.get('STATE_PROFILES_PATH')
+                         or project_path('data', 'dated', 'state_profiles.json'))):
+        try:
+            with open(path, encoding='utf-8') as handle:
+                json.load(handle)
+            artifacts[label] = True
+        except Exception as error:
+            artifacts[label] = f'{type(error).__name__}: {error}'
+    components['artifacts'] = {'ok': all(value is True for value in artifacts.values()),
+                               'files': artifacts}
+
+    ready = all(component.get('ok') for component in components.values())
+    body = {'status': 'ready' if ready else 'not_ready', 'components': components,
+            'model_loaded': model is not None}
+    return jsonify(body), (200 if ready else 503)
 
 
 def load_model_report():
@@ -2245,7 +2407,10 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decisio
             cursor = conn.cursor()
             pred_status = "Flood Risk" if prediction == 1 else "Stable"
             now = datetime.now()
-            cursor.execute('''
+            # psycopg only reports a generated id through RETURNING, so the id comes
+            # from db.insert_id instead of a bare lastrowid (which was None on Postgres
+            # and made the predictions insert below fail silently).
+            weather_data_id = database.insert_id(conn, '''
                 INSERT INTO weather_data (
                     User_ID, Annual_Rainfall, Seasonal_Rainfall, Cloud_Cover, Humidity, Temperature,
                     River_Water_Level, Drainage_Capacity, Water_Flow, Reservoir_Level, Soil_Moisture,
@@ -2267,8 +2432,7 @@ def _run_inference_and_log(inputs_dict, location, user_id, log_run=True, decisio
                 now.strftime('%H:%M:%S'),
                 location,
                 pred_status
-            ))
-            weather_data_id = cursor.lastrowid
+            ), column='Weather_Data_ID')
             cursor.execute('''
                 INSERT INTO predictions (
                     User_ID, Weather_Data_ID, Prediction, Probability, Confidence

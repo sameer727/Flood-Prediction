@@ -3,8 +3,17 @@
 The application talks raw SQL with ``?`` placeholders. This module keeps that
 SQL portable: for PostgreSQL the placeholders are translated to ``%s`` and rows
 come back as dictionaries, so ``row['User_ID']`` keeps working everywhere.
+
+Two things that differ subtly between the engines live here rather than in call sites:
+
+* placeholder translation skips quoted text, so a literal ``?`` inside a string or an
+  identifier can never be rewritten into a bind parameter;
+* ``insert_id`` returns the new row id on both backends (psycopg only reports one when the
+  statement carries ``RETURNING``, which is why a bare ``lastrowid`` silently returned None
+  on PostgreSQL).
 """
 import os
+import re
 import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -15,9 +24,69 @@ DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip()
 IS_POSTGRES = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
 
 
+_QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"", re.S)
+
+
 def _translate(sql):
-    """Convert sqlite-style placeholders to the psycopg style."""
-    return sql.replace('?', '%s')
+    """Convert sqlite-style placeholders to the psycopg style, outside quoted text."""
+    if '?' not in sql:
+        return sql
+    parts, last = [], 0
+    for match in _QUOTED.finditer(sql):
+        parts.append(sql[last:match.start()].replace('?', '%s'))
+        parts.append(match.group(0))  # quoted text is copied verbatim
+        last = match.end()
+    parts.append(sql[last:].replace('?', '%s'))
+    return ''.join(parts)
+
+
+def backend_name():
+    return 'postgresql' if IS_POSTGRES else 'sqlite'
+
+
+def insert_id(connection, sql, params, column='User_ID'):
+    """Insert one row and return its new integer id on either backend.
+
+    PostgreSQL only reports a generated id through ``RETURNING``; SQLite reports it as
+    ``lastrowid``. Call sites should never have to know which engine they run on.
+    """
+    if IS_POSTGRES:
+        row = connection.execute(f'{sql} RETURNING {column}', params).fetchone()
+        if row is None:
+            return None
+        try:
+            return row[column]
+        except (KeyError, IndexError, TypeError):
+            return next(iter(dict(row).values()), None)
+    return connection.execute(sql, params).lastrowid
+
+
+def health(connection=None, timeout=5.0):
+    """One cheap round trip used by the readiness probe."""
+    own = connection is None
+    try:
+        connection = connection or connect(timeout=timeout)
+        row = connection.execute('SELECT 1 AS ok').fetchone()
+        value = None
+        if row is not None:
+            try:
+                value = row['ok']
+            except (KeyError, IndexError, TypeError):
+                value = list(row)[0] if row else None
+        return int(value) == 1
+    finally:
+        if own and connection is not None:
+            close_quietly(connection)
+
+
+def close_quietly(connection):
+    """Close without raising: a teardown must never mask the original error."""
+    if connection is None:
+        return
+    try:
+        connection.close()
+    except Exception:
+        pass
 
 
 class _PostgresCursor:
